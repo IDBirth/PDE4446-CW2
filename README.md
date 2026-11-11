@@ -62,7 +62,16 @@ how each was measured._
 
 ## Development and testing tools
 
-_To be completed._
+There is one rig in the lab, so the serial side can be developed and tested
+without it.
+
+| Tool | Command | Purpose |
+|---|---|---|
+| Mock board | `python -m pantilt.tools.mock_board` | Runs a fake PanTiltSerial board on a virtual serial port and prints each command it receives with the servo angles the real firmware would set. It follows the firmware's rules: boot delay, banner, 32-character limit, `OK` with no newline. macOS and Linux only. |
+| Rig check | `python -m pantilt.tools.rig_check [--port PORT]` | Runs the USAGE.md test sequence (centre, pan ±0.5, tilt ±0.5) on the rig or the mock board, reports each `OK` and its round-trip time, and prompts you to record which way each axis moves. `--list` shows the serial ports. |
+
+The unit tests (`pytest`) run the real serial client against the mock board
+over a virtual serial port.
 
 ## Third-party libraries
 
