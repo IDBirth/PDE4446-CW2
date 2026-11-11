@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Raw recordings and run logs are large; curated results go in results/
+data/recordings/
+data/logs/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

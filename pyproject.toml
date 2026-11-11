@@ -1,0 +1,9 @@
+[project]
+name = "pantilt-tracker"
+version = "0.1.0"
+description = "Camera-based object tracking on a serial pan-tilt rig (PDE4446 CW2)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
