@@ -1,0 +1,127 @@
+"""Loading and saving the tracker configuration.
+
+The configuration lives in YAML files under config/:
+
+* ``default.yaml`` holds the documented defaults and is edited by hand.
+* ``tuned.yaml`` (optional) holds values saved by the tuning tools. It is
+  merged on top of the defaults, so tuning never rewrites the commented
+  default file.
+
+Typed views of the sections (CameraConfig, ColourProfile) check field names,
+so a typo in a YAML key fails loudly instead of being silently ignored.
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass, fields
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
+DEFAULT_CONFIG = CONFIG_DIR / "default.yaml"
+TUNED_CONFIG = CONFIG_DIR / "tuned.yaml"
+
+
+def deep_merge(base: dict, override: dict) -> dict:
+    """Return a copy of ``base`` with ``override`` merged in, recursively."""
+    merged = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = deep_merge(merged[key], value)
+        else:
+            merged[key] = copy.deepcopy(value)
+    return merged
+
+
+def _read_yaml(path: Path) -> dict:
+    with open(path, encoding="utf-8") as fh:
+        data = yaml.safe_load(fh) or {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a mapping at the top level")
+    return data
+
+
+def load_config(path: str | Path | None = None,
+                tuned_path: str | Path | None = TUNED_CONFIG) -> dict:
+    """Load the configuration file, then apply tuned overrides if present."""
+    config = _read_yaml(Path(path) if path else DEFAULT_CONFIG)
+    if tuned_path and Path(tuned_path).exists():
+        config = deep_merge(config, _read_yaml(Path(tuned_path)))
+    return config
+
+
+def save_tuned_object(name: str, params: dict,
+                      tuned_path: str | Path = TUNED_CONFIG) -> Path:
+    """Write one object's tuned parameters to the tuned-overrides file.
+
+    Other objects already in the file are kept.
+    """
+    tuned_path = Path(tuned_path)
+    tuned = _read_yaml(tuned_path) if tuned_path.exists() else {}
+    tuned.setdefault("objects", {})[name] = params
+    tuned_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(tuned_path, "w", encoding="utf-8") as fh:
+        fh.write("# Written by the tuning tools. Overrides config/default.yaml.\n")
+        yaml.safe_dump(tuned, fh, sort_keys=False, default_flow_style=None)
+    return tuned_path
+
+
+def _from_dict(cls, data: dict[str, Any], section: str):
+    """Build a dataclass from a dict, rejecting unknown keys."""
+    known = {f.name for f in fields(cls)}
+    unknown = set(data) - known
+    if unknown:
+        raise ValueError(f"unknown key(s) in {section}: {', '.join(sorted(unknown))}")
+    return cls(**data)
+
+
+@dataclass
+class CameraConfig:
+    """The ``camera`` section."""
+
+    source: int | str = 0
+    width: int = 640
+    height: int = 480
+    fps: int = 30
+    hfov_deg: float = 45.2
+    vfov_deg: float = 34.7
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "CameraConfig":
+        return _from_dict(cls, data, "camera")
+
+
+@dataclass
+class ColourProfile:
+    """Parameters of the colour-blob detector for one object."""
+
+    label: str = ""
+    detector: str = "colour"
+    hsv_low: tuple[int, int, int] = (0, 0, 0)
+    hsv_high: tuple[int, int, int] = (179, 255, 255)
+    min_area_px: int = 80
+    max_area_frac: float = 0.5
+    min_circularity: float = 0.55
+    blur_ksize: int = 5
+    open_iters: int = 1
+    close_iters: int = 2
+
+    def __post_init__(self) -> None:
+        self.hsv_low = tuple(int(v) for v in self.hsv_low)
+        self.hsv_high = tuple(int(v) for v in self.hsv_high)
+        if len(self.hsv_low) != 3 or len(self.hsv_high) != 3:
+            raise ValueError("hsv_low and hsv_high need three values (H, S, V)")
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "ColourProfile":
+        return _from_dict(cls, data, "colour profile")
+
+    def to_dict(self) -> dict:
+        """Plain dict suitable for YAML (tuples become lists)."""
+        out = {f.name: getattr(self, f.name) for f in fields(self)}
+        out["hsv_low"] = list(self.hsv_low)
+        out["hsv_high"] = list(self.hsv_high)
+        return out
