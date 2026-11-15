@@ -73,7 +73,8 @@ median and maximum detection time.
    margin, and saturation and value from just below the sampled minimum up to
    255.
 3. Check the mask (`m`): the ball should be one white blob and the hand
-   black. Raise *S low* if skin shows.
+   black. If bright, yellowish skin shows, raise *S low*; if shaded skin
+   between the fingers shows, raise *V low*.
 4. Press `s` to save.
 
 On macOS the first run asks for camera access for your terminal or editor. If
@@ -84,10 +85,10 @@ Camera.
 
 ### Object A: orange ping-pong ball
 
-`pantilt/detection/colour.py` finds the ball by colour. The ball is a strongly
-saturated orange and, as a sphere, looks the same from every side, so neither
-its colour nor its outline changes as it moves or spins. Colour thresholding
-costs about a millisecond per frame. For each frame:
+`pantilt/detection/colour.py` finds the ball by colour. As a sphere, the ball
+looks the same from every side, so neither its colour nor its outline changes
+as it moves or spins, and colour thresholding costs about a millisecond per
+frame. For each frame:
 
 1. Gaussian blur to suppress sensor noise.
 2. Convert to HSV and keep pixels in the tuned hue, saturation and value
@@ -100,34 +101,54 @@ costs about a millisecond per frame. For each frame:
 5. The remaining blob with the largest area × circularity is the target. Its
    centroid (from image moments) is the point to centre.
 
-**Why saturation matters more than hue.** The ball is moved by hand, and skin
-has the same hue as orange. These typical colours, converted to OpenCV HSV
-(hue 0–179, saturation and value 0–255), show where the separation comes from:
+**How the colour range was chosen.** The ball is held in a hand, and skin is
+close to it in colour, so the range was measured on recorded footage rather
+than guessed. In 45 frames of the recorded ping-pong ball clip (one every
+0.2 s, scaled to 640 px wide), pixels within 0.75 radii of the ball's centre
+were taken as ball, and warm-coloured pixels more than 1.3 radii away as skin.
+The 5th, 50th and 95th percentiles in OpenCV HSV (hue 0–179, saturation and
+value 0–255) were:
 
-| Colour | H | S | V |
+| Pixels | H | S | V |
 |---|---|---|---|
-| Orange ball, lit side | 13 | 225 | 255 |
-| Orange ball, shaded side | 12 | 235 | 166 |
-| Orange ball, warm light | 14 | 195 | 255 |
-| Skin, light | 12 | 80 | 233 |
-| Skin, medium | 10 | 122 | 198 |
-| Skin, tan | 13 | 139 | 176 |
-| Skin, dark | 14 | 190 | 141 |
-| Wooden table | 13 | 153 | 150 |
-| Red object | 0 | 217 | 200 |
+| Ball | 17 / 18 / 20 | 84 / 124 / 139 | 164 / 201 / 227 |
+| Skin | 6 / 11 / 18 | 26 / 62 / 99 | 66 / 124 / 165 |
 
-Hue cannot tell the ball from skin or wood (all 10–14), so the default range
-(`H 5–22, S ≥ 160, V ≥ 150`) relies on the other two channels. Saturation
-excludes light to tan skin and wood, which fall below S = 160 while the ball
-sits well above it. Very dark skin reaches S = 190, close to the ball, but it is
-darker, so the value floor of 150 excludes it while keeping the ball's shaded
-side (V ≈ 166). The roundness check does **not** catch this case: a dark hand
-that passes the thresholds merges with the ball into a blob that is still
-round enough (circularity ≈ 0.65), and the detected centre moves about 30 px
-towards the palm. In synthetic tests, raising the value floor from 110 to 150
-cut that error from 31 px to 0.5 px. Both margins are thin (ball 166, floor
-150, skin 141), so the range is a starting point to be tuned on footage from
-the lab, checking the mask with the hand in view.
+On the C270 the ball is a pale yellow-orange, so hue does most of the work:
+the hue floor of 15 removes about 82% of the skin pixels. The other two floors
+each remove a different group of what remains:
+
+- Yellowish highlights on the skin reach the ball's hue but are weakly
+  saturated, so the saturation floor of 85 removes them.
+- Shaded skin between the fingers passes hue and saturation but is dark
+  (V 52–97), so the value floor of 120 removes it. This cuts the skin that
+  gets through from 1.5% to 0.003% of skin pixels.
+
+The default range, `H 15–25, S ≥ 85, V ≥ 120`, keeps 93.5% of the ball's
+pixels, and the morphological closing fills the gaps. Run over every frame of
+the recording (1,622 frames at 640 px wide), it gave:
+
+| Frames | Count | Result |
+|---|---|---|
+| Ball fully in view | 175 | 173 detected (98.9%) |
+| Ball cut off by the frame edge | 93 | 79 detected (85%) |
+| No ball (stress ball, phone or empty wall, often with a hand in view) | 1,354 | 0 false detections |
+
+Almost all the misses are frames where the edge cuts off part of the ball, so
+its outline fails the roundness check. Fitting a circle to the visible arc
+would recover these, and would place the centre where it really is, even
+outside the frame (planned).
+
+Each floor has a test that uses a colour taken from these measurements:
+shaded skin for the value floor, highlights for the saturation floor, and
+tan and dark skin for the hue floor. Loosening any floor makes its test fail.
+
+The first range was set from typical colours before any footage was recorded
+(`H 5–22, S ≥ 160, V ≥ 150`, for a strongly saturated orange). It found the
+ball in none of these frames. The current values come from one recording,
+under one lighting condition and with one person's hand. Under the lab
+lighting, re-tune with the click-to-sample tool and check the mask with the
+hand in view.
 
 The ball is small: 40 mm is about 31 px across at 1 m from the C270 and about
 10 px at 3 m, so `min_area_px` is 60.
