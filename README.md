@@ -81,6 +81,92 @@ On macOS the first run asks for camera access for your terminal or editor. If
 the camera does not open, allow it in System Settings > Privacy & Security >
 Camera.
 
+### Calibrating for the lighting
+
+Calibrate before each run, where the tracker will run and under the light it
+will run in:
+
+```bash
+python -m pantilt.tools.calibrate --lighting in_lab --notes "lamp behind camera"
+python -m pantilt.tools.detect                     # then check it, or start the tracker
+```
+
+1. Hold the ball so it covers the small circle in the middle and press
+   **Space**. Keep it there for 3 s, turning it and moving it a little nearer
+   and further.
+2. Put the ball out of sight and press **Space**. For 4 s, show what will be
+   in view while tracking: your hand, open and closed, moving around.
+3. Review the new range live, with its mask in the corner. Then press **s**
+   to save, **r** to redo or **q** to quit.
+
+Saving writes the range to `config/tuned.yaml`, which the detection viewer
+and the tracker load. It also adds a line to
+`data/calibration/calibrations.csv`, recording when, under which lighting and
+how well each calibration worked.
+
+**Why calibrate:** the camera sees the same ball differently under different
+light. These are the ball's pixels (5th / 50th / 95th percentile) in two
+out-of-lab recordings:
+
+| Recording | H | S | V | Default range finds the ball in |
+|---|---|---|---|---|
+| First video | 15 / 18 / 20 | 74 / 123 / 136 | 147 / 192 / 226 | 94% of frames |
+| Second session (desk, daylight) | 10 / 13 / 19 | 52 / 83 / 126 | 171 / 223 / 241 | 21% of frames |
+
+In the second session the ball sits among the skin colours of the hand, so the
+default range missed it and once picked a fingertip instead. Two fixes that
+would have avoided calibration were tried, and neither works:
+
+- **Locking the camera:** OpenCV on macOS cannot lock the C270's exposure or
+  white balance. Every property set is refused.
+- **Correcting white balance in software:** scaling the colour channels so the
+  white desk averages grey did not help. The background was already neutral,
+  and the ball still measured hue 17 against 12.
+
+**How the range is chosen** (`pantilt/calibration.py`):
+
+1. Take the ball's hues from its coloured pixels. Grey highlights and the
+   printed logo have no meaningful hue, so they are left out.
+2. Try a few hue windows around those hues.
+3. For each window, score every pair of saturation and value floors exactly,
+   using cumulative 2-D histograms. Pick the floors that keep the most ball
+   pixels while letting through at most 0.05% of the background pixels.
+4. Raise the floors as far as possible without losing more than 2% of the
+   ball, for extra margin.
+5. Run the full detector on the sampled frames. Scattered background pixels
+   are harmless, but a few can clump into a ball-shaped blob. While any
+   background frame gives a detection, tighten the background limit by a
+   factor of 4 and refit.
+
+If the ball and the background cannot be separated, the fit is marked poor and
+not saved.
+
+On the second session's takes, calibration raised detection from 21% to 87%
+of the frames of the ball take, with 1 false detection in 942 frames without
+the ball. The remaining misses are mostly frames where the handheld camera was
+moving fast.
+
+**Lighting for a reliable run.** A steady light that you control makes the
+calibration hold for the whole run. Daylight from a window changes with
+clouds and the time of day.
+
+- **Placement:** put a lamp behind or just above the camera, pointing at where
+  the ball will be, so the ball is lit from the front and the hand does not
+  shadow it.
+- **Lamp type:** use an LED with a fixed colour temperature (daylight,
+  5000–6500 K) and good colour rendering (CRI 90+). Diffuse it (a softbox, or
+  paper over the lamp) so the glossy ball shows a soft highlight rather than a
+  white spot.
+- **Window:** keep it out of the background. A bright window makes the camera
+  shorten its exposure, which darkens the ball.
+- **Motion blur:** more light on the scene lets the camera use a shorter
+  exposure, so a ball moving at normal hand speed blurs less.
+
+The lamp is part of the room, not the rig. The brief says no sensors or
+hardware may be added to the rig, but check that a lamp is acceptable for the
+demonstration. The system still works without one, by calibrating under
+whatever light the lab has.
+
 ## Design and architecture
 
 ### Object A: orange ping-pong ball
