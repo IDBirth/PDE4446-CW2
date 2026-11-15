@@ -163,13 +163,16 @@ distance, as measured in a take that moved it from near to far:
 | Far, 1.2–2 m | 9–11 px | 20 | 100 | 160 |
 
 A calibration sampled only close to the camera gave hue 23–32. In that take
-it found the ball in 28% of the frames where it was in view, because the far
+it found the ball in 29% of the frames where it was in view, because the far
 ball (hue 20) never got a strict seed. Sampled near and far, the range came
-out as `H 15–29, S ≥ 39, V ≥ 150`. It found the ball in 77% of those frames,
-with no false detections in 687 frames of other objects, and it found the
-ball in every frame from 1.2 m to 2.0 m. Most of the remaining misses are a
-near ball over-exposed to plain white, which no colour range can find (see
-the lighting notes below). The first version of the tool could not sample a
+out as `H 15–29, S ≥ 39, V ≥ 150`. It found the ball in 80% of those frames
+(81% with local leniency), and in every frame from 1.2 m to 2.0 m, with no
+false detections: none in the 83 frames with the ball out of view and none
+in 687 frames of other objects. Most of the remaining misses are a near ball
+over-exposed to plain white, which no colour range can find (see the
+lighting notes below). The in-view labels were corrected first: the Space
+marks were about 1 s early, and colour thresholding showed where the ball
+really left and came back. The first version of the tool could not sample a
 far ball at all: its 17 px sampling disc was bigger than a ball 2 m away, so
 those frames were skipped as "not on the ball". The disc is now 6 px.
 
