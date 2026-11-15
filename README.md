@@ -204,25 +204,45 @@ showed what each step has to handle:
    position is enough. A far ball's patches are 1–2 px wide and usually only
    one survives.
 
-**Results** on the out-of-lab takes, using the detector's own outline. "Found"
-means the share of frames with the ball in view:
+**Results.** "Found" is the share of frames with the ball in view.
 
-| Take | Found | Notes |
-|---|---|---|
-| First video, ball held up against the wall | 88% | near and middle distance |
-| Near-to-far take | 28% | the far ball at 1.2–2 m, 15 fps, motion blur |
-| Desk session, ball on a white desk | 31% | the rim is faint, white against white |
-| 2,897 frames without the stress ball | 13 false detections | none in the empty-background takes |
+| Test | Found | False detections | Notes |
+|---|---|---|---|
+| **Live run with the C270** (30 fps) | **72%** of 1,293 frames | 1 in 235 frames without the ball | ~79% near, middle and far (to arm's length); 58% close up; 61% during fast moves |
+| First video, ball against the wall | 87% | – | near and middle distance |
+| Near-to-far take | 43% | – | far ball at 1.2–2 m, 15 fps, motion blur |
+| Desk session, ball on a white desk | 10% | – | the rim is faint, white against white |
+| 2,897 frames without the stress ball | – | 5 | none in the empty-background takes |
 
-**Bug found while testing.** Fixing a bug in the circle fit took the desk
-session from 58% to 31% and the false detections from 42 to 13. The bug:
-three nearly collinear rim points gave a huge circle, whose tolerance let
-every point agree. Many of the earlier "detections" on the desk came from it.
+The live run was measured from a screen recording of the detection viewer. A
+frame counts as a detection when the viewer drew its green circle and did not
+show "NO TARGET".
+
+**Changes made from the measurements:**
+- **Grouping widened from 2.5 to 3 times the patches' size.** On a football,
+  neighbouring pentagons are about 2.2 times their size apart when facing the
+  camera, and further apart towards the edge. At 2.5, a close ball's patches
+  often did not group. The change recovered 126 of the 363 frames the live
+  run missed, and took the near-to-far take from 28% to 54%, with no extra
+  false detections.
+- **Memory fallback limited to small balls.** When the memory finds a patch
+  but no outline, it reports the ball at the patch with its last size. That
+  is now done only for balls up to 12 px in radius. For a near ball, one
+  patch can sit by the edge: the live run showed circles placed well off a
+  close ball this way. The cost is that a ball on a white desk, whose rim is
+  faint, is found less often (31% to 10%). The tracker steers the rig to the
+  detected centre, so a missed frame (the rig holds still) is better than a
+  wrong centre.
+- **Circle-fit bug fixed.** Three nearly collinear rim points gave a huge
+  circle, whose tolerance let every point agree with it. Fixing this cut the
+  false detections from 42 to 13 before the changes above, and to 5 after.
 
 **Known limits:**
-- The ball is reliable against a wall within about 1 m.
-- It is weak far away and on white surfaces.
-- Better light helps both: at 30 fps instead of 15 there is less blur.
+- The ball is reliable against a background up to arm's length.
+- It is weaker close up and during fast moves.
+- It is weak on white surfaces.
+- More light helps: the live run at 30 fps found the far ball far more often
+  than the recorded take at 15 fps.
 
 ### Camera geometry
 

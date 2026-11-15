@@ -72,7 +72,11 @@ objects:
     white_contrast: 50       # ... at least this much brighter than the patch ...
     white_min_v: 120         # ... and not dark ...
     ring_white_frac: 0.6     # ... over at least 60% of the ring
-    group_scale: 2.5         # patches within 2.5x their combined radii form a group
+    # Patches within 3x their combined radii form a group. On a football,
+    # neighbouring pentagons are about 2.2x their size apart facing the
+    # camera and further towards the edge; 2.5 split a close ball's patches
+    # (measured on a live run: 126 of 363 missed frames recovered by 3.0).
+    group_scale: 3.0
     min_group: 2             # one spot ringed by white (an eye, a logo) is not a ball
     rays: 36                 # rays cast from the patches to find the rim
     min_rim_step: 15         # brightness step that counts as the rim

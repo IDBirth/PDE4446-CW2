@@ -19,7 +19,8 @@ Pipeline for each frame:
    phone does not count. An orange ball's printed logo fails because the ring
    is coloured.
 2. Groups. Patches closer than ``group_scale`` times their combined radii
-   form a group. A detection needs ``min_group`` patches. One dark spot
+   form a group (neighbouring pentagons on a football are about 2.2 times
+   their size apart, more towards the edge). A detection needs ``min_group`` patches. One dark spot
    ringed by white (an eye, a logo, a lens) is not enough.
 3. Outline. The patches give a rough circle: their weighted centre, and a
    radius reaching just past the outermost one. From that centre, rays look
@@ -56,6 +57,10 @@ BLUE, RED, YELLOW = (230, 120, 0), (0, 0, 255), (0, 220, 255)
 # Search radius for the memory, beyond the ball's own size: about how far a
 # hand-moved ball travels in one frame at 1 m.
 HOLD_SPEED_PX = 30
+# When the memory finds a patch but no outline, it reports the ball at the
+# patch with its last size, but only for a small, far ball, where any patch
+# is close to the centre. On a near ball one patch can sit by the edge.
+FALLBACK_MAX_RADIUS = 12
 
 
 def _disc(r: int) -> np.ndarray:
@@ -280,8 +285,8 @@ class PatternBallDetector:
                 fit = self.outline(v, s, near_patch, [patch], min_inside=1)
                 if fit and 0.6 * lr <= fit[2] <= 1.6 * lr:
                     found.append((self._detection(*fit[:4]), fit[4], False))
-                elif fit is None:
-                    # No rim found (a far, blurred ball): keep the last size.
+                elif fit is None and lr <= FALLBACK_MAX_RADIUS:
+                    # No rim found on a far, blurred ball: keep the last size.
                     found.append((self._detection(patch.x, patch.y, lr, 0.2), None, False))
 
         found.sort(key=lambda f: (f[0].confidence, f[0].area), reverse=True)

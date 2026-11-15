@@ -222,6 +222,31 @@ def test_memory_holds_a_single_patch_then_lets_go():
     assert found == [True] * 4 + [False] * 3
 
 
+def lone_patch_on_white(centre, seed):
+    """One pentagon on a large white area: no rim, so no outline can be fitted."""
+    image = grey(seed)
+    cv2.rectangle(image, (100, 60), (540, 420), (230, 230, 230), -1)
+    cx, cy = centre
+    pts = np.array([(cx + 7 * np.cos(k * 2 * np.pi / 5), cy + 7 * np.sin(k * 2 * np.pi / 5))
+                    for k in range(5)], np.int32)
+    cv2.fillPoly(image, [pts], (25, 25, 25))
+    return image
+
+
+def test_memory_reports_a_far_ball_at_its_patch_but_not_a_near_one():
+    # A far, small ball (radius 10): a lone patch is close to its centre,
+    # so it is reported there with the last size.
+    det = detector()
+    assert det.detect(draw_football(grey(30), (320, 240), 10)).best is not None
+    held = det.detect(lone_patch_on_white((322, 240), 31)).best
+    assert held is not None and held.radius == pytest.approx(10, rel=0.2)
+    # A near, big ball (radius 50): a lone patch may sit by the edge, so no
+    # circle is placed on it.
+    det = detector()
+    assert det.detect(draw_football(grey(32), (320, 240), 50)).best is not None
+    assert det.detect(lone_patch_on_white((355, 270), 33)).best is None
+
+
 def test_memory_does_not_reach_a_distant_patch():
     det = detector()
     det.detect(draw_football(grey(20), (150, 150), 30))

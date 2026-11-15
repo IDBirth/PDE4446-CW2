@@ -151,7 +151,7 @@ class PatternProfile:
     white_min_v: int = 120
     ring_white_frac: float = 0.6
     # Groups and outline.
-    group_scale: float = 2.5        # patches within 2.5x their combined radii group
+    group_scale: float = 3.0        # patches within 3x their combined radii group
     min_group: int = 2              # patches needed to start a detection
     rays: int = 36                  # rays cast to find the rim
     min_rim_step: int = 15          # brightness step that counts as the rim
