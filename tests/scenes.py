@@ -73,3 +73,38 @@ def draw_hand(image, ball_centre, ball_radius, colour=SKIN_TAN_BGR):
         cv2.ellipse(image, (int(cx + dx * r), int(cy + 0.9 * r)), (int(0.3 * r), int(0.8 * r)),
                     0, 0, 360, colour, -1)
     return image
+
+
+def _pentagon(centre, size, angle=0.0):
+    cx, cy = centre
+    return np.array([(cx + size * np.cos(angle + k * 2 * np.pi / 5),
+                      cy + size * np.sin(angle + k * 2 * np.pi / 5)) for k in range(5)],
+                    np.int32)
+
+
+def draw_football(image, centre, radius, white_v=225, patch_v=25, outer=True):
+    """Draw a football-pattern ball: a white disc with black pentagons.
+
+    One pentagon in the middle and five around it, near the rim, all clipped
+    to the disc. white_v and patch_v set the brightness of the white and the
+    patches: an over-exposed near ball is white_v 255 with grey patches
+    (patch_v ~105). With outer=False only the middle pentagon is drawn.
+    """
+    cx, cy = centre
+    ball = np.zeros(image.shape[:2], np.uint8)
+    cv2.circle(ball, (int(cx), int(cy)), int(radius), 255, -1)
+    layer = np.full_like(image, white_v)
+    # Slightly darker towards the lower right, as if lit from the upper left.
+    h, w = image.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    shade = 1.0 - 0.12 * np.clip(((xx - cx) + (yy - cy)) / (2 * radius) + 0.5, 0, 1)
+    layer = (layer * shade[..., None]).astype(np.uint8)
+    cv2.fillPoly(layer, [_pentagon((cx + 0.05 * radius, cy - 0.05 * radius), 0.3 * radius)],
+                 (patch_v,) * 3)
+    if outer:
+        for k in range(5):
+            a = np.pi / 2 + k * 2 * np.pi / 5 + np.pi / 5
+            c = (cx + 0.78 * radius * np.cos(a), cy + 0.78 * radius * np.sin(a))
+            cv2.fillPoly(layer, [_pentagon(c, 0.22 * radius, a)], (patch_v,) * 3)
+    image[ball > 0] = layer[ball > 0]
+    return image
