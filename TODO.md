@@ -2,8 +2,7 @@
 
 Deadline: **2026-12-12**. Submit the repository link and a 5-minute video.
 
-Open pull requests: #1 serial link, #2 ping-pong ball detection, #3 test
-dataset and recorder, #4 colour calibration and local leniency (stacked on #2).
+Merged: #1 to #7. Open: #8, the out-of-lab takes with corrected labels.
 
 ## Object A: orange ping-pong ball
 
@@ -41,7 +40,10 @@ in view, from 0.3 m to 2.0 m, with no false detections.
 
 ## Object B: football-pattern stress ball
 
-- [ ] Detector (in progress).
+- [x] Detector (#5): black patches on a round outline. Found in 72% of the
+  frames in a live run with the C270.
+- [ ] Fewer false detections on black cables over a white desk: 14 in the
+  125 frames before the ball appears in `B_stress_ball_02`.
 - [ ] In-lab test and pan-tilt test, as for Object A.
 
 ## Object C: phone in a black folio case
@@ -68,20 +70,19 @@ in view, from 0.3 m to 2.0 m, with no false detections.
 
 ## Documentation and submission
 
-- [ ] README:
-  - design and architecture
-  - information flow
-  - performance measurements, and how they were measured
+- [x] README (#6): design and architecture, information flow, detection
+  performance and how it was measured.
+- [ ] README: tracking performance (centring error, latency) once the
+  control loop runs on the rig.
 - [ ] File and function descriptions, and comments, kept up to date.
 - [ ] 5-minute video.
 
 ## Housekeeping
 
-- [ ] Review and merge #1 to #4. Use "Create a merge commit", not squash, to
-  keep the history.
-- [ ] After review, commit the out-of-lab takes from 2026-11-15 (sessions
-  `165006` and `175221`).
-- [ ] Keep `test_runs/` (screen recordings) out of git. Either add it to
-  `.gitignore`, or move the recordings into `data/recordings/`.
-- [ ] Once #2 and #3 are merged, make the recorder use `pantilt.camera`'s
-  camera lookup instead of its own copy.
+- [x] Review and merge #1 to #7, with merge commits.
+- [ ] Review and merge #8: the out-of-lab takes from 2026-11-15 (sessions
+  `165006`, `175221` and `181827`), with four takes' labels corrected.
+- [x] Keep `test_runs/` (screen recordings) and `config/tuned.yaml` out of
+  git.
+- [ ] Make the recorder use `pantilt.camera`'s camera lookup instead of its
+  own copy (#2 and #3 are now merged).

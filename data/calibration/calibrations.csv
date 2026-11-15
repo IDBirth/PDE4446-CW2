@@ -1,0 +1,6 @@
+time,lighting,object,camera,hsv_low,hsv_high,object_kept,background_passed,quality,object_found,object_frames,false_detections,background_frames,notes
+2026-11-15T17:19:53,out_of_lab,ping_pong_ball,Logi C270 HD WebCam,18 36 233,31 255 255,0.9819,0.000000,good,35,35,0,48,
+2026-11-15T17:49:08,out_of_lab,ping_pong_ball,Logi C270 HD WebCam,23 30 74,32 255 255,0.8691,0.000007,good,22,22,0,30,
+2026-11-15T18:11:53,,ping_pong_ball,Logi C270 HD WebCam,11 37 60,24 255 255,0.9037,0.000000,good,44,44,0,30,
+2026-11-15T18:12:57,,ping_pong_ball,Logi C270 HD WebCam,13 30 131,33 255 255,0.8020,0.000022,good,7,8,0,30,
+2026-11-15T18:17:21,,ping_pong_ball,Logi C270 HD WebCam,14 30 148,31 255 255,0.9179,0.000115,good,52,52,0,40,
