@@ -5,8 +5,8 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# Raw recordings and run logs are large; curated results go in results/
-data/recordings/
+# Run logs are large; curated results go in results/. The original
+# recordings in data/recordings/ are committed, so the clips can be rebuilt.
 data/logs/
 test_runs/
 
