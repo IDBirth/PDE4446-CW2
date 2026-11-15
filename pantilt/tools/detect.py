@@ -1,12 +1,15 @@
 """Show object detection live from a webcam or a recorded video, and tune it.
 
-    python -m pantilt.tools.detect                        # webcam 0, ping-pong ball
+    python -m pantilt.tools.detect                        # the C270, ping-pong ball
+    python -m pantilt.tools.detect --object stress_ball   # the football-pattern ball
     python -m pantilt.tools.detect --source clip.mp4      # a recorded video
-    python -m pantilt.tools.detect --tune                 # with HSV sliders
+    python -m pantilt.tools.detect --tune                 # with HSV sliders (colour objects)
 
 Keys:
     q / Esc   quit
-    m         show or hide the detection mask
+    m         show or hide the detection mask (small, in the corner)
+    v         show the detector's debug view full size (the stress ball's:
+              dark pixels blue, accepted patches red, rim points yellow)
     space     pause / resume (detection keeps running on the paused frame,
               so the sliders can be tuned on a still image)
     s         save the tuned values to config/tuned.yaml (with --tune)
@@ -29,7 +32,7 @@ import cv2
 
 from pantilt.camera import open_source
 from pantilt.config import CameraConfig, ColourProfile, load_config, save_tuned_object
-from pantilt.detection import ColourBlobDetector
+from pantilt.detection import DETECTORS, make_detector
 from pantilt.detection.colour import suggest_hsv_range
 from pantilt.geometry import CameraModel
 from pantilt.metrics import FpsMeter
@@ -139,23 +142,26 @@ def sample_hsv(image, selection, profile: ColourProfile):
 
 def main(argv: list[str] | None = None) -> int:
     config = load_config()
-    colour_objects = [name for name, obj in config["objects"].items()
-                      if obj.get("detector") == "colour"]
+    objects = [name for name, obj in config["objects"].items()
+               if obj.get("detector", "colour") in DETECTORS]
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", help="webcam index, 'auto' (finds the C270) or a video "
                                          "file (default: from config)")
-    parser.add_argument("--object", default=colour_objects[0], choices=colour_objects,
-                        help="object profile to detect")
-    parser.add_argument("--tune", action="store_true", help="show HSV tuning sliders")
+    parser.add_argument("--object", default=objects[0], choices=objects,
+                        help="object to detect")
+    parser.add_argument("--tune", action="store_true",
+                        help="show HSV tuning sliders (colour objects only)")
     parser.add_argument("--loop", action="store_true", help="loop a video file")
     parser.add_argument("--fast", action="store_true",
                         help="process a video file as fast as possible, not in real time")
     args = parser.parse_args(argv)
 
     cam_cfg = CameraConfig.from_dict(config["camera"])
-    profile = ColourProfile.from_dict(config["objects"][args.object])
-    detector = ColourBlobDetector(profile)
+    profile, detector = make_detector(config["objects"][args.object])
+    if args.tune and not isinstance(profile, ColourProfile):
+        parser.error(f"--tune is for colour objects; {args.object} uses the "
+                     f"{profile.detector} detector")
 
     source = open_source(args.source if args.source is not None else cam_cfg.source,
                          cam_cfg.width, cam_cfg.height, cam_cfg.fps,
@@ -176,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
 
     fps = FpsMeter()
     show_mask = args.tune
+    full_debug = False
     paused = False
     frame = None
     detect_ms: list[float] = []
@@ -206,9 +213,13 @@ def main(argv: list[str] | None = None) -> int:
                 detect_ms.append(result.elapsed_ms)
 
             extra = ["PAUSED"] if paused else []
-            view = draw_overlay(frame.image, camera, result, title=profile.label,
+            base = frame.image
+            if full_debug and result.mask is not None:
+                base = (result.mask if result.mask.ndim == 3
+                        else cv2.cvtColor(result.mask, cv2.COLOR_GRAY2BGR))
+            view = draw_overlay(base, camera, result, title=profile.label,
                                 fps=fps.tick(), extra_lines=extra)
-            if show_mask and result.mask is not None:
+            if show_mask and not full_debug and result.mask is not None:
                 view = mask_inset(view, result.mask)
             sampler.draw(view)
             cv2.imshow(WINDOW, view)
@@ -218,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
                 break
             if key == ord("m"):
                 show_mask = not show_mask
+            elif key == ord("v"):
+                full_debug = not full_debug
             elif key == ord(" "):
                 paused = not paused
             elif key == ord("s") and args.tune:

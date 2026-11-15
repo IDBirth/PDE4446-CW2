@@ -98,10 +98,14 @@ def draw_overlay(
 
 
 def mask_inset(image: np.ndarray, mask: np.ndarray, scale: float = 0.25) -> np.ndarray:
-    """Paste a small copy of the detection mask into the bottom-right corner."""
+    """Paste a small copy of the detection mask into the bottom-right corner.
+
+    ``mask`` is a binary image, or a BGR debug image from detectors that draw one.
+    """
     h, w = image.shape[:2]
     small = cv2.resize(mask, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_NEAREST)
-    small = cv2.cvtColor(small, cv2.COLOR_GRAY2BGR)
+    if small.ndim == 2:
+        small = cv2.cvtColor(small, cv2.COLOR_GRAY2BGR)
     sh, sw = small.shape[:2]
     out = image.copy()
     out[h - sh - 10:h - 10, w - sw - 10:w - 10] = small
