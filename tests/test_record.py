@@ -14,7 +14,8 @@ import pytest
 from pantilt.dataset import load_manifest, read_labels, read_timestamps
 from pantilt.tools import dataset as dataset_tool
 from pantilt.tools import record
-from pantilt.tools.record import Session, object_ranges, parse_avfoundation_devices
+from pantilt.tools.record import (Session, find_camera, object_ranges, opencv_order,
+                                  parse_camera_list)
 from tests.videos import frame_numbers, write_numbered_video
 
 FRAME = np.zeros((48, 64, 3), np.uint8)
@@ -177,22 +178,30 @@ def test_preview_draws_in_every_state(tmp_path):
 # Camera discovery and session names
 # --------------------------------------------------------------------------
 
-FFMPEG_LIST = """\
-[AVFoundation indev @ 0x1] AVFoundation video devices:
-[AVFoundation indev @ 0x1] [0] FaceTime HD Camera
-[AVFoundation indev @ 0x1] [1] Logi C270 HD WebCam
-[AVFoundation indev @ 0x1] [2] Capture screen 0
-[AVFoundation indev @ 0x1] AVFoundation audio devices:
-[AVFoundation indev @ 0x1] [0] MacBook Pro Microphone
-[AVFoundation indev @ 0x1] [1] Logi C270 HD WebCam
+# system_profiler SPCameraDataType on the development MacBook.
+SYSTEM_PROFILER = """\
+Camera:
+
+    FaceTime HD Camera:
+
+      Model ID: FaceTime HD Camera
+      Unique ID: 47B4B64B-7067-4B9C-AD2B-AE273A71F4B5
+
+    Logi C270 HD WebCam:
+
+      Model ID: UVC Camera VendorID_1133 ProductID_2085
+      Unique ID: 0x1130000046d0825
+
 """
 
 
-def test_parse_camera_list_finds_the_c270_among_video_devices():
-    devices = parse_avfoundation_devices(FFMPEG_LIST)
-    assert devices == [(0, "FaceTime HD Camera"), (1, "Logi C270 HD WebCam"),
-                       (2, "Capture screen 0")]
-    assert next(i for i, name in devices if "c270" in name.lower()) == 1
+def test_the_c270_gets_opencvs_index_not_ffmpegs():
+    # OpenCV numbers cameras by unique ID: the C270 is 0 here, although
+    # ffmpeg lists it as 1. Passing ffmpeg's number opened the built-in camera.
+    cameras = opencv_order(parse_camera_list(SYSTEM_PROFILER))
+    assert cameras == [(0, "Logi C270 HD WebCam"), (1, "FaceTime HD Camera")]
+    assert find_camera("C270", cameras) == (0, "Logi C270 HD WebCam")
+    assert find_camera("Brio", cameras) is None
 
 
 def test_session_ids_do_not_collide(tmp_path):

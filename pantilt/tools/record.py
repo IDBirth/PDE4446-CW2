@@ -294,46 +294,62 @@ def save_takes(takes: list[Take], set_name: str, session_id: str, fps: float,
 # Camera and preview
 # --------------------------------------------------------------------------
 
-def parse_avfoundation_devices(text: str) -> list[tuple[int, str]]:
-    """Parse ``ffmpeg -f avfoundation -list_devices true`` output (video only)."""
-    devices, video = [], False
+# The same lookup as pantilt.camera (PR #2), kept here so this tool does not
+# depend on it until both are merged.
+
+def parse_camera_list(text: str) -> list[tuple[str, str]]:
+    """Parse ``system_profiler SPCameraDataType`` into (name, unique ID) pairs."""
+    cameras, name = [], None
     for line in text.splitlines():
-        if "AVFoundation video devices" in line:
-            video = True
-        elif "AVFoundation audio devices" in line:
-            video = False
-        elif video:
-            match = re.search(r"\[(\d+)\] (.+)$", line)
-            if match:
-                devices.append((int(match.group(1)), match.group(2).strip()))
-    return devices
+        header = re.match(r"^\s{2,}(\S.*):$", line)       # "    Logi C270 HD WebCam:"
+        unique_id = re.match(r"^\s+Unique ID:\s*(\S+)", line)
+        if unique_id and name:
+            cameras.append((name, unique_id.group(1)))
+            name = None
+        elif header:
+            name = header.group(1)
+    return cameras
 
 
-def find_camera(hint: str = "C270") -> tuple[int, str] | None:
-    """Find a camera whose name contains ``hint`` (macOS only, needs ffmpeg).
+def opencv_order(cameras: list[tuple[str, str]]) -> list[tuple[int, str]]:
+    """Number cameras the way OpenCV does on macOS, as (index, name).
 
-    On a MacBook the built-in camera is usually index 0 and a USB webcam
-    index 1, so opening index 0 can silently give the wrong camera.
+    OpenCV's AVFoundation backend sorts the video devices by unique ID and an
+    index picks from that list. ffmpeg numbers them differently, so its
+    device numbers must not be passed to OpenCV.
     """
-    if platform.system() != "Darwin":
-        return None
-    try:
-        result = subprocess.run(["ffmpeg", "-hide_banner", "-f", "avfoundation",
-                                 "-list_devices", "true", "-i", ""],
-                                capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    for index, name in parse_avfoundation_devices(result.stderr):
+    ordered = sorted(cameras, key=lambda camera: camera[1])
+    return [(index, name) for index, (name, _) in enumerate(ordered)]
+
+
+def find_camera(hint: str = "C270", cameras: list[tuple[int, str]] | None = None
+                ) -> tuple[int, str] | None:
+    """The OpenCV (index, name) of the first camera whose name contains ``hint``.
+
+    Camera indexes follow the cameras' unique IDs, so the C270's index depends
+    on which other cameras are present: on the development MacBook it is 0 and
+    the built-in camera is 1. macOS only; None elsewhere.
+    """
+    if cameras is None:
+        if platform.system() != "Darwin":
+            return None
+        try:
+            result = subprocess.run(["system_profiler", "SPCameraDataType"],
+                                    capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        cameras = opencv_order(parse_camera_list(result.stdout))
+    for index, name in cameras:
         if hint.lower() in name.lower():
             return index, name
     return None
 
 
 def open_camera(spec: str, width: int, height: int, fps: float):
-    """Open a camera by index ("1"), by name hint ("auto" finds the C270), or a
-    video file (for testing). Returns (capture, description, is_file)."""
+    """Open a camera by OpenCV index ("0"), by name ("auto" finds the C270), or
+    a video file (for testing). Returns (capture, description, is_file)."""
     path = Path(spec)
-    if spec not in ("auto",) and not spec.isdigit() and path.exists():
+    if spec != "auto" and not spec.isdigit() and path.exists():
         cap = cv2.VideoCapture(str(path))
         return cap, f"file {path.name}", True
     if spec == "auto":
@@ -341,7 +357,10 @@ def open_camera(spec: str, width: int, height: int, fps: float):
         index, desc = found if found else (0, "camera 0 (no C270 found by name)")
     else:
         index, desc = int(spec), f"camera {spec}"
-    cap = cv2.VideoCapture(index)
+    if platform.system() == "Darwin":
+        cap = cv2.VideoCapture(index, cv2.CAP_AVFOUNDATION)   # the ordering used above
+    else:
+        cap = cv2.VideoCapture(index)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
     cap.set(cv2.CAP_PROP_FPS, fps)

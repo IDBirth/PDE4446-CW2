@@ -23,10 +23,11 @@ tilt positions over serial.
 
 - Pan-tilt rig: two hobby servos on an Arduino Uno running PanTiltSerial
   (115200 baud, commands `"<pan> <tilt>\n"` in -1.0 to +1.0, replies `OK`).
-- Camera: Logitech C270 HD webcam, mounted on the rig, connected over USB. On
-  a MacBook the built-in camera is device 0 and the C270 is usually device 1,
-  so the tools find the C270 by name instead of opening device 0. On macOS,
-  the app you run them from (Terminal or VS Code) needs camera access: System
+- Camera: Logitech C270 HD webcam, mounted on the rig, connected over USB. The
+  tools find it by name. OpenCV numbers cameras in the order of their unique
+  IDs, so the C270's number depends on what else is connected: on the
+  development MacBook it is 0 and the built-in camera is 1. On macOS, the app
+  you run the tools from (Terminal or VS Code) needs camera access: System
   Settings > Privacy & Security > Camera.
 - No other sensors or hardware are used.
 
@@ -46,7 +47,7 @@ tilt positions over serial.
 ## Setup
 
 Requires Python 3.10 or newer. FFmpeg is optional (`brew install ffmpeg`):
-it makes smaller test clips and lets the tools find the C270 by name on macOS.
+it makes smaller test clips.
 
 On macOS or Linux, one command creates the environment in `.venv`, installs
 the packages and runs the tests. It is safe to run again.
@@ -154,12 +155,12 @@ Useful options (`--help` lists them all):
 |---|---|
 | `--objects A C` | Record only some objects, in this order |
 | `--duration 20` | End each take after 20 s instead of on Enter |
-| `--camera 1` | Use this camera instead of finding the C270 by name |
+| `--camera 0` | Use this OpenCV camera number instead of finding the C270 by name |
 | `--no-preview` | No window: press Enter in the terminal |
 
 The tool measures the camera's real frame rate before it starts and warns if
 it is low: in dim light the C270 lengthens its exposure, which lowers the
-frame rate. In daylight indoors it delivered 29.9 fps.
+frame rate. In daylight indoors it delivered 30.1 fps.
 
 ### Checking and rebuilding
 
@@ -191,7 +192,7 @@ _To be completed._
 | pySerial | Serial communication with the Arduino |
 | PyYAML | Reading the configuration file |
 | pytest | Unit tests |
-| FFmpeg (optional, command line) | Cutting the test clips as H.264, and finding the C270 by name on macOS |
+| FFmpeg (optional, command line) | Cutting the test clips as H.264 |
 
 ## Use of AI assistance
 
