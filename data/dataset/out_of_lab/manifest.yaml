@@ -259,9 +259,17 @@ clips:
     source: 2026-11-15_165006_B
     object: stress_ball
     frames: [0, 593]
+    # No Space marks were made. The stress ball first shows at frame 125, in
+    # the hand entering from the top right (skin pixels appear there and pass
+    # 10% of the frame by 134); the contact sheet shows only the desk before.
     object_frames:
-    - [0, 593]
-    description: 'B: football-pattern stress ball'
+    - [125, 593]
+    description: >
+      Stress ball on a white desk among black cables, handheld camera. Before
+      it appears (0-4 s) the camera pans over the desk.
+    events:
+    - frames: [136, 146]
+      note: the orange ping-pong ball shows on the desk at the top right
   - name: C_phone_02
     source: 2026-11-15_165006_C
     object: phone
@@ -297,17 +305,32 @@ clips:
     source: 2026-11-15_175221_B
     object: stress_ball
     frames: [0, 361]
+    # The Space mark was [0, 326]. The camera was fixed, so background
+    # subtraction against the empty wall shows the ball entering at the top
+    # in frame 3, and the hand holding it leaving at 332; the detector still
+    # follows the ball's track at 326-327.
     object_frames:
-    - [0, 326]
-    description: 'B: football-pattern stress ball'
+    - [3, 332]
+    description: >
+      Stress ball against a grey wall: near the top edge, then far (1.2-2 m)
+      at 7-14 s, then close to the camera and over-exposed with the hand.
+      Camera at 15 fps.
   - name: C_phone_03
     source: 2026-11-15_175221_C
     object: phone
     frames: [0, 206]
+    # The Space marks were [0, 10] and [69, 206]. Frames 0-14 show a head
+    # leaving at the right edge, not the phone. Background subtraction
+    # against the empty wall shows the arm entering at 59 and the phone's
+    # dark pixels from 61.
     object_frames:
-    - [0, 10]
-    - [69, 206]
-    description: 'C: phone'
+    - [61, 206]
+    description: >
+      Phone in its black case against a grey wall, held and turned by hand.
+      Camera at 15 fps.
+    events:
+    - frames: [0, 15]
+      note: a head leaves through the right edge (no phone)
   - name: N_no_object_03
     source: 2026-11-15_175221_N
     object: null
@@ -319,6 +342,25 @@ clips:
     source: 2026-11-15_181827_A
     object: ping_pong_ball
     frames: [0, 631]
+    # No Space marks were made. In-view ranges found by thresholding each
+    # frame for the ball's calibrated colour (H 14-31, S >= 30, V >= 148):
+    # none of its pixels show in 240-297, 554-561, 577-592 or 603-630. In
+    # 317-341 the ball is cut off by the top edge, and in 418-431 it is far
+    # and small (about 50 px); both count as in view.
     object_frames:
-    - [0, 631]
-    description: 'A: orange ping-pong ball'
+    - [0, 240]
+    - [298, 554]
+    - [562, 577]
+    - [593, 603]
+    description: >
+      Ball against a grey wall, from close to the camera (over-exposed with
+      the hand, 0-6 s) out to arm's length and beyond. The camera averaged
+      20 fps; the clip's nominal rate is 16 fps, so it plays slower than
+      real time, but the labels' times come from the capture timestamps.
+    events:
+    - frames: [34, 85]
+      note: ball close to the camera, over-exposed to almost white with the hand
+    - frames: [317, 342]
+      note: ball cut off by the top edge
+    - frames: [418, 432]
+      note: ball far away and small (about 50 px)
