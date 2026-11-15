@@ -38,6 +38,52 @@ sources:
       camera: the ping-pong ball is about 100 px across in a 640 px wide clip,
       which puts it roughly 0.3 m away.
 
+  # Session 2026-11-15_165006, added by pantilt.tools.record
+  2026-11-15_165006_A:
+    file: data/recordings/out_of_lab/2026-11-15_165006/A_ping_pong_ball.avi
+    sha256: 7571c1b88c7a61272e8857f7767d7fe69fb572da5061b44c16adcaf5ef76d6af
+    frames: 464
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-15_165006_A.csv
+  2026-11-15_165006_B:
+    file: data/recordings/out_of_lab/2026-11-15_165006/B_stress_ball.avi
+    sha256: 4dcdb3a48e8520454d16877ada65eccdda4249c763d1a7423eac55b239ab19d1
+    frames: 593
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-15_165006_B.csv
+  2026-11-15_165006_C:
+    file: data/recordings/out_of_lab/2026-11-15_165006/C_phone.avi
+    sha256: 4b9dacf8c31bb4fa9e0d73f766c91cbe4dbd6d8b6db6c958f3c6ad12f04a6109
+    frames: 231
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-15_165006_C.csv
+  2026-11-15_165006_N:
+    file: data/recordings/out_of_lab/2026-11-15_165006/N_no_object.avi
+    sha256: 66be9285022da7d37454fb7fe0d8f0e11c0ad7163da7f34ba22d4da8654cd168
+    frames: 143
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.1 fps on average.
+    timestamps: timestamps/2026-11-15_165006_N.csv
+
 output:
   width: 640      # the tracker's working width
   crf: 20         # H.264 quality; 20 is visually lossless for this footage
@@ -141,3 +187,31 @@ clips:
         note: phone leaves through the bottom edge
       - frames: [1596, 1622]
         note: empty wall, no phone
+
+  # Session 2026-11-15_165006, added by pantilt.tools.record
+  - name: A_ping_pong_ball_02
+    source: 2026-11-15_165006_A
+    object: ping_pong_ball
+    frames: [0, 464]
+    object_frames:
+    - [0, 464]
+    description: 'A: orange ping-pong ball'
+  - name: B_stress_ball_02
+    source: 2026-11-15_165006_B
+    object: stress_ball
+    frames: [0, 593]
+    object_frames:
+    - [0, 593]
+    description: 'B: football-pattern stress ball'
+  - name: C_phone_02
+    source: 2026-11-15_165006_C
+    object: phone
+    frames: [0, 231]
+    object_frames:
+    - [0, 231]
+    description: 'C: phone'
+  - name: N_no_object_02
+    source: 2026-11-15_165006_N
+    object: null
+    frames: [0, 143]
+    description: 'N: no object (empty background, hands may be in view)'
