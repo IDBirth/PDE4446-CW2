@@ -127,12 +127,15 @@ would have avoided calibration were tried, and neither works:
 
 1. Take the ball's hues from its coloured pixels. Grey highlights and the
    printed logo have no meaningful hue, so they are left out.
-2. Try a few hue windows around those hues.
+2. Try a few hue windows around those hues, and prefer the narrowest that
+   keeps nearly as much of the ball as the widest. A wide window admits
+   yellows and greens that the background sample may not have included.
 3. For each window, score every pair of saturation and value floors exactly,
-   using cumulative 2-D histograms. Pick the floors that keep the most ball
-   pixels while letting through at most 0.05% of the background pixels.
-4. Raise the floors as far as possible without losing more than 2% of the
-   ball, for extra margin.
+   using cumulative 2-D histograms. Find the lowest floors that keep the ball
+   while letting through at most 0.05% of the background pixels.
+4. Set the floors a small margin above those (saturation +5, value +20).
+   They never go below saturation 30 or value 60, where hue and saturation
+   are too noisy to rely on.
 5. Run the full detector on the sampled frames. Scattered background pixels
    are harmless, but a few can clump into a ball-shaped blob. While any
    background frame gives a detection, tighten the background limit by a
@@ -141,26 +144,90 @@ would have avoided calibration were tried, and neither works:
 If the ball and the background cannot be separated, the fit is marked poor and
 not saved.
 
-On the second session's takes, calibration raised detection from 21% to 87%
-of the frames of the ball take, with 1 false detection in 942 frames without
-the ball. The remaining misses are mostly frames where the handheld camera was
-moving fast.
+**Why the floors come from the background:** the first version raised the
+floors as high as the ball sample allowed. A ball calibrated close to a light
+got a value floor of 233 out of 255, and it was lost as soon as it moved
+further away and looked darker. The sample shows the ball at only one
+distance, so it should not set the floors. The background, which the range
+must reject, should. With the change, the same kind of session gives a value
+floor of 63.
 
-**Lighting for a reliable run.** A steady light that you control makes the
-calibration hold for the whole run. Daylight from a window changes with
-clouds and the time of day.
+On the second session's takes, calibration raised detection from 21% to 80%
+of the frames of the ball take, and to 89% with local leniency (below), with
+no false detections in 942 frames without the ball. The remaining misses are
+mostly frames where the handheld camera was moving fast.
 
-- **Placement:** put a lamp behind or just above the camera, pointing at where
-  the ball will be, so the ball is lit from the front and the hand does not
-  shadow it.
+### Local leniency around the ball
+
+Under strong light a near ball is over-exposed. These are measurements from a
+recording, out from the centre of a ball about 100 px across:
+
+| Part of the ball | H | S | V |
+|---|---|---|---|
+| Centre | 19 | 18 | 243 |
+| Middle | 25 | 30 | 242 |
+| Rim | 10 | 51 | 226 |
+
+Only the rim still looks orange, so a single colour range sees a crescent,
+which fails the roundness check. A far ball has the opposite problem: it is
+darker and paler than when calibrated.
+
+So the ping-pong ball's detector uses two ranges, the way Canny edge detection
+links weak edges to strong ones:
+
+1. **Find a seed with the strict range.** The calibrated range finds the
+   ball, or any part of it, anywhere in the frame.
+2. **Use a lenient range next to the seed.** Inside a disc 1.3 times the
+   seed's size, a lenient range is also accepted. It covers paler or darker
+   orange (the hue window widened by 8, saturation ≥ 40, value ≥ 60) and
+   over-exposed pixels (value ≥ 200 with a trace of colour, any hue). The
+   rest of the frame still needs the strict range.
+3. **Reject leaks.** If the lenient growth reaches the edge of its disc, it
+   has met something else, such as a hand, and is discarded.
+4. **Never spoil a good blob.** The growth is used only if the result fills
+   its enclosing circle at least as well as the strict blob alone. A
+   recovered crescent becomes a fuller disc, while a finger or a patch of
+   white desk makes a bulge.
+5. **Hold briefly.** For 5 frames after a strict detection, the lenient range
+   is also tried around the last position. Detections found this way do not
+   restart the count, so it cannot follow something else for long.
+
+The settings are under `ping_pong_ball` in `config/default.yaml`.
+
+**Effect, measured on three recordings**, each with the same strict range,
+with and without leniency:
+
+| Recording | Ball found | False detections | Centre moved by leniency |
+|---|---|---|---|
+| Near, over-exposed ball (review phase) | 122 → 192 of 726 frames | none seen | Crescents corrected by up to 40 px |
+| Desk session | 369 → 412 of 464 | 0 → 0 of 942 | Pale lower half recovered |
+| First video (skin and ball share a hue) | 253 → 253 of 268 | 0 → 0 of 1,340 | 0 px in 95% of frames |
+
+The fill-ratio rule (step 4) was added after the first version let fingers
+pull the centre by up to 7 px in the first video.
+
+**Lighting for a reliable run.** Over-exposure is a lighting problem, and the
+detector can only partly undo it. The near ball's most saturated part, the
+rim at S 51, sits close to the saturation floor that the hand forces in that
+scene, so a near ball can go unseen. Better light helps more than any
+threshold:
+
+- **Light from a distance, not right behind the camera.** Brightness falls
+  with the square of the distance from the lamp. With a lamp just behind the
+  camera, a ball held near the camera is several times brighter than one at
+  arm's length, and it over-exposes. Place the light 1.5–2 m from where the
+  ball will move, or bounce it off a wall or the ceiling, so the ball looks
+  about as bright near and far.
 - **Lamp type:** use an LED with a fixed colour temperature (daylight,
-  5000–6500 K) and good colour rendering (CRI 90+). Diffuse it (a softbox, or
-  paper over the lamp) so the glossy ball shows a soft highlight rather than a
-  white spot.
-- **Window:** keep it out of the background. A bright window makes the camera
-  shorten its exposure, which darkens the ball.
-- **Motion blur:** more light on the scene lets the camera use a shorter
-  exposure, so a ball moving at normal hand speed blurs less.
+  5000–6500 K) and good colour rendering (CRI 90+). Diffuse it (a softbox,
+  or paper over the lamp) so the glossy ball shows a soft highlight rather
+  than a white spot.
+- **Steady light:** daylight from a window changes with clouds and the time
+  of day, so a light you control keeps the calibration valid. Keep the window
+  out of the background as well: a bright window makes the camera shorten its
+  exposure, which darkens the ball.
+- **Motion blur:** more even light lets the camera use a shorter exposure, so
+  a ball moving at normal hand speed blurs less.
 
 The lamp is part of the room, not the rig. The brief says no sensors or
 hardware may be added to the rig, but check that a lamp is acceptable for the
