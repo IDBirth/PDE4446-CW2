@@ -5,7 +5,10 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# Raw recordings and run logs are large; curated results go in results/
+# Run logs from the tracker (planned) are large; curated results go in
+# results/. The original recordings (data/recordings/) and the screen
+# recordings of live runs (test_runs/) are committed.
+data/logs/
 
 # Calibrated colour ranges: specific to one session's lighting, so each
 # machine recalibrates (data/calibration/calibrations.csv logs every run)

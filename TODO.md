@@ -2,7 +2,7 @@
 
 Deadline: **2026-12-12**. Submit the repository link and a 5-minute video.
 
-Merged: #1 to #7. Open: #8, the out-of-lab takes with corrected labels.
+Merged: #1 to #8.
 
 ## Object A: orange ping-pong ball
 
@@ -80,9 +80,10 @@ in view, from 0.3 m to 2.0 m, with no false detections.
 ## Housekeeping
 
 - [x] Review and merge #1 to #7, with merge commits.
-- [ ] Review and merge #8: the out-of-lab takes from 2026-11-15 (sessions
+- [x] Review and merge #8: the out-of-lab takes from 2026-11-15 (sessions
   `165006`, `175221` and `181827`), with four takes' labels corrected.
-- [x] Keep `test_runs/` (screen recordings) and `config/tuned.yaml` out of
+- [x] Commit the original recordings (`data/recordings/`) and the screen
+  recordings of live runs (`test_runs/`). Keep `config/tuned.yaml` out of
   git.
 - [ ] Make the recorder use `pantilt.camera`'s camera lookup instead of its
   own copy (#2 and #3 are now merged).
