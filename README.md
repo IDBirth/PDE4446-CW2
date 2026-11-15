@@ -546,8 +546,9 @@ showed what each step has to handle:
    one survives.
 
 **Results** are under [Performance](#object-b-detection): the ball was found
-in 72% of frames in a live run with the C270, with 5 false detections in
-2,897 recorded frames without it.
+in 72% of frames in a live run with the C270. In the recorded takes there
+were 5 false detections in 3,528 frames of the other objects, but 14 in 125
+frames of black cables on a white desk.
 
 **Changes made from the measurements:**
 - **Grouping widened from 2.5 to 3 times the patches' size.** On a football,
@@ -561,7 +562,7 @@ in 72% of frames in a live run with the C270, with 5 false detections in
   is now done only for balls up to 12 px in radius. For a near ball, one
   patch can sit by the edge: the live run showed circles placed well off a
   close ball this way. The cost is that the ball is found less often on a
-  white desk, where its rim is faint (31% to 10%), and in the near-to-far
+  white desk, where its rim is faint (35% to 10%), and in the near-to-far
   take (54% to 43%). The tracker steers the rig to the
   detected centre, so a missed frame (the rig holds still) is better than a
   wrong centre.
@@ -572,7 +573,8 @@ in 72% of frames in a live run with the C270, with 5 false detections in
 **Known limits:**
 - The ball is reliable against a background up to arm's length.
 - It is weaker close up and during fast moves.
-- It is weak on white surfaces.
+- It is weak on a white desk: the ball's rim is faint against it, and
+  black cables lying on it gave 14 false detections in 125 frames.
 - More light helps: the live run at 30 fps found the far ball far more often
   than the recorded take at 15 fps.
 
@@ -598,10 +600,10 @@ Most of the misses are of two kinds:
 | Recording | Ball found (frames in view) | False detections | Notes |
 |---|---|---|---|
 | Live run with the C270 at 30 fps | 72% of 1,293 | 1 in 235 frames without the ball | ~79% near, middle and far (to arm's length); 58% close up; 61% during fast moves |
-| First video: ball against the wall | 87% of 463 | – | Near and middle distance |
-| Near-to-far take | 43% of 326 | – | Far ball at 1.2–2 m, 15 fps, motion blur |
-| Desk session: ball on a white desk | 10% of 593 | – | The rim is faint, white against white |
-| All recorded frames without the stress ball | – | 5 in 2,897 | None in the empty-background takes |
+| First video: ball against the wall | 86% of 463 | 0 in 50 with the ball out of view | Near and middle distance |
+| Near-to-far take | 43% of 329 | 0 in 32 with the ball out of view | Far ball at 1.2–2 m, 15 fps, motion blur |
+| Desk session: ball on a white desk | 10% of 468 | **14 in 125** before the ball appears | The rim is faint, white against white; the false detections are on black cables |
+| All recorded takes of the other objects | – | 5 in 3,528 | None in the empty-background takes |
 
 The live run used the first settings. Both later changes (wider grouping and
 a limited memory fallback) were made from what it showed; see
@@ -665,12 +667,28 @@ in them is a false one. The original recordings stay out of git in
 | `B_stress_ball_01` | B | 17.1 s | Ball near and far, partly above the top edge, and a fast exit with motion blur. Before the ball appears, the top of a head shows at the edge |
 | `N_no_object_01` | none | 3.7 s | Empty wall with a head moving at the edge |
 | `C_phone_01` | C | 23.9 s | Front, back, landscape and edge-on views, often cut off by the edge. Auto-exposure swings while the phone fills the frame |
+| `A_ping_pong_ball_02` | A | 15.5 s | Ball on the desk among cables while the handheld camera moves. In this daylight it reads pale (hue 13), close to skin |
+| `B_stress_ball_02` | B | 19.8 s | The camera pans over the desk for 4 s before the ball appears in the hand, then the ball on the desk among cables. The ping-pong ball shows briefly in the background |
+| `C_phone_02` | C | 7.7 s | Phone placed on the desk, then lying still beside a laptop |
+| `N_no_object_02` | none | 4.8 s | Desk with cables and a laptop |
+| `A_ping_pong_ball_03` | A | 41.6 s | Near to far: over-exposed close to the camera, and 1.2–2 m away |
+| `B_stress_ball_03` | B | 24.1 s | Near the top edge, far (1.2–2 m), then close and over-exposed with the hand |
+| `C_phone_03` | C | 13.7 s | Phone held and turned; a head leaves at the edge before it appears |
+| `N_no_object_03` | none | 8.0 s | Wall with a head at the edge and an arm moving through |
+| `A_ping_pong_ball_04` | A | 31.5 s | Close and over-exposed, then at arm's length and beyond; leaves the view four times |
 
-These clips come from one 54 s recording made on 2026-11-15 with the C270
-(1080×720 at 30 fps). The camera was held still while each object was moved
-by hand in front of a grey wall. The objects are close to the camera: the
-ping-pong ball is about 100 px across, roughly 0.3 m away. The clips, labels
-and contact sheets total 3.3 MB.
+The clips come from four sessions, all recorded on 2026-11-15 with the C270:
+
+| Clips | Recorded | Scene |
+|---|---|---|
+| `_01` | One 54 s video (1080×720, 30 fps), cut into clips | Grey wall, camera held still, objects close: the ping-pong ball is about 100 px across, roughly 0.3 m away |
+| `_02` | Recording tool, 30 fps | White desk with black cables in daylight, handheld camera |
+| `_03` | Recording tool, 15 fps (a dim room) | Grey wall beside a staircase, camera fixed, objects moved from near to about 2 m |
+| `A_ping_pong_ball_04` | Recording tool, 20 fps on average | The same wall and camera position as `_03` |
+
+In four takes the Space marks were missing or early, so the in-view labels
+were corrected after recording. Comments in the manifest record how each
+was found. The set's clips, labels and contact sheets total 32 MB.
 
 ### Recording new takes
 
@@ -693,8 +711,9 @@ python -m pantilt.tools.record --set in_lab --notes "lab lights, 0.5-2 m"
 5. **Esc** stops early. Finished takes are kept.
 
 The tool then adds each take to the set's manifest and builds its clip,
-labels and contact sheet. Check the contact sheets. If a Space mark was late,
-correct `object_frames` in the manifest and run
+labels and contact sheet. Check the contact sheets: in the first sessions
+some Space marks were missed or about 1 s early. If a mark is wrong, correct
+`object_frames` in the manifest and run
 `python -m pantilt.tools.dataset refresh --set in_lab`. Then commit
 `data/dataset/in_lab/`.
 

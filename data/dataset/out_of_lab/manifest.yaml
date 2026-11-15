@@ -38,6 +38,111 @@ sources:
       camera: the ping-pong ball is about 100 px across in a 640 px wide clip,
       which puts it roughly 0.3 m away.
 
+  # Session 2026-11-15_165006, added by pantilt.tools.record
+  2026-11-15_165006_A:
+    file: data/recordings/out_of_lab/2026-11-15_165006/A_ping_pong_ball.avi
+    sha256: 7571c1b88c7a61272e8857f7767d7fe69fb572da5061b44c16adcaf5ef76d6af
+    frames: 464
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-15_165006_A.csv
+  2026-11-15_165006_B:
+    file: data/recordings/out_of_lab/2026-11-15_165006/B_stress_ball.avi
+    sha256: 4dcdb3a48e8520454d16877ada65eccdda4249c763d1a7423eac55b239ab19d1
+    frames: 593
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-15_165006_B.csv
+  2026-11-15_165006_C:
+    file: data/recordings/out_of_lab/2026-11-15_165006/C_phone.avi
+    sha256: 4b9dacf8c31bb4fa9e0d73f766c91cbe4dbd6d8b6db6c958f3c6ad12f04a6109
+    frames: 231
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-15_165006_C.csv
+  2026-11-15_165006_N:
+    file: data/recordings/out_of_lab/2026-11-15_165006/N_no_object.avi
+    sha256: 66be9285022da7d37454fb7fe0d8f0e11c0ad7163da7f34ba22d4da8654cd168
+    frames: 143
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.1 fps on average.
+    timestamps: timestamps/2026-11-15_165006_N.csv
+
+  # Session 2026-11-15_175221, added by pantilt.tools.record
+  2026-11-15_175221_A:
+    file: data/recordings/out_of_lab/2026-11-15_175221/A_ping_pong_ball.avi
+    sha256: fc4714f0112d88ed0fcbf263b785ce8e79d6469c4a51395eb001762aa53bf145
+    frames: 624
+    fps: 15
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 15.0 fps on average.
+    timestamps: timestamps/2026-11-15_175221_A.csv
+  2026-11-15_175221_B:
+    file: data/recordings/out_of_lab/2026-11-15_175221/B_stress_ball.avi
+    sha256: 7948856e7a4993872dc112db65f051c39aaf8cd166e337ed68fd37606488e0a7
+    frames: 361
+    fps: 15
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 15.0 fps on average.
+    timestamps: timestamps/2026-11-15_175221_B.csv
+  2026-11-15_175221_C:
+    file: data/recordings/out_of_lab/2026-11-15_175221/C_phone.avi
+    sha256: 77501a0ff06e29eab4c8e361ad8759af08989062264ba9d3c545e38c5710c13c
+    frames: 206
+    fps: 15
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 15.0 fps on average.
+    timestamps: timestamps/2026-11-15_175221_C.csv
+  2026-11-15_175221_N:
+    file: data/recordings/out_of_lab/2026-11-15_175221/N_no_object.avi
+    sha256: 9ed9db094ab1343c04015ba6824982137ec7ac8ef6f186a13dae64b04176db7b
+    frames: 120
+    fps: 15
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 15.0 fps on average.
+    timestamps: timestamps/2026-11-15_175221_N.csv
+
+  # Session 2026-11-15_181827, added by pantilt.tools.record
+  2026-11-15_181827_A:
+    file: data/recordings/out_of_lab/2026-11-15_181827/A_ping_pong_ball.avi
+    sha256: a43c05f6b7a36102d4512a532ae1d027446e5466b9b0c1c5f7ed8ed6b90062ae
+    frames: 631
+    fps: 16
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 20.0 fps on average.
+    timestamps: timestamps/2026-11-15_181827_A.csv
+
 output:
   width: 640      # the tracker's working width
   crf: 20         # H.264 quality; 20 is visually lossless for this footage
@@ -141,3 +246,121 @@ clips:
         note: phone leaves through the bottom edge
       - frames: [1596, 1622]
         note: empty wall, no phone
+
+  # Session 2026-11-15_165006, added by pantilt.tools.record
+  - name: A_ping_pong_ball_02
+    source: 2026-11-15_165006_A
+    object: ping_pong_ball
+    frames: [0, 464]
+    object_frames:
+    - [0, 464]
+    description: 'A: orange ping-pong ball'
+  - name: B_stress_ball_02
+    source: 2026-11-15_165006_B
+    object: stress_ball
+    frames: [0, 593]
+    # No Space marks were made. The stress ball first shows at frame 125, in
+    # the hand entering from the top right (skin pixels appear there and pass
+    # 10% of the frame by 134); the contact sheet shows only the desk before.
+    object_frames:
+    - [125, 593]
+    description: >
+      Stress ball on a white desk among black cables, handheld camera. Before
+      it appears (0-4 s) the camera pans over the desk.
+    events:
+    - frames: [136, 146]
+      note: the orange ping-pong ball shows on the desk at the top right
+  - name: C_phone_02
+    source: 2026-11-15_165006_C
+    object: phone
+    frames: [0, 231]
+    object_frames:
+    - [0, 231]
+    description: 'C: phone'
+  - name: N_no_object_02
+    source: 2026-11-15_165006_N
+    object: null
+    frames: [0, 143]
+    description: 'N: no object (empty background, hands may be in view)'
+
+  # Session 2026-11-15_175221, added by pantilt.tools.record
+  - name: A_ping_pong_ball_03
+    source: 2026-11-15_175221_A
+    object: ping_pong_ball
+    frames: [0, 624]
+    # Space marks were [0, 168] and [219, 587]; corrected by thresholding each
+    # frame for the ball's colour (the marks were about 1 s early).
+    object_frames:
+    - [0, 188]
+    - [234, 587]
+    description: >
+      Ball moved from near to far: close to the camera and over-exposed
+      (28-36 s), and at 1.2-2 m (21-28 s). Camera at 15 fps: the room was dim.
+    events:
+    - frames: [315, 420]
+      note: ball far away, 1.2-2 m (8-13 px radius)
+    - frames: [420, 540]
+      note: ball close to the camera, over-exposed to almost white with the hand
+  - name: B_stress_ball_03
+    source: 2026-11-15_175221_B
+    object: stress_ball
+    frames: [0, 361]
+    # The Space mark was [0, 326]. The camera was fixed, so background
+    # subtraction against the empty wall shows the ball entering at the top
+    # in frame 3, and the hand holding it leaving at 332; the detector still
+    # follows the ball's track at 326-327.
+    object_frames:
+    - [3, 332]
+    description: >
+      Stress ball against a grey wall: near the top edge, then far (1.2-2 m)
+      at 7-14 s, then close to the camera and over-exposed with the hand.
+      Camera at 15 fps.
+  - name: C_phone_03
+    source: 2026-11-15_175221_C
+    object: phone
+    frames: [0, 206]
+    # The Space marks were [0, 10] and [69, 206]. Frames 0-14 show a head
+    # leaving at the right edge, not the phone. Background subtraction
+    # against the empty wall shows the arm entering at 59 and the phone's
+    # dark pixels from 61.
+    object_frames:
+    - [61, 206]
+    description: >
+      Phone in its black case against a grey wall, held and turned by hand.
+      Camera at 15 fps.
+    events:
+    - frames: [0, 15]
+      note: a head leaves through the right edge (no phone)
+  - name: N_no_object_03
+    source: 2026-11-15_175221_N
+    object: null
+    frames: [0, 120]
+    description: 'N: no object (empty background, hands may be in view)'
+
+  # Session 2026-11-15_181827, added by pantilt.tools.record
+  - name: A_ping_pong_ball_04
+    source: 2026-11-15_181827_A
+    object: ping_pong_ball
+    frames: [0, 631]
+    # No Space marks were made. In-view ranges found by thresholding each
+    # frame for the ball's calibrated colour (H 14-31, S >= 30, V >= 148):
+    # none of its pixels show in 240-297, 554-561, 577-592 or 603-630. In
+    # 317-341 the ball is cut off by the top edge, and in 418-431 it is far
+    # and small (about 50 px); both count as in view.
+    object_frames:
+    - [0, 240]
+    - [298, 554]
+    - [562, 577]
+    - [593, 603]
+    description: >
+      Ball against a grey wall, from close to the camera (over-exposed with
+      the hand, 0-6 s) out to arm's length and beyond. The camera averaged
+      20 fps; the clip's nominal rate is 16 fps, so it plays slower than
+      real time, but the labels' times come from the capture timestamps.
+    events:
+    - frames: [34, 85]
+      note: ball close to the camera, over-exposed to almost white with the hand
+    - frames: [317, 342]
+      note: ball cut off by the top edge
+    - frames: [418, 432]
+      note: ball far away and small (about 50 px)
