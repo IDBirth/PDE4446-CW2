@@ -1,0 +1,18 @@
+# Test dataset, in_lab set: recorded in the lab, under the lighting the rig is demonstrated in.
+#
+# Takes are added by `python -m pantilt.tools.record --set in_lab` and can
+# be edited by hand afterwards (then run `python -m pantilt.tools.dataset
+# refresh`). data/dataset/out_of_lab/manifest.yaml is a fully commented
+# example of the format. Frame numbers are 0-based frames of the source
+# recording, and ranges are half-open: [start, end).
+#
+# Keep the sections in this order: new sources are added at the end of
+# `sources:` and new clips at the end of the file.
+
+sources:
+
+output:
+  width: 640      # the tracker's working width
+  crf: 20         # H.264 quality; 20 is visually lossless for this footage
+
+clips:
