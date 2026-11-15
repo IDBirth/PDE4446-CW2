@@ -612,3 +612,246 @@ With the videos I'll tune the orange ball's range and check how often it's found
 
 ---
 <!-- /entry -->
+
+<!-- entry:504986b5-63af-4a75-ac1a-7bcab3df4d27 -->
+## Prompt 6
+
+_2026-11-15 13:50_
+
+**Prompt**
+
+> /Users/bilalbaslar/Documents/MDX/PDE4446-2/Entire_Video.mov
+> This is the entire video, 1st 10 sec is the pingpong ball, next is the football and then it's the phone. 
+>
+> Organise the testing dataset/video
+>
+> Also, did you have a look at the logic:
+> /Users/bilalbaslar/Documents/MDX/PDE4446-2/Logi and old work Data base
+
+**Answer**
+
+The video has three objects in clear segments. Next I'll find the exact boundaries, cut per-object clips, and go back through your old tracking code.
+
+Your old project is re-extracted and I've read through it; I'll summarise it at the end. Now I'm pinning down the exact frames where each object enters and leaves.
+
+The ping-pong ball runs from frames 0 to 267, the stress ball from 322 to 788, and the phone from 921 to 1595, with empty background between. I'm zooming in on the phone's camera bump to check whether the recording is mirrored.
+
+The recording looks unmirrored, with the camera bump top-left as on the real phone. The ball reads paler than my synthetic orange, so I'm running the Object A detector over every frame to check the HSV range on real footage.
+
+As I suspected, the current range finds the real ball in 0% of frames, so my synthetic colours were wrong for this camera. I'll measure the actual ball and skin colours from the footage.
+
+The circle finder sometimes grabbed the fist instead of the ball, so those numbers are suspect, though the ball already reads yellower than skin (hue 18–20 versus about 12). I'm redoing the measurement with a cleaner ball mask.
+
+The ball's measured colour is a pale yellow-orange, far from my synthetic guess, which is why the default found nothing. I'll test a few candidate ranges frame by frame across the video.
+
+Hue 15–25 with saturation from 80 finds the ball in 94% of frames, with 3 false hits in 1,354 frames without it, while raising the floors removes false hits but drops detection to 89%. I'm checking the misses and false hits before choosing between them.
+
+Misses come from balls clipped at the top or right edge, which the roundness check rejects, and the 3 false hits are skin highlights on a wrist. Next I'm running a short sweep on the saturation floor and minimum blob size.
+
+The data picks a clear winner, so I'll build the dataset next, after checking where the stress ball hides in the fist around 18 s and the exposure jump in the phone segment.
+
+The stress ball leaves the frame at 17.6–18.4 s while the hand stays visible, and auto-exposure swings about 25% at 31–35 s. I'm checking the README sections PRs #1 and #2 touch so the dataset PR doesn't conflict.
+
+PR #2 and PR #1 touch different parts of the README, so a new "Test dataset" section won't conflict. I'm creating the dataset branch from main.
+
+Now I'll pin down the per-frame facts for the manifest: when each object is in view, and when it touches the frame edge. I'm measuring these rather than guessing from thumbnails.
+
+The orange and black masks track the ping-pong ball and phone reliably in view, but the stress-ball mask is noisy because skin highlights read as white. I'm going to find the frame where that ball leaves the top edge by inspecting the footage manually.
+
+The stress ball is only partly visible at the top edge from frames 532 to 548, which my 1-second thumbnails missed. I'm changing the manifest to allow several "in view" ranges per clip so that comings and goings are captured.
+
+Now I'll get the remaining numbers for the manifest: ball size in pixels and the dark-distractor frames before the stress ball appears.
+
+The ball fills about 100 px of the 640 px clip, so it was shot from roughly 0.3 m, which means the lab setup will look smaller and farther. Next I'll go through the manifest.
+
+All four clips built and pass the check: 3.8 MB in total. Next I'll confirm each clip starts on exactly the right source frame, and look at the stress-ball contact sheet to fill in its events.
+
+The contact sheet looks right, but the frame-match check failed because isolated mode hides the package. I'm rerunning it normally and checking two more stress-ball moments.
+
+Frames are exact at every cut, and the stress ball's quick exit through the left edge will be a good test, so I'm adding its events to the manifest and checking the other two contact sheets next.
+
+I'm writing the tests next, and I've found that `build` prints sheet paths relative to the repo, which crashes for manifests stored elsewhere, so I'm fixing that first.
+
+Four of the frame-accuracy tests fail. Before touching the cutting code, I'll check whether the synthetic test video decodes cleanly in the first place.
+
+The cut points check out: ffmpeg's first frame matches source frame 10 exactly. The test's frame-numbering method is the problem, since MPEG-4 colour conversion shifts flat grey levels, so I'm switching to a black-and-white bar code per frame number.
+
+All 40 tests pass. Now I'll check that they actually catch bugs: break the code in eight specific ways and confirm a test fails each time.
+
+All 8 deliberately broken versions were caught, each by the test you'd expect. Now the README: a new "Test dataset" section, a row in the layout table, and FFmpeg as an optional tool.
+
+The README is updated. The IDE's "no suggestions" warnings are the same broken spell-check dictionary as before. Next I'll run a quick lint and line-length check, then commit in three logical parts.
+
+The dataset branch has three commits with flake8 and tests passing. I'm retuning PR #2's HSV default, which found the ball in 0% of frames, starting with its config and README.
+
+I'm setting the measured range in the config and the measured median colour in the test ball for PR #2, then rewriting the README's HSV justification with real numbers. Next I'll check the joint skin pass rate and the colour conversions.
+
+Skin and ball are separated by all three thresholds together: hue removes about 82% of skin, the saturation floor clears most of the rest, and 93.5% of ball pixels survive. Next I'll update PR #2 in its worktree and run the existing tests against it.
+
+All 52 tests pass, but I found my "skin highlight" colour converts to hue 21 instead of 17, so I'm correcting it and then checking that the tests catch a loosened range.
+
+My mutation loop ran `git checkout` on the config and discarded my edit, so mutants 2–4 were tested against the old range. I'm restoring the edit and rerunning that check.
+
+Loosening the saturation, hue or old range floors all fail tests, while lowering the brightness floor to 60 passes everything. Next I'll check what that floor does on the real pixels.
+
+The brightness floor of 120 cuts the shaded skin pixels that pass hue and saturation (about 1.5%) down to 0.0025% without losing any ball pixels. I'm adding a shaded-skin test colour from those pixels so the floor is covered.
+
+Each threshold floor is now covered by a test colour from the real footage, so loosening any one fails. Next I'll rewrite the README's Object A justification with the measured numbers, since the old saturated-orange description no longer matches the ball.
+
+The detector's docstring still describes a strongly saturated orange and wrongly says the roundness check rejects hands; I'm correcting both and making the tuning tip name which slider to raise for each skin type.
+
+Lint and all 53 tests pass. I'll commit the retune to PR #2's branch in two parts, then trial-merge all three branches together before pushing anything.
+
+All three branches merge cleanly and the combined suite passes with 148 tests. I'm now running the retuned detector over the committed clips in the trial worktree.
+
+The retuned detector finds the ball in 253 of 268 committed-clip frames (94.4%) with no false detections, at about 1 ms per frame. I'm pushing both branches, updating PR #2's description and opening PR #3 next.
+
+My "3.8 MB" figure came from `du`, which rounds up to disk blocks; the real size is 3.3 MB. I'll fix the README in a small commit and then update the PRs.
+
+PR #2's description now has the real-footage results, and PR #3 is open. I'm removing my scratch worktrees and then committing the AI log to main.
+
+Last, I'll update my project memory with what changed this turn.
+
+I've split the video into a test dataset of four clips in a new PR, #3. Testing on it showed my ping-pong ball colour range in PR #2 was wrong, so I retuned that too. And yes, I read your old tracking code again in full; how it applies is at the end.
+
+**The dataset (PR #3, https://github.com/IDBirth/PDE4446-CW2/pull/3)**
+
+| Clip | Object | Length | What it covers |
+|---|---|---|---|
+| `A_ping_pong_ball_01` | A | 9.4 s | Ball entering and leaving at the edges, palm and fist in view |
+| `B_stress_ball_01` | B | 17.1 s | Near and far, half out at the top edge, a fast exit with motion blur |
+| `N_no_object_01` | none | 3.7 s | Empty wall with a head at the edge, so any detection here is false |
+| `C_phone_01` | C | 23.9 s | Front, back, landscape and edge-on views; the auto-exposure swings |
+
+- **Where the times came from:** I found the object boundaries per frame rather than by eye, so they're slightly off your rough 10 s split (ball 0–8.9 s, stress ball 10.8–26.2 s, phone 30.6–53.2 s).
+- **What's committed:** the clips (640 px wide, no audio), a manifest giving the in-view frames and edge events for each clip, and contact sheets to check by eye. 3.3 MB in total.
+- **Your original video** stays out of git, in `data/recordings/`. A `build` command remakes the clips exactly from it.
+
+**The colour range was wrong.** My previous range found the ball in 0% of your frames. On this camera the ball is a pale yellow-orange, not the strong orange I'd assumed. I measured the ball and your hand in the footage and set a new range (hue 15–25, saturation ≥ 85, brightness ≥ 120):
+
+- **Ball fully in view:** found in 98.9% of frames.
+- **Ball partly off the edge:** found in 85%. Nearly all the misses are these frames; a fix is planned.
+- **Frames without the ball:** 0 false detections in 1,354 frames, many with your hand in view.
+
+I added these commits to PR #2 and updated its description, since you'll review it with this in mind. All three PRs merge together cleanly and the combined 148 tests pass.
+
+**Your old tracking logic.** Most of it applies to the control and filtering stages, which come next. So far I've only reused its testing habit: deliberately breaking the code to check a test fails.
+
+| From your drone project | Use in this coursework |
+|---|---|
+| Controller with a deadband, a gentle zone near the centre and a cap on each step | Next PR's controller, using the real time between frames instead of a fixed 0.2 s |
+| "Kalman boxes must not drive PID" | Control acts on fresh detections; predictions only bridge brief gaps and cover delay |
+| Keeping the lock through brief misses | The brief's "hold steady when the object is lost" |
+| A lower confidence to keep a target than to pick one up | Detecting the stress ball and phone |
+| "Camera motion compensation must warp the track state" | The filter works in pan/tilt angles, so the rig's own movement is accounted for |
+| Timers using the wall clock broke replay | Frame timestamps used everywhere, so replays at any speed behave the same |
+| Simulation with a virtual camera window over an image | The simulator tool |
+
+ByteTrack, re-identification and zoom aren't needed here, since there's only one object.
+
+**Two things from you:**
+1. Was this recorded with the C270? The video is 1080×720, so the recording app likely cropped the camera's 720p picture.
+2. A second recording would help. This one is close-range (the ball is about 0.3 m away) in a single lighting condition. Ideally: 1–2 m away, under the lab lighting, with the object leaving the frame and coming back. Also, your phone is in a black folio case that looks like a wallet, so the standard phone detector may not recognise it. I'll test that on this clip.
+
+Next, once #2 and #3 are merged, I'd add a tool that scores a detector on these clips, with a results table for the README. Then the control loop.
+
+<details><summary>Actions taken (93)</summary>
+
+- **Bash**: List project folder, old-logic folder, and check ffmpeg
+- **Bash**: Show repo state and branches
+- **Bash**: Inspect the video's format and streams
+- **Bash**: Build a 1-second contact sheet of the video
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/sheet_1s.jpg
+- **Bash**: List the extracted old tracking-logic files
+- **Bash**: Check extracted folder and full zip listing
+- **Bash**: Scan every frame for orange, skin, dark and white pixels
+- **Bash**: Read the old project's lessons and framing controller
+- **Bash**: List the extracted old-logic tree
+- **Bash**: Re-extract the old logic zip and read its lessons
+- **Bash**: Read the old PID framing controller and its config
+- **Bash**: Grep old config, simulator and lock-hold logic
+- **Bash**: Fine contact sheets and per-frame stats around transitions
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/t1.jpg
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/t2.jpg
+- **Bash**: Grab frames showing the phone back and ball print
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/mirror.jpg
+- **Bash**: Check out PR #2 branch in a scratch worktree; check ffmpeg encoders
+- **Bash**: Run the current orange-ball detector on every frame
+- **Bash**: Check how config objects are loaded
+- **Bash**: Fix config loading and rerun the detector evaluation
+- **Bash**: Measure ball, skin and wall HSV from real frames
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/hsv_check.jpg
+- **Bash**: Re-measure ball vs skin HSV with a cleaner ball mask
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/hsv_check2.jpg
+- **Bash**: Sweep candidate HSV ranges over all frames
+- **Bash**: Render masks for missed and false frames
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/peek.jpg
+- **Bash**: Sweep saturation floor and minimum area
+- **Bash**: Check the stress-ball occlusion and exposure per frame
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/t3.jpg
+- **Bash**: Show README changes in PR #1 and PR #2
+- **Bash**: Show PR #2's README table edits and gitignore
+- **Bash**: Check main's files and the shared tools package file
+- **Bash**: Create dataset branch and copy the recording in
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/dataset.py
+- **Bash**: Add the shared tools package file, identical to other PRs
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/dataset.py
+- **Bash**: Measure visibility and edge-contact runs per clip
+- **Bash**: Crop the top-left corner around the stress ball leaving view
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/b_top.jpg
+- **Bash**: Allow several object-in-view ranges per clip
+- **Bash**: Measure distractor frames, exposure range and ball size
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/manifest.yaml
+- **Bash**: List, build and check the dataset clips
+- **Bash**: Verify each clip's first and last frame match the source
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/sheets/B_stress_ball_01.jpg
+- **Bash**: Check clip frame alignment; crop stress-ball edge moments
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/video/b_more.jpg
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/manifest.yaml
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/sheets/C_phone_01.jpg
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/manifest.yaml
+- **Bash**: Print paths safely for manifests outside the repo
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_dataset.py
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_dataset_files.py
+- **Bash**: Run the test suite
+- **Bash**: Inspect decoded grey levels of the synthetic video
+- **Bash**: Switch test frames to a bar-code numbering and rerun
+- **Bash**: Run mutation checks against the dataset tests
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Bash**: Check line lengths and unused imports
+- **Bash**: Run flake8 on the new files
+- **Bash**: Commit the dataset branch in three logical commits
+- **Bash**: Read PR #2's config and Object A README section
+- **Bash**: Compute joint pass rates and test colours
+- **Bash**: Read PR #2's test scenes and detector tests
+- **Bash**: Read the hand and clutter tests in PR #2
+- **Bash**: Apply measured range and colours to PR #2; run tests
+- **Bash**: Fix the highlight colour; mutation-check the HSV floors
+- **Bash**: Restore config edit and redo the HSV mutation checks
+- **Bash**: Measure what the value floor removes on real pixels
+- **Bash**: Derive a shaded-skin test colour from real pixels
+- **Bash**: Add shaded-skin test; recheck all three HSV floors
+- **Bash**: Rewrite PR #2's Object A README section with measurements
+- **Bash**: Find other stale mentions of the old range
+- **Bash**: Read the detector docstring and tuning steps
+- **Bash**: Fix detector docstring and tuning tip; run checks
+- **Bash**: Inspect the long docstring line
+- **Bash**: Show the start of the detector docstring
+- **Bash**: Rewrap the docstring and rerun lint and tests
+- **Bash**: Commit PR #2 retune; trial-merge all three branches and test
+- **Bash**: Run the retuned detector over the committed clips
+- **Bash**: Push both branches and fetch PR #2's description
+- **Write**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/pr2.md
+- **Write**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/pr3.md
+- **Bash**: Measure exact dataset size and fix the README figure
+- **Bash**: Commit size fix, push, update PR #2, open PR #3
+- **Bash**: Remove scratch worktrees; commit AI log to main
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
+
+</details>
+
+---
+<!-- /entry -->
