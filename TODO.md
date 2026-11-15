@@ -18,7 +18,7 @@ in view, from 0.3 m to 2.0 m, with no false detections.
      (A, B, C, then N). Press Space when the ball leaves the view and again
      when it comes back.
   3. Check the contact sheets, correct any late or early Space marks, and
-     commit `data/dataset/in_lab/`.
+     commit `data/dataset/in_lab/` and `data/recordings/in_lab/`.
   4. Measure the detection rate, false detections and distance range on the
      in-lab takes. Compare them with the out-of-lab results.
 - [ ] **Pan-tilt test** on the rig. This needs the control loop (below).

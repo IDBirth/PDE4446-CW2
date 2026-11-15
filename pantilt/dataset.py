@@ -8,7 +8,7 @@ source recording it is cut from, which object is in view and in which frames,
 and notable events such as the object touching the frame edge or the camera's
 auto-exposure changing.
 
-From the manifest and the original recordings (kept out of git in
+From the manifest and the original recordings (committed in
 ``data/recordings/<set>/``), :func:`cut_clip` makes each clip, and
 :func:`write_labels` writes its per-frame label file: frame number, time and
 whether the object is in view. So the manifest plus the original video is

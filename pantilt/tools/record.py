@@ -22,7 +22,7 @@ progress is discarded.
 Each take is saved as:
 
 * the original video, data/recordings/<set>/<session>/<letter>_<object>.avi
-  (Motion JPEG at high quality; not in git),
+  (Motion JPEG at high quality),
 * its capture times, data/dataset/<set>/timestamps/<session>_<letter>.csv,
 * a source and a clip entry added to data/dataset/<set>/manifest.yaml.
 
