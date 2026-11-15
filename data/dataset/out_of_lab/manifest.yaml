@@ -1,10 +1,11 @@
-# Test dataset: recorded footage of each object, cut into short clips.
+# Test dataset, out_of_lab set: recorded outside the lab, under other lighting.
 #
-# The clips in clips/ are committed so the detectors and the tracker can be
-# tested without the rig. They are cut from the original recordings, which are
-# kept out of git in data/recordings/, by:
+# The clips in clips/ and the per-frame labels in labels/ are committed, so the
+# detectors and the tracker can be tested without the rig. They are cut from
+# the original recordings, which are kept out of git in
+# data/recordings/out_of_lab/, by:
 #
-#     python -m pantilt.tools.dataset build
+#     python -m pantilt.tools.dataset build --set out_of_lab
 #
 # Frame numbers are 0-based frames of the source recording. Every range is
 # half-open, [start, end): [0, 268] means frames 0 to 267.
@@ -14,10 +15,13 @@
 # rest. Events mark stretches worth testing on their own. They were found by
 # thresholding each frame (orange ball, black phone) or by stepping through
 # the frames by eye (stress ball), so their ends are accurate to a few frames.
+#
+# Keep the sections in this order: the recording tool adds new sources at the
+# end of `sources:` and new clips at the end of the file.
 
 sources:
   objects_2026-11-15:
-    file: data/recordings/Entire_Video.mov
+    file: data/recordings/out_of_lab/Entire_Video.mov
     sha256: 965f711ef17c2d6ee7c5d5b44ced4d3c35f57221496e7a8ac7757e459d98ce79
     frames: 1622
     fps: 30
@@ -26,7 +30,8 @@ sources:
     recorded: "2026-11-15"
     camera: Logitech C270
     notes: >
-      Camera held still, not on the rig. Each object is moved by hand in front
+      Recorded on a Mac with an app that saved 1080x720 (a 3:2 crop of the
+      camera's 1280x720 mode). Camera held still, not on the rig. Each object is moved by hand in front
       of a plain grey wall under indoor lighting: the ping-pong ball (0-9 s),
       the stress ball (9-26 s), then the phone (31-53 s). The camera's
       automatic exposure and white balance were on. Objects are close to the

@@ -1,12 +1,18 @@
 """Test dataset: recorded clips of each object, described by a manifest.
 
-The manifest (``data/dataset/manifest.yaml``) is the single description of
-the dataset. For each clip it records which frames of which source recording
-it is cut from, which object is in view and in which frames, and notable
-events such as the object touching the frame edge or the camera's
-auto-exposure changing. The clips themselves are made from the source
-recordings with :func:`cut_clip`, so the manifest plus the original video is
-enough to rebuild them exactly.
+The dataset is split into sets by lighting, one folder each under
+``data/dataset/``: ``in_lab`` (the lab where the rig is) and ``out_of_lab``
+(anywhere else). Each set has a ``manifest.yaml``, which is the single
+description of that set. For each clip it records which frames of which
+source recording it is cut from, which object is in view and in which frames,
+and notable events such as the object touching the frame edge or the camera's
+auto-exposure changing.
+
+From the manifest and the original recordings (kept out of git in
+``data/recordings/<set>/``), :func:`cut_clip` makes each clip, and
+:func:`write_labels` writes its per-frame label file: frame number, time and
+whether the object is in view. So the manifest plus the original video is
+enough to rebuild the clips and labels exactly.
 
 All frame numbers are 0-based frames of the source recording, and every range
 is half-open: ``[start, end)``.
@@ -14,6 +20,7 @@ is half-open: ``[start, end)``.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import re
 import shutil
@@ -28,7 +35,14 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATASET_DIR = REPO_ROOT / "data" / "dataset"
-MANIFEST_PATH = DATASET_DIR / "manifest.yaml"
+RECORDINGS_DIR = REPO_ROOT / "data" / "recordings"
+
+# Dataset sets, by lighting. Each is a folder under DATASET_DIR with its own
+# manifest, and its original recordings go in RECORDINGS_DIR/<set>/.
+SETS = ("in_lab", "out_of_lab")
+
+# Object letters used in clip names, and the object key each stands for.
+OBJECT_LETTERS = {"A": "ping_pong_ball", "B": "stress_ball", "C": "phone", "N": None}
 
 # Clip names start with the object letter (A, B, C, or N for no object) and
 # end with a two-digit take number, e.g. "A_ping_pong_ball_01".
@@ -57,9 +71,15 @@ class Source:
     recorded: str
     camera: str
     notes: str = ""
+    # Optional CSV of capture times (columns frame, t_s), written by the
+    # recording tool. Without it, frame times are taken as frame / fps.
+    timestamps: str = ""
 
     def path(self, root: Path = REPO_ROOT) -> Path:
         return root / self.file
+
+    def timestamps_path(self, root: Path = REPO_ROOT) -> Path | None:
+        return root / self.timestamps if self.timestamps else None
 
 
 @dataclass(frozen=True)
@@ -120,6 +140,14 @@ class Manifest:
     def sheet_path(self, clip: Clip) -> Path:
         return self.root / "sheets" / f"{clip.name}.jpg"
 
+    def labels_path(self, clip: Clip) -> Path:
+        return self.root / "labels" / f"{clip.name}.csv"
+
+    @property
+    def set_name(self) -> str:
+        """The set this manifest describes: the name of its folder."""
+        return self.root.name
+
     def clip_size(self, clip: Clip) -> tuple[int, int]:
         """The (width, height) a built clip should have."""
         src = self.source_of(clip)
@@ -162,8 +190,8 @@ def parse_manifest(data: Any, root: Path) -> Manifest:
     sources: dict[str, Source] = {}
     for name, raw in (top["sources"] or {}).items():
         fields = {"file", "sha256", "frames", "fps", "width", "height",
-                  "recorded", "camera", "notes"}
-        raw = _take(raw, fields, fields - {"notes"}, f"source {name!r}")
+                  "recorded", "camera", "notes", "timestamps"}
+        raw = _take(raw, fields, fields - {"notes", "timestamps"}, f"source {name!r}")
         sources[name] = Source(name=name, **{k: raw[k] for k in raw})
 
     output = _take(top["output"], {"width", "crf"}, {"width", "crf"}, "output")
@@ -223,11 +251,198 @@ def parse_manifest(data: Any, root: Path) -> Manifest:
     return Manifest(sources=sources, width=width, crf=crf, clips=tuple(clips), root=root)
 
 
-def load_manifest(path: str | Path = MANIFEST_PATH) -> Manifest:
+def load_manifest(path: str | Path) -> Manifest:
     path = Path(path)
     with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return parse_manifest(data, root=path.parent)
+
+
+def manifest_path(set_name: str, dataset_dir: Path = DATASET_DIR) -> Path:
+    if set_name not in SETS:
+        raise DatasetError(f"unknown set {set_name!r}; choose from {', '.join(SETS)}")
+    return dataset_dir / set_name / "manifest.yaml"
+
+
+def load_sets(names: list[str] | None = None,
+              dataset_dir: Path = DATASET_DIR) -> list[Manifest]:
+    """Load the manifest of each named set, or of every set."""
+    return [load_manifest(manifest_path(name, dataset_dir)) for name in (names or SETS)]
+
+
+# --------------------------------------------------------------------------
+# Writing manifests
+# --------------------------------------------------------------------------
+
+SET_DESCRIPTIONS = {
+    "in_lab": "recorded in the lab, under the lighting the rig is demonstrated in",
+    "out_of_lab": "recorded outside the lab, under other lighting",
+}
+
+MANIFEST_TEMPLATE = """\
+# Test dataset, {set_name} set: {description}.
+#
+# Takes are added by `python -m pantilt.tools.record --set {set_name}` and can
+# be edited by hand afterwards (then run `python -m pantilt.tools.dataset
+# refresh`). data/dataset/out_of_lab/manifest.yaml is a fully commented
+# example of the format. Frame numbers are 0-based frames of the source
+# recording, and ranges are half-open: [start, end).
+#
+# Keep the sections in this order: new sources are added at the end of
+# `sources:` and new clips at the end of the file.
+
+sources:
+
+output:
+  width: 640      # the tracker's working width
+  crf: 20         # H.264 quality; 20 is visually lossless for this footage
+
+clips:
+"""
+
+
+def new_manifest_text(set_name: str) -> str:
+    return MANIFEST_TEMPLATE.format(set_name=set_name,
+                                    description=SET_DESCRIPTIONS.get(set_name, set_name))
+
+
+class _ManifestDumper(yaml.SafeDumper):
+    """Writes mappings as blocks and lists of numbers inline: frames: [0, 60]."""
+
+
+def _represent_list(dumper: yaml.SafeDumper, data: list) -> yaml.Node:
+    inline = all(isinstance(x, (int, float)) for x in data)
+    return dumper.represent_sequence("tag:yaml.org,2002:seq", data, flow_style=inline)
+
+
+_ManifestDumper.add_representer(list, _represent_list)
+
+
+def _yaml_block(data: Any, indent: str = "  ") -> str:
+    """YAML for ``data``, indented to sit under a parent key."""
+    text = yaml.dump(data, Dumper=_ManifestDumper, sort_keys=False,
+                     default_flow_style=False, width=88)
+    return "".join(indent + line if line.strip() else line
+                   for line in text.splitlines(keepends=True))
+
+
+def append_to_manifest(path: str | Path, sources: dict[str, dict], clips: list[dict],
+                       comment: str = "") -> Manifest:
+    """Add sources and clips to a manifest file, keeping its comments.
+
+    New sources go at the end of the ``sources:`` section (just before
+    ``output:``) and new clips at the end of the file. A missing file is
+    created from :data:`MANIFEST_TEMPLATE`. The result is validated before it
+    is written, so a failed append leaves the file as it was. Returns the
+    updated manifest.
+    """
+    path = Path(path)
+    if path.exists():
+        text = path.read_text(encoding="utf-8")
+    else:
+        text = new_manifest_text(path.parent.name)
+    old = parse_manifest(yaml.safe_load(text), root=path.parent)
+    # YAML keeps the last of two equal keys, so a repeated source name would
+    # silently replace the earlier source instead of failing validation.
+    clash = sorted(set(sources) & set(old.sources))
+    if clash:
+        raise DatasetError(f"{path}: source(s) {', '.join(clash)} already exist")
+
+    at = text.find("\noutput:")
+    if at < 0 or text.find("\nclips:", at) < 0:
+        raise DatasetError(f"{path}: expected the sections in the order "
+                           f"sources, output, clips")
+    note = f"  # {comment}\n" if comment else ""
+    source_text = note + _yaml_block(sources) if sources else ""
+    clip_text = note + _yaml_block(clips) if clips else ""
+    before, after = text[:at + 1], text[at + 1:]
+    if source_text:
+        source_text += "\n"                     # blank line before `output:`
+        if not before.endswith("\n\n"):
+            source_text = "\n" + source_text
+    new_text = before + source_text + after.rstrip("\n") + "\n"
+    if clip_text:
+        new_text += "\n" + clip_text
+
+    try:
+        new = parse_manifest(yaml.safe_load(new_text), root=path.parent)
+    except (DatasetError, yaml.YAMLError) as exc:
+        raise DatasetError(f"{path}: the new entries are invalid: {exc}") from exc
+    added = {c["name"] for c in clips}
+    if (set(new.sources) != set(old.sources) | set(sources)
+            or {c.name for c in new.clips} != {c.name for c in old.clips} | added):
+        raise DatasetError(f"{path}: entries did not land in the right sections")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(new_text, encoding="utf-8")
+    return new
+
+
+def next_take(manifest: Manifest, prefix: str) -> int:
+    """The next free take number for clip names starting with ``prefix``."""
+    taken = [int(c.name[len(prefix) + 1:]) for c in manifest.clips
+             if c.name.startswith(prefix + "_") and c.name[len(prefix) + 1:].isdigit()]
+    return max(taken, default=0) + 1
+
+
+# --------------------------------------------------------------------------
+# Per-frame labels
+# --------------------------------------------------------------------------
+
+LABEL_COLUMNS = ("frame", "source_frame", "t_s", "in_view")
+
+
+def read_timestamps(path: str | Path) -> list[float]:
+    """Read a capture-time CSV (columns frame, t_s); returns t_s by frame."""
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if [int(r["frame"]) for r in rows] != list(range(len(rows))):
+        raise DatasetError(f"{path}: frames must run 0, 1, 2, ... in order")
+    return [float(r["t_s"]) for r in rows]
+
+
+def clip_labels(manifest: Manifest, clip: Clip) -> list[tuple[int, int, float, int]]:
+    """Per-frame labels of a clip: (frame, source_frame, t_s, in_view).
+
+    ``t_s`` is the time since the clip's first frame: the capture time when
+    the source has a timestamps file, otherwise frame / fps.
+    """
+    src = manifest.source_of(clip)
+    times = None
+    if src.timestamps:
+        ts_path = manifest.root / src.timestamps
+        if not ts_path.exists():
+            raise DatasetError(f"timestamps file {ts_path} is missing")
+        times = read_timestamps(ts_path)
+        if len(times) != src.frames:
+            raise DatasetError(f"{ts_path} has {len(times)} frames, "
+                               f"source {src.name!r} has {src.frames}")
+
+    def time_of(source_frame: int) -> float:
+        return times[source_frame] if times else source_frame / src.fps
+
+    t0 = time_of(clip.start)
+    return [(k, clip.start + k, round(time_of(clip.start + k) - t0, 4),
+             int(clip.object_in_view(clip.start + k)))
+            for k in range(clip.n_frames)]
+
+
+def write_labels(manifest: Manifest, clip: Clip) -> Path:
+    """Write a clip's per-frame label file, labels/<clip>.csv."""
+    path = manifest.labels_path(clip)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(LABEL_COLUMNS)
+        writer.writerows(clip_labels(manifest, clip))
+    return path
+
+
+def read_labels(path: str | Path) -> list[dict[str, Any]]:
+    """Read a label file into dicts with typed values."""
+    with open(path, newline="", encoding="utf-8") as f:
+        return [{"frame": int(r["frame"]), "source_frame": int(r["source_frame"]),
+                 "t_s": float(r["t_s"]), "in_view": r["in_view"] == "1"}
+                for r in csv.DictReader(f)]
 
 
 # --------------------------------------------------------------------------
@@ -408,4 +623,20 @@ def check_clip(manifest: Manifest, clip: Clip) -> list[str]:
     if (info.width, info.height) != manifest.clip_size(clip):
         problems.append(f"{clip.name}: size {info.width}x{info.height}, "
                         f"expected {manifest.clip_size(clip)}")
+
+    # The label file must agree with the manifest, so that editing the
+    # manifest without running `refresh` is caught.
+    labels_path = manifest.labels_path(clip)
+    if not labels_path.exists():
+        problems.append(f"{clip.name}: label file {labels_path.name} is missing")
+    else:
+        labels = read_labels(labels_path)
+        if len(labels) != clip.n_frames:
+            problems.append(f"{clip.name}: label file has {len(labels)} rows, "
+                            f"manifest says {clip.n_frames} frames")
+        else:
+            expected = clip_labels(manifest, clip)
+            if [row["in_view"] for row in labels] != [bool(e[3]) for e in expected]:
+                problems.append(f"{clip.name}: label file's in_view column does not match "
+                                f"the manifest; run `dataset refresh`")
     return problems

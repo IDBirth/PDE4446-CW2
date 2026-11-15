@@ -1,70 +1,39 @@
-"""Tests for the test-dataset manifest and clip tools (pantilt.dataset).
+"""Tests for the test-dataset manifest, labels and clip tools (pantilt.dataset).
 
 The cutting tests use a synthetic video whose frames carry their own frame
-number as a bar code: eight vertical stripes, white for a 1 bit and black for
-a 0. The stripes survive scaling and lossy compression, so decoding a cut
-clip shows exactly which source frames it contains.
+number as a bar code (tests/videos.py), so decoding a cut clip shows exactly
+which source frames it contains.
 """
 
 import copy
 
-import cv2
-import numpy as np
 import pytest
 import yaml
 
 from pantilt.dataset import (
+    SETS,
     DatasetError,
+    append_to_manifest,
+    clip_labels,
     contact_sheet,
     cut_clip,
     ffmpeg_path,
+    load_manifest,
+    load_sets,
+    manifest_path,
+    new_manifest_text,
+    next_take,
     output_size,
     parse_manifest,
+    read_labels,
     sha256_file,
     video_info,
+    write_labels,
 )
 from pantilt.tools import dataset as dataset_tool
+from tests.videos import FPS, frame_numbers, write_numbered_video
 
-N_BITS = 8
 N_FRAMES = 40
-FPS = 30.0
-
-
-def write_numbered_video(path, n_frames=N_FRAMES, size=(160, 120), fps=FPS):
-    """Write a video whose frame i shows i as a bar code (see module docstring)."""
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
-    assert writer.isOpened()
-    stripe = size[0] // N_BITS
-    for i in range(n_frames):
-        frame = np.zeros((size[1], size[0], 3), np.uint8)
-        for bit in range(N_BITS):
-            if i >> bit & 1:
-                frame[:, bit * stripe:(bit + 1) * stripe] = 255
-        writer.write(frame)
-    writer.release()
-    return path
-
-
-def read_number(frame):
-    """Read the bar code: the brightness at the middle of each stripe."""
-    grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    stripe = grey.shape[1] / N_BITS
-    row = grey[grey.shape[0] // 2]
-    return sum(1 << bit for bit in range(N_BITS)
-               if row[int((bit + 0.5) * stripe)] > 128)
-
-
-def frame_numbers(path):
-    """Decode a video and return the source frame number of each frame."""
-    cap = cv2.VideoCapture(str(path))
-    numbers = []
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        numbers.append(read_number(frame))
-    cap.release()
-    return numbers
 
 
 @pytest.fixture
@@ -257,17 +226,22 @@ def write_manifest(tmp_path, data):
     return path
 
 
+def run(command, path, *more):
+    """Run the dataset tool on one manifest file; returns its exit code."""
+    return dataset_tool.main([command, "--manifest", str(path), *more])
+
+
 def test_build_then_check(numbered_video, tmp_path, capsys):
     path = write_manifest(tmp_path, manifest_dict(sha256=sha256_file(numbered_video)))
-    args = ["--manifest", str(path)]
-    assert dataset_tool.main(args + ["check"]) == 1          # nothing built yet
-    assert dataset_tool.main(args + ["build", "--source", str(numbered_video),
-                                     "--encoder", "opencv"]) == 0
-    clips = path.parent / "clips"
-    assert frame_numbers(clips / "A_ping_pong_ball_01.mp4") == list(range(5, 30))
-    assert frame_numbers(clips / "N_no_object_01.mp4") == list(range(30, 40))
-    assert (path.parent / "sheets" / "A_ping_pong_ball_01.jpg").exists()
-    assert dataset_tool.main(args + ["check"]) == 0
+    assert run("check", path) == 1                       # nothing built yet
+    assert run("build", path, "--source", str(numbered_video), "--encoder", "opencv") == 0
+    root = path.parent
+    assert frame_numbers(root / "clips" / "A_ping_pong_ball_01.mp4") == list(range(5, 30))
+    assert frame_numbers(root / "clips" / "N_no_object_01.mp4") == list(range(30, 40))
+    assert (root / "sheets" / "A_ping_pong_ball_01.jpg").exists()
+    labels = read_labels(root / "labels" / "A_ping_pong_ball_01.csv")
+    assert [row["source_frame"] for row in labels] == list(range(5, 30))
+    assert run("check", path) == 0
     assert "sha256 OK" in capsys.readouterr().out
 
 
@@ -275,14 +249,23 @@ def test_check_catches_a_clip_of_the_wrong_length(numbered_video, tmp_path):
     path = write_manifest(tmp_path, manifest_dict(sha256=sha256_file(numbered_video)))
     clip = path.parent / "clips" / "N_no_object_01.mp4"
     cut_clip(numbered_video, clip, 30, 39, width=80, encoder="opencv")   # one short
-    assert dataset_tool.main(["--manifest", str(path), "check",
-                              "--clip", "N_no_object_01"]) == 1
+    assert run("check", path, "--clip", "N_no_object_01") == 1
+
+
+def test_check_catches_labels_out_of_date_and_refresh_fixes_them(numbered_video, tmp_path):
+    path = write_manifest(tmp_path, manifest_dict(sha256=sha256_file(numbered_video)))
+    assert run("build", path, "--source", str(numbered_video), "--encoder", "opencv") == 0
+    data = manifest_dict(sha256=sha256_file(numbered_video))
+    data["clips"][0]["object_frames"] = [[8, 12]]                 # edit by hand
+    path.write_text(yaml.safe_dump(data))
+    assert run("check", path) == 1
+    assert run("refresh", path) == 0
+    assert run("check", path) == 0
 
 
 def test_build_refuses_a_different_source_file(numbered_video, tmp_path, capsys):
     path = write_manifest(tmp_path, manifest_dict(sha256="f" * 64))
-    code = dataset_tool.main(["--manifest", str(path), "build",
-                              "--source", str(numbered_video), "--encoder", "opencv"])
+    code = run("build", path, "--source", str(numbered_video), "--encoder", "opencv")
     assert code == 2
     assert "does not match" in capsys.readouterr().err
     assert not (path.parent / "clips").exists()
@@ -290,15 +273,169 @@ def test_build_refuses_a_different_source_file(numbered_video, tmp_path, capsys)
 
 def test_build_can_skip_the_hash_check(numbered_video, tmp_path):
     path = write_manifest(tmp_path, manifest_dict(sha256="f" * 64))
-    assert dataset_tool.main(["--manifest", str(path), "build", "--no-verify",
-                              "--source", str(numbered_video), "--encoder", "opencv",
-                              "--clip", "N_no_object_01"]) == 0
+    assert run("build", path, "--no-verify", "--source", str(numbered_video),
+               "--encoder", "opencv", "--clip", "N_no_object_01") == 0
     assert frame_numbers(path.parent / "clips" / "N_no_object_01.mp4") == list(range(30, 40))
+
+
+def test_unknown_clip_name_is_an_error(tmp_path, capsys):
+    path = write_manifest(tmp_path, manifest_dict())
+    assert run("list", path, "--clip", "B_missing_01") == 2
+    assert "B_missing_01" in capsys.readouterr().err
 
 
 def test_list_shows_each_clip(tmp_path, capsys):
     path = write_manifest(tmp_path, manifest_dict())
-    assert dataset_tool.main(["--manifest", str(path), "list", "-v"]) == 0
+    assert run("list", path, "-v") == 0
     out = capsys.readouterr().out
     assert "A_ping_pong_ball_01" in out and "N_no_object_01" in out
     assert "enters" in out
+
+
+# --------------------------------------------------------------------------
+# Labels
+# --------------------------------------------------------------------------
+
+def test_labels_use_frame_times_without_a_timestamps_file(tmp_path):
+    manifest = parse_manifest(manifest_dict(), root=tmp_path)
+    rows = clip_labels(manifest, manifest.clip("A_ping_pong_ball_01"))
+    assert len(rows) == 25
+    assert rows[0] == (0, 5, 0.0, 0)
+    assert rows[3] == (3, 8, 0.1, 1)                   # frame 8: first in view
+    assert [r[3] for r in rows] == [int(5 + k in range(8, 15) or 5 + k in range(20, 28))
+                                    for k in range(25)]
+
+
+def test_labels_use_capture_times_from_a_timestamps_file(tmp_path):
+    data = manifest_dict()
+    data["sources"]["rec1"]["timestamps"] = "timestamps/rec1.csv"
+    (tmp_path / "timestamps").mkdir()
+    # Uneven capture times, as from a real camera: frame i at 0.04 * i, plus a gap.
+    times = [0.04 * i + (0.1 if i >= 20 else 0.0) for i in range(N_FRAMES)]
+    (tmp_path / "timestamps" / "rec1.csv").write_text(
+        "frame,t_s\n" + "".join(f"{i},{t:.4f}\n" for i, t in enumerate(times)))
+    manifest = parse_manifest(data, root=tmp_path)
+    clip = manifest.clip("A_ping_pong_ball_01")
+    rows = clip_labels(manifest, clip)
+    assert rows[0][2] == 0.0                            # relative to the clip start
+    assert rows[1][2] == pytest.approx(0.04)
+    assert rows[15][2] == pytest.approx(0.04 * 15 + 0.1)   # source frame 20, after the gap
+    path = write_labels(manifest, clip)
+    assert [r["t_s"] for r in read_labels(path)] == [r[2] for r in rows]
+
+
+def test_labels_need_the_timestamps_file_to_match_the_source(tmp_path):
+    data = manifest_dict()
+    data["sources"]["rec1"]["timestamps"] = "timestamps/rec1.csv"
+    (tmp_path / "timestamps").mkdir()
+    (tmp_path / "timestamps" / "rec1.csv").write_text("frame,t_s\n0,0.0\n1,0.033\n")
+    manifest = parse_manifest(data, root=tmp_path)
+    with pytest.raises(DatasetError, match="2 frames"):
+        clip_labels(manifest, manifest.clip("A_ping_pong_ball_01"))
+
+
+# --------------------------------------------------------------------------
+# Sets and writing manifests
+# --------------------------------------------------------------------------
+
+def test_sets_are_in_lab_and_out_of_lab():
+    assert SETS == ("in_lab", "out_of_lab")
+    with pytest.raises(DatasetError, match="unknown set"):
+        manifest_path("lab")
+    assert [m.set_name for m in load_sets()] == list(SETS)
+
+
+def test_new_manifest_is_valid_and_empty(tmp_path):
+    path = tmp_path / "in_lab" / "manifest.yaml"
+    path.parent.mkdir()
+    path.write_text(new_manifest_text("in_lab"))
+    manifest = load_manifest(path)
+    assert manifest.clips == () and manifest.sources == {}
+    assert manifest.set_name == "in_lab"
+
+
+NEW_SOURCE = {"rec2": {"file": "data/recordings/in_lab/x/A.avi", "sha256": "1" * 64,
+                       "frames": 30, "fps": 30, "width": 640, "height": 480,
+                       "recorded": "2026-11-16", "camera": "test"}}
+NEW_CLIP = {"name": "A_ping_pong_ball_02", "source": "rec2", "object": "ping_pong_ball",
+            "frames": [0, 30], "object_frames": [[0, 12], [20, 30]],
+            "description": "second take"}
+
+
+def test_append_keeps_comments_and_existing_entries(tmp_path):
+    original = MANIFEST_WITH_COMMENTS
+    path = tmp_path / "out_of_lab" / "manifest.yaml"
+    path.parent.mkdir()
+    path.write_text(original)
+    manifest = append_to_manifest(path, NEW_SOURCE, [NEW_CLIP], comment="Session test")
+    text = path.read_text()
+    for line in original.splitlines():
+        assert line in text                             # nothing removed, comments kept
+    assert "  # Session test" in text
+    assert [c.name for c in manifest.clips] == ["A_ping_pong_ball_01", "A_ping_pong_ball_02"]
+    assert manifest.clip("A_ping_pong_ball_02").object_frames == ((0, 12), (20, 30))
+    assert set(manifest.sources) == {"rec1", "rec2"}
+    assert "frames: [0, 30]" in text                    # short lists stay on one line
+    assert load_manifest(path) == manifest
+
+
+def test_append_creates_a_missing_manifest(tmp_path):
+    path = tmp_path / "in_lab" / "manifest.yaml"
+    manifest = append_to_manifest(path, NEW_SOURCE, [NEW_CLIP])
+    assert path.exists() and [c.name for c in manifest.clips] == ["A_ping_pong_ball_02"]
+    assert "in_lab set" in path.read_text()
+
+
+def test_append_rejects_invalid_entries_and_leaves_the_file_alone(tmp_path):
+    path = tmp_path / "out_of_lab" / "manifest.yaml"
+    path.parent.mkdir()
+    path.write_text(MANIFEST_WITH_COMMENTS)
+    bad = dict(NEW_CLIP, frames=[0, 31])                # past the end of the source
+    with pytest.raises(DatasetError):
+        append_to_manifest(path, NEW_SOURCE, [bad])
+    duplicate = dict(NEW_CLIP, name="A_ping_pong_ball_01")
+    with pytest.raises(DatasetError):
+        append_to_manifest(path, NEW_SOURCE, [duplicate])
+    same_source_name = {"rec1": NEW_SOURCE["rec2"]}     # would replace the old rec1
+    with pytest.raises(DatasetError, match="already exist"):
+        append_to_manifest(path, same_source_name, [dict(NEW_CLIP, source="rec1")])
+    assert path.read_text() == MANIFEST_WITH_COMMENTS
+
+
+def test_next_take_numbers_follow_the_highest(tmp_path):
+    data = manifest_dict()
+    data["clips"][1]["name"] = "A_ping_pong_ball_04"
+    data["clips"][1]["object"] = "ping_pong_ball"
+    data["clips"][1]["object_frames"] = [[30, 40]]
+    manifest = parse_manifest(data, root=tmp_path)
+    assert next_take(manifest, "A_ping_pong_ball") == 5
+    assert next_take(manifest, "B_stress_ball") == 1
+
+
+MANIFEST_WITH_COMMENTS = """\
+# A hand-written manifest with comments that must survive appends.
+
+sources:
+  rec1:
+    file: data/recordings/rec1.mp4   # the original
+    sha256: "{sha}"
+    frames: 40
+    fps: 30
+    width: 160
+    height: 120
+    recorded: "2026-11-15"
+    camera: test
+
+output:
+  width: 80       # half size
+  crf: 20
+
+clips:
+  - name: A_ping_pong_ball_01
+    source: rec1
+    object: ping_pong_ball
+    frames: [5, 30]
+    object_frames:
+      - [8, 15]
+    description: first take   # by hand
+""".format(sha="0" * 64)
