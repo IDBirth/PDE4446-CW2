@@ -457,3 +457,158 @@ The AI log is updated automatically after each reply. I'll commit those updates 
 
 ---
 <!-- /entry -->
+
+<!-- entry:522fab42-2fb4-4a58-9f46-f02481544b6a -->
+## Prompt 4
+
+_2026-11-11 21:22_
+
+**Prompt**
+
+> there is no tennis ball, it will be an orange ping pong ball, consider HSV and, i'll share videos of all of each object
+
+**Answer**
+
+Got it: Object A is an orange ping-pong ball, detected by HSV colour. The brief does name a tennis ball as Object A, so I'll keep the tennis-ball setting as a second option (one config entry) in case the assessment uses one. The orange ball becomes the default.
+
+I'll change PR #2 rather than open a new PR, since it isn't merged yet. First I'll commit the updated AI log to `main`, then find every tennis-ball reference on the PR branch:
+
+Before picking default HSV ranges, I'm checking whether skin tones fall in the orange band that the ball uses, since saturation and brightness are what would separate them.
+
+Hue doesn't separate the ball from skin, so the default will be hue 5–22 with saturation from 160 and brightness from 110, tuned on your videos. Next I'm adding click-to-sample to the viewer and starting with the config.
+
+One edge case: hue rounding can produce 180, which is off OpenCV's 0–179 scale. I'll wrap it back:
+
+Now the click-to-sample feature in the viewer:
+
+Next, the test scenes: an orange ball with a printed logo, and a skin-coloured hand holding it.
+
+The detector test write was refused after an earlier script changed the file, so the failures come from old tennis-ball tests running against the new orange scene. I'll read the file and write the new version.
+
+Request timed out
+
+<details><summary>Actions taken (21)</summary>
+
+- **Bash**: Check main status and log entries
+- **Bash**: Commit log to main, list tennis references on PR 2
+- **Bash**: List tennis references on the PR 2 branch
+- **Bash**: Compare HSV of orange ball vs skin tones
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/config/default.yaml
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/colour.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/colour.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/colour.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/colour.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/detect.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/detect.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/detect.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/detect.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/detect.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/detect.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/detect.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/scenes.py
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/scenes.py
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_colour_detector.py
+- **Bash**: Update config tests and run the suite
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_colour_detector.py
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:4e867f39-54e9-40f9-9053-5ca61f279b2c -->
+## Prompt 5
+
+_2026-11-15 12:42_
+
+**Prompt**
+
+> continue
+
+**Answer**
+
+Picking up where it stopped: writing the new detector test file.
+
+All 48 tests pass. Next I'll break the new behaviours on purpose to confirm the checks catch them: a lower saturation floor, no hue wrap-around, and no hue clamping.
+
+Two mutation tests passed when they shouldn't have: the hue wrap test missed dropped samples, and the 0–179 clamp test never hit the rounding-to-180 case. Both now check the right things, and I'll keep going from there.
+
+All three mutants now fail a test, and the suite is at 49 passing. Next I'll re-run the end-to-end synthetic check, this time with the orange ball held in a tan-skinned hand that moves with it:
+
+Both frames check out: the green circle covers only the ball, and the empty hand alone reads NO TARGET. Next I'll update the README, swapping the tennis-ball text and adding the HSV comparison table.
+
+The spell checker is flagging everything, so I'm ignoring it. I'm now checking directly whether the roundness check wrongly rejects a ball merged with a very dark hand, since I haven't tested that claim yet.
+
+My earlier claim was wrong: for a very dark skin tone, the hand merges with the ball and drags the detected centre 21–43 px, so I'm checking whether a higher brightness floor fixes it without hurting the ball's shaded side.
+
+Setting the brightness floor to 150 cleanly separates the dark-skinned hand while keeping the ball at 97% of its area, though the margins are thin enough that lab footage should confirm it. I'm making 150 the default, adding the dark-skin case to the hand test, and fixing the README next.
+
+All 50 tests pass, and the dark-skin test catches the floor regression. I'm splitting the work into two commits, one switching Object A to the orange ball and one adding click-to-sample, and staging intermediate versions of the shared files for the first.
+
+Both commits pass their tests independently (46 and 50). Next I'll check that the viewer starts, rerun the synthetic video check, and trial-merge against PR #1 again before pushing.
+
+The viewer lists both objects and the synthetic video gives 140 of 140 detections with no false ones, and with PR #1 merged all 105 tests pass. I'm now pushing and updating the PR's title and description.
+
+`gh pr edit` failed on a known `gh` bug (a deprecated "Projects (classic)" lookup), so I'll update the PR through the GitHub API directly:
+
+PR #2 is updated: it now has 9 commits and the new title and description. I'll switch back to `main` and update memory with the new Object A and the `gh` workaround:
+
+Object A is now the orange ping-pong ball, detected by HSV colour. The changes are on PR #2 (https://github.com/IDBirth/PDE4446-CW2/pull/2), with an updated title and description. It's still untested on real footage until your videos arrive.
+
+**The HSV range.** The ball is held in a hand, and skin has the same hue as orange (both about 10–14 on OpenCV's scale), so hue alone can't tell them apart. Saturation and brightness (V) have to do it:
+
+- **Saturation from 160** excludes light to tan skin and wooden tables, which sit at 80–153. The ball sits at 195–235.
+- **Brightness from 150** excludes very dark skin. Its saturation (about 190) is close to the ball's, but it's darker (V about 141).
+- I first wrote in the README that the roundness check would catch a dark hand that got through. When I tested it, that was wrong: the ball and hand merge into a blob that's still round enough, and the detected centre moves about 30 px towards the palm. Raising the brightness floor from 110 to 150 cut that error to 0.5 px. I corrected the README, and a test now covers the dark-skin case.
+- The margins are thin (ball 166, floor 150, dark skin 141), so treat the range as a starting point for your footage.
+- The README has the full colour table as the justification for these choices.
+
+**Also in this update:**
+- **Click-to-sample:** run `python -m pantilt.tools.detect --tune`, pause, then click on the ball or drag a box over it, and the sliders set themselves. Check the mask with `m`, then press `s` to save.
+- **Tennis ball option:** kept as `--object tennis_ball`, because the brief still names a tennis ball as Object A.
+
+**Checks:**
+- All 50 tests pass, and 105 pass with PR #1 merged in.
+- On a synthetic video of the orange ball held in a hand, it found the ball in all 140 visible frames, with no false detections on the empty hand.
+- Two tests were passing without checking what they claimed; I fixed both.
+
+**For the videos:** put them in `PDE4446 CW2/data/recordings/` (Git ignores that folder, so they won't bloat the repo) and tell me the file names. What makes them most useful:
+
+- Recorded with the **C270** under lab lighting if you can, since colours depend on the camera and the light.
+- 15–30 seconds per object, covering:
+  - slow movement and normal hand speed
+  - near (about 0.5 m) and far (about 2 m)
+  - the ball held in your hand
+  - the object leaving the frame and coming back
+  - a few seconds of just your hand with no object
+- For the phone, also turn it through screen-on, edge-on and back. That's where its outline changes most.
+
+With the videos I'll tune the orange ball's range and check how often it's found and how stable its position is. I'll also test a YOLO model on the stress ball and the phone. Meanwhile, the control loop PR (turning the error into pan and tilt commands) doesn't depend on the videos, so I can start on it now if you'd like.
+
+<details><summary>Actions taken (20)</summary>
+
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_colour_detector.py
+- **Bash**: Run the test suite on PR 2 branch
+- **Bash**: Mutation-check the new detection tests
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_colour_detector.py
+- **Bash**: Rerun tests and the surviving mutants
+- **Bash**: Re-run synthetic pipeline with orange ball and hand
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/pipeline/orange40.png
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/pipeline/orange64_hidd...
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Bash**: Check ball held in a dark-skinned hand
+- **Bash**: Test value floor against dark-skin hand
+- **Bash**: Raise value floor, add dark-skin test, fix README
+- **Bash**: Commit Object A change and click-to-sample separately
+- **Bash**: Check viewer help, pipeline, and merge with PR 1
+- **Bash**: Push PR 2 updates and edit its description
+- **Bash**: Update PR 2 title and body via REST API
+- **Bash**: Return to main and update project memory
+
+</details>
+
+---
+<!-- /entry -->
