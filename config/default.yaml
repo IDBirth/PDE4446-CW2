@@ -40,6 +40,20 @@ objects:
     blur_ksize: 5            # Gaussian blur before thresholding (odd, 0 = off)
     open_iters: 1            # erode-then-dilate: removes specks
     close_iters: 2           # dilate-then-erode: fills the printed logo and glare
+    # Local leniency: the range above finds the ball; next to it, a wider
+    # range picks up the parts the light has changed. Measured on a near
+    # ball: the rim is H 10, S 51, V 226, but the over-exposed centre is
+    # almost white (S 18, V 243). If the wider range leaks to the edge of the
+    # local area, it has met something else (a finger) and only the strict
+    # blob is kept.
+    local_leniency: true
+    local_hue_margin: 8      # paler or darker parts: hue window widened by 8 ...
+    local_min_sat: 40        # ... with S >= 40
+    local_min_val: 60        # ... and V >= 60
+    local_bright_val: 200    # over-exposed parts: V >= 200 ...
+    local_bright_min_sat: 8  # ... with a trace of colour (the wall is V ~150)
+    local_radius_scale: 1.3  # local area: 1.3 x the strict blob's enclosing radius
+    hold_frames: 5           # after losing the ball, search near it for 5 frames
 
   tennis_ball:
     label: "Tennis ball (alternative)"

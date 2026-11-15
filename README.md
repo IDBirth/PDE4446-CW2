@@ -103,6 +103,183 @@ On macOS the first run asks for camera access for your terminal or editor. If
 the camera does not open, allow it in System Settings > Privacy & Security >
 Camera.
 
+### Calibrating for the lighting
+
+Calibrate before each run, where the tracker will run and under the light it
+will run in:
+
+```bash
+python -m pantilt.tools.calibrate --lighting in_lab --notes "lamp behind camera"
+python -m pantilt.tools.detect                     # then check it, or start the tracker
+```
+
+1. Hold the ball over the small circle in the middle and press **Space**.
+   For 6 s, keep it over the circle while moving it slowly from close to the
+   camera out to arm's length and back. The ball looks different at each
+   distance (see below), so it must be sampled at all of them.
+2. Put the ball out of sight and press **Space**. For 4 s, show what will be
+   in view while tracking: your hand, open and closed, moving around.
+3. Review the new range live, with its mask in the corner. Then press **s**
+   to save, **r** to redo or **q** to quit.
+
+Saving writes the range to `config/tuned.yaml`, which the detection viewer
+and the tracker load. It also adds a line to
+`data/calibration/calibrations.csv`, recording when, under which lighting and
+how well each calibration worked.
+
+**Why calibrate:** the camera sees the same ball differently under different
+light. These are the ball's pixels (5th / 50th / 95th percentile) in two
+out-of-lab recordings:
+
+| Recording | H | S | V | Default range finds the ball in |
+|---|---|---|---|---|
+| First video | 15 / 18 / 20 | 74 / 123 / 136 | 147 / 192 / 226 | 94% of frames |
+| Second session (desk, daylight) | 10 / 13 / 19 | 52 / 83 / 126 | 171 / 223 / 241 | 21% of frames |
+
+In the second session the ball sits among the skin colours of the hand, so the
+default range missed it and once picked a fingertip instead. Two fixes that
+would have avoided calibration were tried, and neither works:
+
+- **Locking the camera:** OpenCV on macOS cannot lock the C270's exposure or
+  white balance. Every property set is refused.
+- **Correcting white balance in software:** scaling the colour channels so the
+  white desk averages grey did not help. The background was already neutral,
+  and the ball still measured hue 17 against 12.
+
+**How the range is chosen** (`pantilt/calibration.py`):
+
+1. Take the ball's hues from its coloured pixels. Grey highlights and the
+   printed logo have no meaningful hue, so they are left out.
+2. Try a few hue windows around those hues, and prefer the narrowest that
+   keeps nearly as much of the ball as the widest. A wide window admits
+   yellows and greens that the background sample may not have included.
+3. For each window, score every pair of saturation and value floors exactly,
+   using cumulative 2-D histograms. Find the lowest floors that keep the ball
+   while letting through at most 0.05% of the background pixels.
+4. Set the floors a small margin above those (saturation +5, value +20).
+   They never go below saturation 30 or value 60, where hue and saturation
+   are too noisy to rely on.
+5. Run the full detector on the sampled frames. Scattered background pixels
+   are harmless, but a few can clump into a ball-shaped blob. While any
+   background frame gives a detection, tighten the background limit by a
+   factor of 4 and refit.
+
+If the ball and the background cannot be separated, the fit is marked poor and
+not saved.
+
+**Why the floors come from the background:** the first version raised the
+floors as high as the ball sample allowed. A ball calibrated close to a light
+got a value floor of 233 out of 255, and it was lost as soon as it moved
+further away and looked darker. The sample shows the ball at only one
+distance, so it should not set the floors. The background, which the range
+must reject, should. With the change, the same kind of session gives a value
+floor of 63.
+
+**Why the ball must be sampled near and far:** the ball's colour changes with
+distance, as measured in a take that moved it from near to far:
+
+| Ball | Size | H | S | V |
+|---|---|---|---|---|
+| Near, over-exposed | 20–26 px radius | 23 | 60 | 238 |
+| Middle | 17 px | 19 | 72 | 226 |
+| Far, 1.2–2 m | 9–11 px | 20 | 100 | 160 |
+
+A calibration sampled only close to the camera gave hue 23–32. In that take
+it found the ball in 29% of the frames where it was in view, because the far
+ball (hue 20) never got a strict seed. Sampled near and far, the range came
+out as `H 15–29, S ≥ 39, V ≥ 150`. It found the ball in 80% of those frames
+(81% with local leniency), and in every frame from 1.2 m to 2.0 m, with no
+false detections: none in the 83 frames with the ball out of view and none
+in 687 frames of other objects. Most of the remaining misses are a near ball
+over-exposed to plain white, which no colour range can find (see the
+lighting notes below). The in-view labels were corrected first: the Space
+marks were about 1 s early, and colour thresholding showed where the ball
+really left and came back. The first version of the tool could not sample a
+far ball at all: its 17 px sampling disc was bigger than a ball 2 m away, so
+those frames were skipped as "not on the ball". The disc is now 6 px.
+
+On the second session's takes, calibration raised detection from 21% to 80%
+of the frames of the ball take, and to 89% with local leniency (below), with
+no false detections in 942 frames without the ball. The remaining misses are
+mostly frames where the handheld camera was moving fast.
+
+### Local leniency around the ball
+
+Under strong light a near ball is over-exposed. These are measurements from a
+recording, out from the centre of a ball about 100 px across:
+
+| Part of the ball | H | S | V |
+|---|---|---|---|
+| Centre | 19 | 18 | 243 |
+| Middle | 25 | 30 | 242 |
+| Rim | 10 | 51 | 226 |
+
+Only the rim still looks orange, so a single colour range sees a crescent,
+which fails the roundness check. A far ball has the opposite problem: it is
+darker and paler than when calibrated.
+
+So the ping-pong ball's detector uses two ranges, the way Canny edge detection
+links weak edges to strong ones:
+
+1. **Find a seed with the strict range.** The calibrated range finds the
+   ball, or any part of it, anywhere in the frame.
+2. **Use a lenient range next to the seed.** Inside a disc 1.3 times the
+   seed's size, a lenient range is also accepted. It covers paler or darker
+   orange (the hue window widened by 8, saturation ≥ 40, value ≥ 60) and
+   over-exposed pixels (value ≥ 200 with a trace of colour, any hue). The
+   rest of the frame still needs the strict range.
+3. **Reject leaks.** If the lenient growth reaches the edge of its disc, it
+   has met something else, such as a hand, and is discarded.
+4. **Never spoil a good blob.** The growth is used only if the result fills
+   its enclosing circle at least as well as the strict blob alone. A
+   recovered crescent becomes a fuller disc, while a finger or a patch of
+   white desk makes a bulge.
+5. **Hold briefly.** For 5 frames after a strict detection, the lenient range
+   is also tried around the last position. Detections found this way do not
+   restart the count, so it cannot follow something else for long.
+
+The settings are under `ping_pong_ball` in `config/default.yaml`.
+
+**Effect, measured on three recordings**, each with the same strict range,
+with and without leniency:
+
+| Recording | Ball found | False detections | Centre moved by leniency |
+|---|---|---|---|
+| Near, over-exposed ball (review phase) | 122 → 192 of 726 frames | none seen | Crescents corrected by up to 40 px |
+| Desk session | 369 → 412 of 464 | 0 → 0 of 942 | Pale lower half recovered |
+| First video (skin and ball share a hue) | 253 → 253 of 268 | 0 → 0 of 1,340 | 0 px in 95% of frames |
+
+The fill-ratio rule (step 4) was added after the first version let fingers
+pull the centre by up to 7 px in the first video.
+
+**Lighting for a reliable run.** Over-exposure is a lighting problem, and the
+detector can only partly undo it. The near ball's most saturated part, the
+rim at S 51, sits close to the saturation floor that the hand forces in that
+scene, so a near ball can go unseen. Better light helps more than any
+threshold:
+
+- **Light from a distance, not right behind the camera.** Brightness falls
+  with the square of the distance from the lamp. With a lamp just behind the
+  camera, a ball held near the camera is several times brighter than one at
+  arm's length, and it over-exposes. Place the light 1.5–2 m from where the
+  ball will move, or bounce it off a wall or the ceiling, so the ball looks
+  about as bright near and far.
+- **Lamp type:** use an LED with a fixed colour temperature (daylight,
+  5000–6500 K) and good colour rendering (CRI 90+). Diffuse it (a softbox,
+  or paper over the lamp) so the glossy ball shows a soft highlight rather
+  than a white spot.
+- **Steady light:** daylight from a window changes with clouds and the time
+  of day, so a light you control keeps the calibration valid. Keep the window
+  out of the background as well: a bright window makes the camera shorten its
+  exposure, which darkens the ball.
+- **Motion blur:** more even light lets the camera use a shorter exposure, so
+  a ball moving at normal hand speed blurs less.
+
+The lamp is part of the room, not the rig. The brief says no sensors or
+hardware may be added to the rig, but check that a lamp is acceptable for the
+demonstration. The system still works without one, by calibrating under
+whatever light the lab has.
+
 ## Design and architecture
 
 ### Object A: orange ping-pong ball
