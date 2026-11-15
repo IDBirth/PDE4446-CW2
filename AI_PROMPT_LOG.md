@@ -2381,3 +2381,67 @@ Your local checkout is still on the old trial branch, `try/all-prs`, with uncomm
 
 ---
 <!-- /entry -->
+
+<!-- entry:0f2e0a50-2ccc-4628-8756-54d8a66f21bd -->
+## Prompt 22
+
+_2026-11-15 21:02_
+
+**Prompt**
+
+> commit the changes that are left or add them to gitignore, and sync this folder with latest version. the /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md still says not compleate
+
+**Answer**
+
+I won't merge PR #8 since it isn't merged yet, and I'm checking the AI log and TODO list next.
+
+The local AI log extends `main`'s copy, so committing it loses nothing. Next I'll confirm every local copy of the takes matches what's committed in PR #8, before removing anything.
+
+All 37 local files match PR #8 byte for byte, so removing the local copies loses nothing. Before editing TODO.md, I'll read all of it.
+
+Some of TODO.md's text is out of date: it lists #1–#4 as open and the stress-ball detector as in progress. I'll correct that in the same housekeeping commit. Now syncing your folder:
+
+`try/all-prs` differed from `main` only in the AI log, so everything else on it is already on `main`. Your folder is now on the latest `main`. Next, the ignore rules, the TODO update, and the commit.
+
+Pushed, and your folder is clean. Last steps: delete the old trial branch, confirm PR #8 still merges, and run the tests on `main`.
+
+Your folder is now on the latest `main` with nothing left to commit, and all 253 tests pass.
+
+**What I did with the leftovers:**
+
+| Item | What happened |
+|---|---|
+| `test_runs/` (your screen recordings, 78 MB) | Added to `.gitignore` |
+| `config/tuned.yaml` (your calibrated colour range) | Added to `.gitignore`. It's specific to one session's lighting, so you recalibrate on each machine |
+| `data/calibration/calibrations.csv` | Committed, as a record of your calibrations |
+| `AI_PROMPT_LOG.md` | Committed to `main`, as before |
+| `TODO.md` | Updated: it still listed #1–#4 as open and the stress-ball detector as in progress. I also added the cable false detections as a task |
+| Your local copies of the new takes | Removed, after checking all 37 files match PR #8 byte for byte |
+| `try/all-prs` (my local trial branch) | Deleted. Everything on it is already on `main` |
+
+I committed these straight to `main` and pushed. Since none of it is code, I didn't open a PR.
+
+**About the README:** the copy in your folder is now the latest. Row B is filled in ("Black patches ringed by white, grouped, on a round outline"). Before the sync, your folder was on my trial branch rather than `main`. The README still says "Not started" in three places:
+- Object C, the phone, in the status table.
+- Object C again, in the objects table.
+- The control loop, rig calibration, Kalman filter and UI.
+
+That's accurate: none of those are built yet. They'll change as each one is done.
+
+**PR #8 (the new takes) is still open:** https://github.com/IDBirth/PDE4446-CW2/pull/8. It merges cleanly. Your folder won't have the nine new clips until you merge it and pull.
+
+<details><summary>Actions taken (8)</summary>
+
+- **Bash**: Check PR #8, leftover local changes and the README text
+- **Bash**: Compare the local AI log with main's and read TODO housekeeping
+- **Bash**: Verify local take files match the committed ones byte for byte
+- **Bash**: Read TODO.md on main and check local branches
+- **Bash**: Remove the duplicate take copies and switch the folder to the latest main
+- **Bash**: Ignore screen recordings and tuned.yaml, and update TODO.md
+- **Bash**: Commit the leftovers on main and push
+- **Bash**: Delete the trial branch, run tests and recheck PR #8
+
+</details>
+
+---
+<!-- /entry -->

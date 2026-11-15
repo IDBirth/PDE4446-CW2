@@ -6,9 +6,6 @@ __pycache__/
 .pytest_cache/
 
 # Raw recordings and run logs are large; curated results go in results/
-data/recordings/
-data/logs/
-test_runs/
 
 # Calibrated colour ranges: specific to one session's lighting, so each
 # machine recalibrates (data/calibration/calibrations.csv logs every run)
