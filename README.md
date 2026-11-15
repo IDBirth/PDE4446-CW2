@@ -79,8 +79,8 @@ object touching the frame edge.
 The clips come from one 54 s recording (1080×720, 30 fps) made on 2026-11-15
 with the Logitech C270. The camera was held still while each object was moved
 by hand in front of a grey wall. The clips are scaled to 640 px wide, the
-tracker's working width, and re-encoded as H.264 without audio. The whole
-dataset is 3.8 MB. The original recording is kept out of git in
+tracker's working width, and re-encoded as H.264 without audio. The clips and
+contact sheets total 3.3 MB. The original recording is kept out of git in
 `data/recordings/`, and the manifest records its SHA-256.
 
 Each clip has a contact sheet in [data/dataset/sheets/](data/dataset/sheets/),
