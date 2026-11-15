@@ -3,8 +3,12 @@
 Both give the same interface, so the rest of the tracker does not care where
 frames come from::
 
-    with open_source(0) as source:          # or open_source("clip.mp4")
+    with open_source("auto") as source:     # or open_source(1), open_source("clip.mp4")
         frame = source.read()               # Frame or None
+
+"auto" finds the Logitech C270 by name. On a MacBook the built-in camera is
+usually index 0 and a USB webcam index 1, so a fixed index can silently open
+the wrong camera.
 
 Live webcams are read on a background thread that keeps only the newest
 frame. If the tracker is slower than the camera, it skips frames instead of
@@ -20,6 +24,9 @@ the position within the video for a file.
 
 from __future__ import annotations
 
+import platform
+import re
+import subprocess
 import threading
 import time
 from dataclasses import dataclass
@@ -168,9 +175,61 @@ class VideoFileSource(FrameSource):
         self._cap.release()
 
 
+def parse_avfoundation_devices(text: str) -> list[tuple[int, str]]:
+    """Parse ``ffmpeg -f avfoundation -list_devices true`` output (video only)."""
+    devices, video = [], False
+    for line in text.splitlines():
+        if "AVFoundation video devices" in line:
+            video = True
+        elif "AVFoundation audio devices" in line:
+            video = False
+        elif video:
+            match = re.search(r"\[(\d+)\] (.+)$", line)
+            if match:
+                devices.append((int(match.group(1)), match.group(2).strip()))
+    return devices
+
+
+def find_camera(hint: str = "C270") -> tuple[int, str] | None:
+    """Find the index of a camera whose name contains ``hint``.
+
+    Uses ffmpeg's device list, so it works on macOS with ffmpeg installed;
+    elsewhere it returns None.
+    """
+    if platform.system() != "Darwin":
+        return None
+    try:
+        result = subprocess.run(["ffmpeg", "-hide_banner", "-f", "avfoundation",
+                                 "-list_devices", "true", "-i", ""],
+                                capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    for index, name in parse_avfoundation_devices(result.stderr):
+        if hint.lower() in name.lower():
+            return index, name
+    return None
+
+
+def camera_index(source: int | str, finder=find_camera) -> int | None:
+    """The webcam index for ``source``, or None if it is not a webcam.
+
+    ``source`` is an index (int or digit string) or "auto", which looks for
+    the C270 by name and falls back to index 0.
+    """
+    if isinstance(source, int):
+        return source
+    if isinstance(source, str) and source.isdigit():
+        return int(source)
+    if source == "auto":
+        found = finder()
+        return found[0] if found else 0
+    return None
+
+
 def open_source(source: int | str | Path, width: int = 640, height: int = 480,
                 fps: int = 30, realtime: bool = False, loop: bool = False) -> FrameSource:
-    """Open a webcam (int or digit string) or a video file (path)."""
-    if isinstance(source, int) or (isinstance(source, str) and source.isdigit()):
-        return WebcamSource(int(source), width, height, fps)
+    """Open a webcam (index, digit string or "auto") or a video file (path)."""
+    index = camera_index(source) if not isinstance(source, Path) else None
+    if index is not None:
+        return WebcamSource(index, width, height, fps)
     return VideoFileSource(source, realtime=realtime, loop=loop)

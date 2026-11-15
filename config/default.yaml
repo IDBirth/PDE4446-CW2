@@ -5,7 +5,10 @@
 # its comments and the tuned values stay easy to review.
 
 camera:
-  source: 0             # webcam index (0 = first camera) or a video file path
+  # "auto" finds the Logitech C270 by name (macOS, needs ffmpeg). On a MacBook
+  # the built-in camera is index 0, so a fixed 0 opens the wrong camera.
+  # Can also be a webcam index or a video file path.
+  source: auto
   width: 640
   height: 480
   fps: 30

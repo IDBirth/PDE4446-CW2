@@ -82,7 +82,7 @@ def _from_dict(cls, data: dict[str, Any], section: str):
 class CameraConfig:
     """The ``camera`` section."""
 
-    source: int | str = 0
+    source: int | str = "auto"
     width: int = 640
     height: int = 480
     fps: int = 30

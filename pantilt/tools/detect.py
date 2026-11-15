@@ -143,7 +143,8 @@ def main(argv: list[str] | None = None) -> int:
                       if obj.get("detector") == "colour"]
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--source", help="webcam index or video file (default: from config)")
+    parser.add_argument("--source", help="webcam index, 'auto' (finds the C270) or a video "
+                                         "file (default: from config)")
     parser.add_argument("--object", default=colour_objects[0], choices=colour_objects,
                         help="object profile to detect")
     parser.add_argument("--tune", action="store_true", help="show HSV tuning sliders")
