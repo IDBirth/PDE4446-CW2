@@ -108,6 +108,17 @@ class ColourProfile:
     blur_ksize: int = 5
     open_iters: int = 1
     close_iters: int = 2
+    # Local leniency (see pantilt/detection/colour.py): next to a blob found
+    # with the range above, accept a wider range so the paler, brighter or
+    # darker parts of the same object join it.
+    local_leniency: bool = False
+    local_hue_margin: int = 8        # hue window widened by this much each side
+    local_min_sat: int = 40          # saturation floor next to the object
+    local_min_val: int = 60          # value floor next to the object
+    local_bright_val: int = 200      # over-exposed pixels: at least this bright ...
+    local_bright_min_sat: int = 8    # ... with at least a trace of colour, any hue
+    local_radius_scale: float = 1.3  # local area: this times the blob's radius
+    hold_frames: int = 5             # keep searching near the last position this long
 
     def __post_init__(self) -> None:
         self.hsv_low = tuple(int(v) for v in self.hsv_low)
