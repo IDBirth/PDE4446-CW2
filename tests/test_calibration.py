@@ -61,12 +61,52 @@ def test_separable_object_and_background_give_a_good_fit():
     assert fit.hsv_low[0] <= 17 and fit.hsv_high[0] >= 20      # covers the ball's hues
 
 
-def test_floors_rise_as_far_as_the_object_allows():
-    # With only a grey wall to reject, the floors could be 0; they are raised
-    # to just under the ball's own saturation and value instead.
+def test_floors_are_set_by_the_background_not_the_sample():
+    # With only a grey wall to reject, the background needs no floors at all,
+    # so they sit at the minimums plus margin (S >= 35, V >= 60), well below
+    # the ball's own palest and darkest pixels (S ~101, V ~171).
     fit = fit_hsv_range(BALL, WALL)
     assert fit.object_kept >= 0.97
-    assert fit.hsv_low[1] >= 90 and fit.hsv_low[2] >= 160
+    assert 33 <= fit.hsv_low[1] <= 37
+    assert 58 <= fit.hsv_low[2] <= 62
+
+
+def test_floors_rise_only_as_far_as_the_background_needs():
+    # Skin in the ball's hue at S < 95 forces the saturation floor just above it.
+    fit = fit_hsv_range(BALL, np.concatenate([SKIN, WALL]))
+    assert 95 <= fit.hsv_low[1] <= 101
+
+
+def test_a_ball_sampled_close_to_the_light_is_still_found_further_away():
+    # The real failure: a ball sampled near the light (V 225-255) gave
+    # V >= 233, and the same ball further from the light (V ~150) was lost.
+    # The scene as measured in that recording: the hand was pinkish (hue
+    # ~170) and the wall grey, so nothing in the background shared the ball's
+    # hue, and the background did not call for a high floor.
+    bright_ball = pixels(20000, (17, 20), (60, 140), (225, 255))
+    pink_hand = pixels(100000, (163, 176), (15, 40), (120, 230))
+    fit = fit_hsv_range(bright_ball, np.concatenate([pink_hand, WALL]))
+    assert fit.hsv_low[2] <= 150
+    further = pixels(5000, (17, 20), (60, 140), (150, 200))
+    lo, hi = fit.hsv_low, fit.hsv_high
+    inside = (in_hue_window(further[:, 0], lo[0], hi[0]) & (further[:, 1] >= lo[1])
+              & (further[:, 2] >= lo[2]))
+    assert inside.mean() > 0.9
+
+
+def test_saturation_floor_never_goes_below_30():
+    # A pale ball (S 30-60) with nothing of its hue in the background: halfway
+    # to the background would give S ~15, where hue no longer means much.
+    pale = pixels(20000, (17, 20), (30, 60), (170, 230))
+    assert fit_hsv_range(pale, WALL).hsv_low[1] >= 30
+
+
+def test_the_narrowest_adequate_hue_window_is_chosen():
+    # A few stray pixels (compression artefacts) at green hues must not widen
+    # the window to take in yellow and green.
+    stray = pixels(150, (40, 85), (90, 140), (170, 230))
+    fit = fit_hsv_range(np.concatenate([BALL, stray]), WALL)
+    assert fit.hsv_high[0] <= 30
 
 
 def test_object_the_same_colour_as_the_background_is_poor():
@@ -160,6 +200,19 @@ def test_tightening_removes_a_blob_the_pixel_fit_lets_through():
     assert check.object_found == len(ball_frames)
     assert fit.quality in ("good", "marginal")
     assert tightened.hsv_low[1] > first.hsv_low[1] or tightened.hsv_low[2] > first.hsv_low[2]
+
+
+def test_check_does_not_carry_the_object_into_the_background_frames():
+    # The last object frame leaves the ball's position in the detector's
+    # memory; a fresh start for the background frames means a faded patch
+    # there is not counted as a false detection.
+    import dataclasses
+    prof = dataclasses.replace(profile(), local_leniency=True)
+    ball = [ball_frame(i) for i in range(3)]
+    patch = make_background(seed=50, clutter=False)
+    faded = cv2.cvtColor(np.uint8([[[18, 60, 150]]]), cv2.COLOR_HSV2BGR)[0, 0]
+    cv2.circle(patch, (320, 240), 40, tuple(int(c) for c in faded), -1)
+    assert check_fit(prof, ball, [patch]).false_detections == 0
 
 
 def test_check_only_counts_the_object_near_the_target():

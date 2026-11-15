@@ -38,6 +38,18 @@ MARGINAL_KEPT = 0.50
 # Below this saturation a pixel is nearly grey (a white highlight, a dark
 # printed logo) and its hue is meaningless, so it does not shape the hue window.
 MIN_HUE_SATURATION = 40
+# The fitted saturation floor never goes below this: under it, hue is too
+# unreliable to tell colours apart anywhere in the frame.
+MIN_SAT_FLOOR = 30
+# Nor the value floor below this: in dark pixels sensor noise makes the
+# saturation and hue jump about.
+MIN_VAL_FLOOR = 60
+# Margins kept above the lowest floors the background allows. The saturation
+# margin is small because the frame-level check already guarantees no
+# detections on the sampled background, and a near, over-exposed ball's
+# most saturated part (its rim, S ~51) can sit just above the floor.
+SAT_MARGIN = 5
+VAL_MARGIN = 20
 
 
 @dataclass(frozen=True)
@@ -106,11 +118,19 @@ def fit_hsv_range(object_hsv: np.ndarray, background_hsv: np.ndarray,
         max_background: the largest fraction of background pixels the range
             may let through. 0.05% of a 640x480 frame is about 150 pixels,
             scattered, which the detector's opening and size check remove.
-        keep_tolerance: once the most object pixels a range can keep is
-            known, the floors are raised as long as no more than this
-            fraction of object pixels is lost. Higher floors leave more
-            margin against background colours the sample did not include.
+        keep_tolerance: object pixels the floors may lose for margin, and
+            how close to the best a narrower hue window must come to be
+            preferred.
         hue_margin: added to each side of every candidate hue window.
+
+    The floors are set a margin above the lowest floors the background
+    allows (``SAT_MARGIN``, ``VAL_MARGIN``), never below ``MIN_SAT_FLOOR``
+    and ``MIN_VAL_FLOOR``, and never above the object's own palest and
+    darkest 2%. The object sample shows the ball at one distance and in one
+    light, so floors fitted tightly to it fail elsewhere: a ball sampled
+    close to the light gave V >= 233 and was lost when moved away, and
+    floors halfway to the sample still lost the paler ball further off.
+    The background, which the range must reject, is what should set them.
 
     Returns:
         The best range. If no range meets ``max_background`` with at least
@@ -126,20 +146,28 @@ def fit_hsv_range(object_hsv: np.ndarray, background_hsv: np.ndarray,
     if len(coloured) < 0.2 * len(obj):
         raise ValueError("the object sample is nearly grey: was the target on the object?")
 
-    best = None             # (score tuple, Fit)
+    fits = []               # (quality rank, object kept, -width, Fit)
     for low_h, high_h in hue_windows(coloured, hue_margin):
         o = obj[in_hue_window(obj[:, 0], low_h, high_h)]
         b = bg[in_hue_window(bg[:, 0], low_h, high_h)]
         kept = _at_least(o[:, 1], o[:, 2]) / len(obj)            # [s_floor, v_floor]
         passed = _at_least(b[:, 1], b[:, 2]) / len(bg)
         allowed = passed <= max_background
+        allowed[:MIN_SAT_FLOOR, :] = False
         if allowed.any():
             top = kept[allowed].max()
-            # Raise the floors as far as possible within the keep tolerance.
+            # The lowest floors the background allows, keeping the most object.
             ok = allowed & (kept >= top - keep_tolerance)
             s_grid, v_grid = np.nonzero(ok)
-            i = int(np.argmax(s_grid + v_grid))
-            s, v = int(s_grid[i]), int(v_grid[i])
+            i = int(np.argmin(s_grid + v_grid))
+            s_bg, v_bg = int(s_grid[i]), int(v_grid[i])
+            # A margin above them, within the minimums, but not above the
+            # object's own palest and darkest 2%. (Raising floors only ever
+            # removes background, so the result stays allowed.)
+            s_obj = int(np.percentile(o[:, 1], 2)) if len(o) else s_bg
+            v_obj = int(np.percentile(o[:, 2], 2)) if len(o) else v_bg
+            s = max(s_bg, min(max(s_bg + SAT_MARGIN, MIN_SAT_FLOOR), s_obj))
+            v = max(v_bg, min(max(v_bg + VAL_MARGIN, MIN_VAL_FLOOR), v_obj))
             quality = ("good" if kept[s, v] >= GOOD_KEPT else
                        "marginal" if kept[s, v] >= MARGINAL_KEPT else "poor")
         else:
@@ -152,10 +180,16 @@ def fit_hsv_range(object_hsv: np.ndarray, background_hsv: np.ndarray,
         fit = Fit((low_h, s, v), (high_h, 255, 255), float(kept[s, v]),
                   float(passed[s, v]), quality)
         rank = {"good": 2, "marginal": 1, "poor": 0}[quality]
-        score_tuple = (rank, round(fit.object_kept, 3), -fit.background_passed)
-        if best is None or score_tuple > best[0]:
-            best = (score_tuple, fit)
-    return best[1]
+        width = (high_h - low_h) % 180
+        fits.append((rank, fit.object_kept, -width, fit))
+    # Best quality first; then, among windows within keep_tolerance of the
+    # most object kept, the narrowest (a wide window admits colours, such as
+    # yellow or green, that the background sample may not have shown).
+    top_rank = max(f[0] for f in fits)
+    same = [f for f in fits if f[0] == top_rank]
+    most = max(f[1] for f in same)
+    close = [f for f in same if f[1] >= most - keep_tolerance]
+    return max(close, key=lambda f: (f[2], f[1]))[3]
 
 
 def disc_pixels(image_hsv: np.ndarray, centre: tuple[float, float], radius: float) -> np.ndarray:
@@ -206,6 +240,9 @@ def check_fit(profile, object_frames: list[np.ndarray], background_frames: list[
                                  np.hypot(best.cx - target[0], best.cy - target[1])
                                  <= target_radius):
             found += 1
+    # A fresh detector, so its memory of the object (the hold search) does
+    # not carry over into the frames without it.
+    detector.reset()
     false = sum(detector.detect(frame).best is not None for frame in background_frames)
     return Check(found, len(object_frames), false, len(background_frames))
 
