@@ -1,0 +1,138 @@
+# Test dataset: recorded footage of each object, cut into short clips.
+#
+# The clips in clips/ are committed so the detectors and the tracker can be
+# tested without the rig. They are cut from the original recordings, which are
+# kept out of git in data/recordings/, by:
+#
+#     python -m pantilt.tools.dataset build
+#
+# Frame numbers are 0-based frames of the source recording. Every range is
+# half-open, [start, end): [0, 268] means frames 0 to 267.
+#
+# object_frames lists the frames where the object is at least partly in view.
+# Detection rate is measured over those frames and false detections over the
+# rest. Events mark stretches worth testing on their own. They were found by
+# thresholding each frame (orange ball, black phone) or by stepping through
+# the frames by eye (stress ball), so their ends are accurate to a few frames.
+
+sources:
+  objects_2026-11-15:
+    file: data/recordings/Entire_Video.mov
+    sha256: 965f711ef17c2d6ee7c5d5b44ced4d3c35f57221496e7a8ac7757e459d98ce79
+    frames: 1622
+    fps: 30
+    width: 1080
+    height: 720
+    recorded: "2026-11-15"
+    camera: Logitech C270
+    notes: >
+      Camera held still, not on the rig. Each object is moved by hand in front
+      of a plain grey wall under indoor lighting: the ping-pong ball (0-9 s),
+      the stress ball (9-26 s), then the phone (31-53 s). The camera's
+      automatic exposure and white balance were on. Objects are close to the
+      camera: the ping-pong ball is about 100 px across in a 640 px wide clip,
+      which puts it roughly 0.3 m away.
+
+output:
+  width: 640      # the tracker's working width
+  crf: 20         # H.264 quality; 20 is visually lossless for this footage
+
+clips:
+  - name: A_ping_pong_ball_01
+    source: objects_2026-11-15
+    object: ping_pong_ball
+    frames: [0, 282]
+    object_frames:
+      - [0, 268]
+    description: >
+      Orange ping-pong ball held in the fingertips. It enters at the right
+      edge, sweeps left, rises to the top edge with the palm and fist in
+      view, then leaves through the bottom edge.
+    events:
+      - frames: [0, 17]
+        note: ball cut off by the right edge as it enters
+      - frames: [81, 94]
+        note: ball touching the left edge
+      - frames: [125, 183]
+        note: ball touching or cut off by the top edge; most skin in view
+      - frames: [266, 268]
+        note: ball leaves through the bottom edge
+      - frames: [268, 282]
+        note: empty wall, no ball
+
+  - name: B_stress_ball_01
+    source: objects_2026-11-15
+    object: stress_ball
+    frames: [282, 795]
+    object_frames:
+      - [324, 787]
+    description: >
+      Football-pattern stress ball (black and white, ping-pong ball size)
+      held in the fingertips. It enters at the left edge, moves around the
+      lower half of the frame, is held further away in the middle section,
+      goes partly above the top edge, and leaves at the left edge.
+    events:
+      - frames: [282, 324]
+        note: no ball yet
+      - frames: [295, 324]
+        note: top of a head at the right edge (dark, textured distractor)
+      - frames: [324, 330]
+        note: ball enters at the left edge
+      - frames: [327, 365]
+        note: ball close to the camera (largest in the clip), low in the frame
+      - frames: [490, 530]
+        note: ball held further away (smallest in the clip)
+      - frames: [532, 549]
+        note: ball cut off by the top edge, only its lower half in view
+      - frames: [588, 609]
+        note: ball near the bottom-left corner
+      - frames: [775, 787]
+        note: fast sweep to the left; the ball leaves through the left edge with motion blur
+      - frames: [787, 795]
+        note: empty wall, no ball
+
+  - name: N_no_object_01
+    source: objects_2026-11-15
+    object: null
+    frames: [795, 905]
+    description: >
+      No object: the empty wall, with the top of a head moving at the right
+      edge. Every detection here is a false detection.
+    events:
+      - frames: [797, 867]
+        note: top of a head at the right edge (dark, textured distractor)
+
+  - name: C_phone_01
+    source: objects_2026-11-15
+    object: phone
+    frames: [905, 1622]
+    object_frames:
+      - [919, 1596]
+    description: >
+      Phone in a black folio case, held in one hand and turned through its
+      front, back (camera bump visible), portrait, landscape and edge-on
+      views, often touching the frame edge.
+    events:
+      - frames: [905, 919]
+        note: empty wall, no phone
+      - frames: [919, 936]
+        note: phone enters from the bottom-right corner
+      - frames: [921, 1046]
+        note: >
+          automatic exposure swings while the dark phone fills the frame;
+          mean brightness ranges from 101 to 183, against 129 to 164 for the
+          rest of the clip
+      - frames: [934, 956]
+        note: phone cut off by the top edge
+      - frames: [1170, 1300]
+        note: back of the phone towards the camera, camera bump visible
+      - frames: [1302, 1322]
+        note: phone at the right edge
+      - frames: [1467, 1504]
+        note: phone at the right edge
+      - frames: [1491, 1567]
+        note: phone cut off by the top edge
+      - frames: [1573, 1596]
+        note: phone leaves through the bottom edge
+      - frames: [1596, 1622]
+        note: empty wall, no phone
