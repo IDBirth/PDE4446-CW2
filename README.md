@@ -16,7 +16,7 @@ tilt positions over serial.
 | Object | Description | Detection approach |
 |---|---|---|
 | A | Orange ping-pong ball (40 mm) | Colour threshold in HSV, then a roundness check ([details](#object-a-orange-ping-pong-ball)) |
-| B | Ping-pong-sized football-pattern stress ball | _to be completed_ |
+| B | Ping-pong-sized football-pattern stress ball | Black patches ringed by white, grouped, on a round outline ([details](#object-b-football-pattern-stress-ball)) |
 | C | Mobile phone (non-spherical, own choice) | _to be completed_ |
 
 ## Hardware
@@ -58,11 +58,12 @@ python -m pantilt.tools.detect                     # the C270 (found by name), o
 python -m pantilt.tools.detect --source clip.mp4   # a recorded video
 python -m pantilt.tools.detect --tune              # with HSV sliders
 python -m pantilt.tools.detect --object tennis_ball
+python -m pantilt.tools.detect --object stress_ball   # Object B; press v for its debug view
 ```
 
-Keys: `q` quit, `m` show/hide the mask, `space` pause (detection keeps running
-on the paused frame, so you can tune against a still image), `s` save the tuned
-values to `config/tuned.yaml`. On exit it prints the detection rate and the
+Keys: `q` quit, `m` show/hide the mask, `v` show the detector's debug view full
+size, `space` pause (detection keeps running on the paused frame, so you can
+tune against a still image), `s` save the tuned values to `config/tuned.yaml`. On exit it prints the detection rate and the
 median and maximum detection time.
 
 **Tuning on new footage or lighting:**
@@ -159,6 +160,69 @@ filter's predicted position (planned).
 
 A tennis-ball profile (`--object tennis_ball`) is also provided, because the
 coursework brief names a tennis ball as Object A.
+
+### Object B: football-pattern stress ball
+
+`pantilt/detection/pattern.py` finds the stress ball with plain image
+processing, in about 4 ms a frame. A neural detector (YOLO) was considered
+first, but it needs a far heavier model for every frame.
+
+**Why not colour.** The ball is white with black patches, and neither colour
+picks it out of a scene:
+- Near the camera, an over-exposed hand is as white as the ball.
+- Cables, hair and a phone are as black as the patches.
+
+**What it looks for.** What only the ball has is the pattern: small, compact
+black patches, each completely surrounded by white, several together on a
+round outline. Earlier versions, compared side by side on the recordings,
+showed what each step has to handle:
+
+| Approach | What went wrong |
+|---|---|
+| Fixed brightness levels for black and white | A near, over-exposed ball's patches only drop to brightness ~100, so they are not "black" |
+| "Darker or brighter than the local average" | Every edge in the image turned into a black–white pair |
+| Black patches ringed by white, alone | Also matched a printed logo, an eye and a camera lens |
+| Patches grouped on a round outline | The ball itself, as below |
+
+**Pipeline:**
+
+1. **Patches:** blobs of pixels clearly darker than their surroundings (an
+   adaptive threshold). A blob is kept only if:
+   - it is compact, not a line or ragged;
+   - the ring around it is mostly colourless and much brighter than the
+     patch;
+   - that ring scales with the patch, so a lens's thin bright rim inside a
+     black phone does not count.
+2. **Groups:** patches close together form a group, and a detection needs at
+   least two. One dark spot ringed by white (an eye, a logo) is not a ball.
+3. **Outline:**
+   - The patches give a rough circle.
+   - Rays from its centre find the rim: the biggest brightness step with
+     white inside and background, not another patch, outside.
+   - A robust circle fit (RANSAC) keeps the circle most rim points agree on.
+4. **Memory:** for 8 frames after a detection, one patch near the last
+   position is enough. A far ball's patches are 1–2 px wide and usually only
+   one survives.
+
+**Results** on the out-of-lab takes, using the detector's own outline. "Found"
+means the share of frames with the ball in view:
+
+| Take | Found | Notes |
+|---|---|---|
+| First video, ball held up against the wall | 88% | near and middle distance |
+| Near-to-far take | 28% | the far ball at 1.2–2 m, 15 fps, motion blur |
+| Desk session, ball on a white desk | 31% | the rim is faint, white against white |
+| 2,897 frames without the stress ball | 13 false detections | none in the empty-background takes |
+
+**Bug found while testing.** Fixing a bug in the circle fit took the desk
+session from 58% to 31% and the false detections from 42 to 13. The bug:
+three nearly collinear rim points gave a huge circle, whose tolerance let
+every point agree. Many of the earlier "detections" on the desk came from it.
+
+**Known limits:**
+- The ball is reliable against a wall within about 1 m.
+- It is weak far away and on white surfaces.
+- Better light helps both: at 30 fps instead of 15 there is less blur.
 
 ### Camera geometry
 
