@@ -1,0 +1,56 @@
+# Tracker configuration.
+#
+# These are the defaults. Values saved by the tuning tools are written to
+# config/tuned.yaml, which is loaded on top of this file, so this file keeps
+# its comments and the tuned values stay easy to review.
+
+camera:
+  # "auto" finds the Logitech C270 by name (macOS). Camera indexes follow the
+  # order of the cameras' unique IDs, so a fixed index can open the built-in
+  # camera instead. Can also be an OpenCV camera index or a video file path.
+  source: auto
+  width: 640
+  height: 480
+  fps: 30
+  # Field of view of the Logitech C270. Logitech quotes 55 deg diagonal;
+  # at 4:3 (640x480) that is about 45.2 x 34.7 deg, and at 16:9 (1280x720)
+  # about 48.8 x 28.6 deg. These are estimates: replace them with the values
+  # measured by the calibration tool.
+  hfov_deg: 45.2
+  vfov_deg: 34.7
+
+# OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is
+# greater than its hue_high the range wraps around 180 (needed for red).
+# The first object listed is the default.
+objects:
+  ping_pong_ball:
+    label: "A: orange ping-pong ball"
+    detector: colour
+    # Measured on recorded C270 footage under indoor light (5th-95th
+    # percentile): the ball is a pale yellow-orange, H 17-20, S 84-139,
+    # V 164-227; the skin of the hand holding it is H 6-18, S 26-99,
+    # V 66-165. Hue removes most skin; the saturation and value floors remove
+    # the yellowish skin highlights that reach H 15+. Re-tune under the lab
+    # lighting with the click-to-sample tool (see README).
+    hsv_low: [15, 85, 120]
+    hsv_high: [25, 255, 255]
+    min_area_px: 60          # a 40 mm ball is ~31 px across at 1 m, ~10 px at 3 m
+    max_area_frac: 0.5       # ignore blobs covering more than half the frame
+    min_circularity: 0.55    # 4*pi*area/perimeter^2: 1.0 for a perfect circle
+    blur_ksize: 5            # Gaussian blur before thresholding (odd, 0 = off)
+    open_iters: 1            # erode-then-dilate: removes specks
+    close_iters: 2           # dilate-then-erode: fills the printed logo and glare
+
+  tennis_ball:
+    label: "Tennis ball (alternative)"
+    detector: colour
+    # Optic yellow sits at about hue 30-38. Kept because the coursework brief
+    # names a tennis ball as Object A.
+    hsv_low: [25, 70, 70]
+    hsv_high: [45, 255, 255]
+    min_area_px: 80
+    max_area_frac: 0.5
+    min_circularity: 0.55
+    blur_ksize: 5
+    open_iters: 1
+    close_iters: 2           # fills the white seam
