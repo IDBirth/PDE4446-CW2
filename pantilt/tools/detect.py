@@ -1,9 +1,9 @@
 """Show object detection live from a webcam or a recorded video, and tune it.
 
-    python -m pantilt.tools.detect                        # the C270, ping-pong ball
-    python -m pantilt.tools.detect --object stress_ball   # the football-pattern ball
+    python -m pantilt.tools.detect                        # webcam 0, ping-pong ball
     python -m pantilt.tools.detect --source clip.mp4      # a recorded video
     python -m pantilt.tools.detect --tune                 # with HSV sliders (colour objects)
+    python -m pantilt.tools.detect --object stress_ball   # the football-pattern ball
 
 Keys:
     q / Esc   quit
