@@ -8,16 +8,27 @@ on the computer. The Arduino runs the provided, unmodified
 [PanTiltSerial firmware](firmware/PanTiltSerial/), which accepts absolute pan and
 tilt positions over serial.
 
-> **Status:** in development. Sections marked _to be completed_ are filled in as
-> each part is built and measured.
+## Status
+
+| Part | State |
+|---|---|
+| Serial link to the rig, mock board, rig check | Built and tested against the mock board; not yet run on the rig |
+| Object A, orange ping-pong ball | Detection, lighting calibration and local leniency built; measured out of the lab |
+| Object B, football-pattern stress ball | Detection built; measured out of the lab and live |
+| Object C, phone | Not started |
+| Test dataset and recording tool | Built; out-of-lab set recorded, in-lab set still to record |
+| Control loop, rig calibration, Kalman filter, UI | Not started |
+
+[TODO.md](TODO.md) lists the remaining work, including the in-lab and
+pan-tilt tests for each object.
 
 ## Objects tracked
 
 | Object | Description | Detection approach |
 |---|---|---|
 | A | Orange ping-pong ball (40 mm) | Colour threshold in HSV, then a roundness check ([details](#object-a-orange-ping-pong-ball)) |
-| B | Ping-pong-sized football-pattern stress ball | _to be completed_ |
-| C | Mobile phone (non-spherical, own choice) | _to be completed_ |
+| B | Ping-pong-sized football-pattern stress ball | Black patches ringed by white, grouped, on a round outline ([details](#object-b-football-pattern-stress-ball)) |
+| C | Mobile phone in a black folio case (non-spherical, own choice) | Not started |
 
 ## Hardware
 
@@ -35,14 +46,16 @@ tilt positions over serial.
 
 | Path | Contents |
 |---|---|
-| `pantilt/` | The Python package: camera, detection, filtering, control, serial link, UI |
-| `config/` | `default.yaml` (documented defaults) and `tuned.yaml` (values saved by the tuning tools) |
-| `tests/` | Unit tests (`pytest`) |
+| `pantilt/` | The Python package ([modules](#modules)) |
+| `pantilt/tools/` | Command-line tools ([list](#development-and-testing-tools)) |
+| `config/` | `default.yaml` (documented defaults) and `tuned.yaml` (values saved by the tuning and calibration tools) |
+| `tests/` | Unit tests (`pytest`); [tests/README.md](tests/README.md) explains each file |
 | `firmware/PanTiltSerial/` | The provided firmware and its protocol guide, kept for reference only |
 | `data/dataset/` | Labelled test clips of each object, in two sets by lighting: `in_lab/` and `out_of_lab/` ([details](#test-dataset)) |
 | `data/recordings/` | The original recordings the clips are cut from (large, not in git) |
+| `data/calibration/` | A log of every lighting calibration, created by the calibration tool |
 | `scripts/setup_env.sh` | Creates the Python environment |
-| `tests/README.md` | What each test file and testing tool checks |
+| `TODO.md` | Remaining work |
 | `AI_PROMPT_LOG.md` | Record of every prompt given to the AI assistant and its full reply |
 
 ## Setup
@@ -71,6 +84,19 @@ pytest                             # run the tests; see tests/README.md
 
 ## Running
 
+### Quick start
+
+```bash
+source .venv/bin/activate
+python -m pantilt.tools.calibrate --lighting in_lab    # fit the ping-pong ball's colour to the light
+python -m pantilt.tools.detect                         # Object A live on the C270
+python -m pantilt.tools.detect --object stress_ball    # Object B live
+python -m pantilt.tools.rig_check                      # move the rig through its test sequence
+python -m pantilt.tools.record --set in_lab            # record labelled test takes
+```
+
+Each tool takes `--help`. The tracker itself (camera to rig) is not built yet.
+
 ### Detection viewer
 
 Shows detection live, with the overlay, without moving the rig:
@@ -80,14 +106,17 @@ python -m pantilt.tools.detect                     # the C270 (found by name), o
 python -m pantilt.tools.detect --source clip.mp4   # a recorded video
 python -m pantilt.tools.detect --tune              # with HSV sliders
 python -m pantilt.tools.detect --object tennis_ball
+python -m pantilt.tools.detect --object stress_ball   # Object B; press v for its debug view
 ```
 
-Keys: `q` quit, `m` show/hide the mask, `space` pause (detection keeps running
-on the paused frame, so you can tune against a still image), `s` save the tuned
-values to `config/tuned.yaml`. On exit it prints the detection rate and the
-median and maximum detection time.
+Keys: `q` quit, `m` show/hide the mask, `v` show the detector's debug view full
+size, `space` pause (detection keeps running on the paused frame, so you can
+tune against a still image), `s` save the tuned values to `config/tuned.yaml`.
+On exit it prints the detection rate and the median and maximum detection
+time.
 
-**Tuning on new footage or lighting:**
+**Fine-tuning a colour by hand** (the calibration tool below is quicker for
+the ping-pong ball):
 
 1. Run with `--tune` and pause on a frame with the ball in view.
 2. Click on the ball, or drag a box over it. The HSV sliders are set from the
@@ -103,7 +132,167 @@ On macOS the first run asks for camera access for your terminal or editor. If
 the camera does not open, allow it in System Settings > Privacy & Security >
 Camera.
 
+### Calibrating for the lighting
+
+Calibrate before each run, where the tracker will run and under the light it
+will run in:
+
+```bash
+python -m pantilt.tools.calibrate --lighting in_lab --notes "lamp behind camera"
+python -m pantilt.tools.detect                     # then check it, or start the tracker
+```
+
+1. Hold the ball over the small circle in the middle and press **Space**.
+   For 6 s, keep it over the circle while moving it slowly from close to the
+   camera out to arm's length and back. The ball looks different at each
+   distance (see below), so it must be sampled at all of them.
+2. Put the ball out of sight and press **Space**. For 4 s, show what will be
+   in view while tracking: your hand, open and closed, moving around.
+3. Review the new range live, with its mask in the corner. Then press **s**
+   to save, **r** to redo or **q** to quit.
+
+Saving writes the range to `config/tuned.yaml`, which the detection viewer
+and the tracker load. It also adds a line to
+`data/calibration/calibrations.csv`, recording when, under which lighting and
+how well each calibration worked.
+
+[Calibration for the lighting](#calibration-for-the-lighting) explains why
+this is needed and how the range is fitted.
+
+### Lighting for a reliable run
+
+The light matters more than any threshold. Under a strong, close light a
+near ball is over-exposed almost to plain white, which the detectors can only
+partly recover. In dim light the C270 lengthens its exposure, drops to 15 fps
+and blurs moving objects. For the most reliable run:
+
+- **Light from a distance, not right behind the camera.** Brightness falls
+  with the square of the distance from the lamp. With a lamp just behind the
+  camera, a ball held near the camera is several times brighter than one at
+  arm's length, and it over-exposes. Place the light 1.5–2 m from where the
+  ball will move, or bounce it off a wall or the ceiling, so the ball looks
+  about as bright near and far.
+- **Lamp type:** use an LED with a fixed colour temperature (daylight,
+  5000–6500 K) and good colour rendering (CRI 90+). Diffuse it (a softbox,
+  or paper over the lamp) so the glossy ball shows a soft highlight rather
+  than a white spot.
+- **Steady light:** daylight from a window changes with clouds and the time
+  of day, so a light you control keeps the calibration valid. Keep the window
+  out of the background as well: a bright window makes the camera shorten its
+  exposure, which darkens the ball.
+- **Motion blur:** more even light lets the camera use a shorter exposure, so
+  a ball moving at normal hand speed blurs less.
+
+The lamp is part of the room, not the rig. The brief says no sensors or
+hardware may be added to the rig, but check that a lamp is acceptable for the
+demonstration. The system still works without one, by calibrating under
+whatever light the lab has.
+
 ## Design and architecture
+
+### Information flow
+
+```mermaid
+flowchart LR
+    CAM["C270 camera<br/>640×480, 30 fps"] --> SRC["Frame source<br/>camera.py<br/>newest frame only"]
+    SRC --> DET{"Detector for<br/>the chosen object"}
+    CFG["config/default.yaml<br/>+ tuned.yaml"] --> DET
+    CALT["calibrate tool"] --> CFG
+    DET -->|"A: colour"| COL["colour.py<br/>strict range + local leniency"]
+    DET -->|"B: pattern"| PAT["pattern.py<br/>patches + round outline"]
+    COL --> D["Detection<br/>centre, radius, confidence"]
+    PAT --> D
+    D --> GEO["geometry.py<br/>pixel error → angle"]
+    D --> OVL["Overlay and viewer"]
+    GEO -.-> KF["Kalman filter<br/>(planned)"]
+    KF -.-> CTL["Controller<br/>(planned)"]
+    CTL -.->|"target pan, tilt"| LINK["RigLink<br/>serial_link.py"]
+    LINK -->|"'pan tilt' line, ≤ 50 Hz"| UNO["Arduino Uno<br/>PanTiltSerial firmware"]
+    UNO -->|"OK"| LINK
+    UNO --> SRV["Pan and tilt servos"]
+    SRV -.->|"move the camera"| CAM
+```
+
+Each camera frame flows left to right:
+
+1. The newest frame is taken from the C270. Older frames are dropped, so the
+   tracker never works on a backlog.
+2. The chosen object's detector finds it and returns its centre, radius and a
+   confidence. Each object names its detector in the configuration.
+3. The pixel error from the image centre is converted to an angle.
+4. *Planned:* a Kalman filter will smooth that angle, bridge missed frames
+   and compensate for delay, and a controller will turn it into pan and tilt
+   targets.
+5. RigLink sends the newest target to the Arduino, which sets the servos and
+   replies `OK`.
+
+The dashed parts in the diagram are not built yet.
+
+### Modules
+
+| Module | Role |
+|---|---|
+| `camera.py` | Frame sources. The C270 is found by name and read on a background thread that keeps the newest frame; a video file can stand in for it |
+| `detection/colour.py` | Object A: colour blob detector with local leniency |
+| `detection/pattern.py` | Object B: pattern-ball detector |
+| `detection/__init__.py` | Builds the detector named in an object's settings |
+| `calibration.py` | Fits Object A's colour range to the current lighting |
+| `geometry.py` | Pinhole camera model: pixel position to angle |
+| `overlay.py`, `metrics.py` | On-screen overlay and frame-rate meter |
+| `protocol.py` | The PanTiltSerial command format and the firmware's parsing rules |
+| `serial_link.py` | `RigLink`, the serial link to the Arduino; `DryRunLink` for runs without the rig |
+| `mock_board.py` | A fake PanTiltSerial board on a virtual serial port |
+| `config.py` | Loads `config/default.yaml` with `tuned.yaml` on top; rejects unknown settings |
+| `dataset.py` | The test dataset: manifests, clip cutting and per-frame labels |
+
+### Serial link to the rig
+
+The firmware takes absolute positions, `"<pan> <tilt>\n"` in -1.0 to +1.0.
+`protocol.py` writes them with three decimals, never as `-0.000`, and within
+the firmware's 32-character line limit. The firmware replies `OK` with no
+newline.
+
+`RigLink` owns the serial port and talks to the board from a background
+thread, so the vision loop never waits on serial input or output. The vision
+loop only calls `set_target(pan, tilt)`, and the link decides when to send:
+
+- **Start-up:** the board resets when the port opens, so the link waits 2 s
+  and discards the start-up banner.
+- **Only the newest target is sent.** Targets set while a command is in
+  flight replace each other, so stale positions never queue up.
+- **Each command waits for its `OK`** (up to 100 ms) before the next is sent,
+  which paces the stream to what the board can take. Sending is also capped
+  at 50 commands a second. A missing or late `OK` is counted, and the link
+  carries on.
+- **Holding still:** an unchanged target is resent every 0.25 s.
+- **Errors:** values are clamped to -1..1, and NaN or infinity are refused.
+  On a serial error the link reconnects with back-off and resends the latest
+  target.
+- **Closing:** the rig is sent home.
+
+**A finding in the firmware:** `PanTiltSerial.ino` line 49 skips a command
+that repeats the current position without refreshing its 1 s idle timer. So
+while the target is unchanged, the servos detach 1 s after the last change,
+and the next resend re-attaches them. A loaded axis could sag briefly once a
+second. `RigLink` has an optional `hold_dither` setting that alternates the
+resent target by a tiny amount (0.002 is 1–2 µs of servo pulse) to avoid
+this. It is off by default and still to be tried on the rig.
+
+`DryRunLink` has the same interface but only records the commands to a CSV
+file, for running the tracker without the rig. The mock board follows the
+firmware's parsing rules exactly, and the tests run `RigLink` against it over
+a virtual serial port.
+
+### Camera and geometry
+
+`pantilt/geometry.py` converts the object's pixel position into its angle off
+the camera axis with a pinhole model, f = (width / 2) / tan(HFOV / 2). The
+C270's field of view is estimated from Logitech's 55° diagonal figure (about
+45.2° × 34.7° at 640×480) until it is measured on the rig.
+
+The camera is read on a background thread that keeps only the newest frame.
+If processing falls behind, frames are skipped rather than queued, so the
+image the tracker acts on is never more than one frame old.
 
 ### Object A: orange ping-pong ball
 
@@ -169,8 +358,8 @@ The first range was set from typical colours before any footage was recorded
 (`H 5–22, S ≥ 160, V ≥ 150`, for a strongly saturated orange). It found the
 ball in none of these frames. The current values come from one recording,
 under one lighting condition and with one person's hand. Under the lab
-lighting, re-tune with the click-to-sample tool and check the mask with the
-hand in view.
+lighting, recalibrate with the calibration tool (below) and check the mask
+with the hand in view.
 
 The ball is small: 40 mm is about 31 px across at 1 m from the C270 and about
 10 px at 3 m, so `min_area_px` is 60.
@@ -182,20 +371,265 @@ filter's predicted position (planned).
 A tennis-ball profile (`--object tennis_ball`) is also provided, because the
 coursework brief names a tennis ball as Object A.
 
-### Camera geometry
+#### Calibration for the lighting
 
-`pantilt/geometry.py` converts the object's pixel position into its angle off
-the camera axis with a pinhole model, f = (width / 2) / tan(HFOV / 2). The
-C270's field of view is estimated from Logitech's 55° diagonal figure (about
-45.2° × 34.7° at 640×480) until it is measured on the rig.
+The calibration tool is described under
+[Running](#calibrating-for-the-lighting); this is why it is needed and how it
+works.
 
-_To be completed: the flow of information from camera capture through
-detection, filtering and control to the serial commands sent to the rig._
+**Why calibrate:** the camera sees the same ball differently under different
+light. These are the ball's pixels (5th / 50th / 95th percentile) in two
+out-of-lab recordings:
+
+| Recording | H | S | V | Default range finds the ball in |
+|---|---|---|---|---|
+| First video | 15 / 18 / 20 | 74 / 123 / 136 | 147 / 192 / 226 | 94% of frames |
+| Second session (desk, daylight) | 10 / 13 / 19 | 52 / 83 / 126 | 171 / 223 / 241 | 21% of frames |
+
+In the second session the ball sits among the skin colours of the hand, so the
+default range missed it and once picked a fingertip instead. Two fixes that
+would have avoided calibration were tried, and neither works:
+
+- **Locking the camera:** OpenCV on macOS cannot lock the C270's exposure or
+  white balance. Every property set is refused.
+- **Correcting white balance in software:** scaling the colour channels so the
+  white desk averages grey did not help. The background was already neutral,
+  and the ball still measured hue 17 against 12.
+
+**How the range is chosen** (`pantilt/calibration.py`):
+
+1. Take the ball's hues from its coloured pixels. Grey highlights and the
+   printed logo have no meaningful hue, so they are left out.
+2. Try a few hue windows around those hues, and prefer the narrowest that
+   keeps nearly as much of the ball as the widest. A wide window admits
+   yellows and greens that the background sample may not have included.
+3. For each window, score every pair of saturation and value floors exactly,
+   using cumulative 2-D histograms. Find the lowest floors that keep the ball
+   while letting through at most 0.05% of the background pixels.
+4. Set the floors a small margin above those (saturation +5, value +20).
+   They never go below saturation 30 or value 60, where hue and saturation
+   are too noisy to rely on.
+5. Run the full detector on the sampled frames. Scattered background pixels
+   are harmless, but a few can clump into a ball-shaped blob. While any
+   background frame gives a detection, tighten the background limit by a
+   factor of 4 and refit.
+
+If the ball and the background cannot be separated, the fit is marked poor and
+not saved.
+
+**Why the floors come from the background:** the first version raised the
+floors as high as the ball sample allowed. A ball calibrated close to a light
+got a value floor of 233 out of 255, and it was lost as soon as it moved
+further away and looked darker. The sample shows the ball at only one
+distance, so it should not set the floors. The background, which the range
+must reject, should. With the change, the same kind of session gives a value
+floor of 63.
+
+**Why the ball must be sampled near and far:** the ball's colour changes with
+distance, as measured in a take that moved it from near to far:
+
+| Ball | Size | H | S | V |
+|---|---|---|---|---|
+| Near, over-exposed | 20–26 px radius | 23 | 60 | 238 |
+| Middle | 17 px | 19 | 72 | 226 |
+| Far, 1.2–2 m | 9–11 px | 20 | 100 | 160 |
+
+A calibration sampled only close to the camera gave hue 23–32. In that take
+it found the ball in 29% of the frames where it was in view, because the far
+ball (hue 20) never got a strict seed. Sampled near and far, the range came
+out as `H 15–29, S ≥ 39, V ≥ 150`. It found the ball in 80% of those frames
+(81% with local leniency), and in every frame from 1.2 m to 2.0 m, with no
+false detections: none in the 83 frames with the ball out of view and none
+in 687 frames of other objects. Most of the remaining misses are a near ball
+over-exposed to plain white, which no colour range can find (see
+[Lighting for a reliable run](#lighting-for-a-reliable-run)). The in-view labels were corrected first: the Space
+marks were about 1 s early, and colour thresholding showed where the ball
+really left and came back. The first version of the tool could not sample a
+far ball at all: its 17 px sampling disc was bigger than a ball 2 m away, so
+those frames were skipped as "not on the ball". The disc is now 6 px.
+
+On the second session's takes, calibration raised detection from 21% to 80%
+of the frames of the ball take, and to 89% with local leniency (below), with
+no false detections in 942 frames without the ball. The remaining misses are
+mostly frames where the handheld camera was moving fast.
+
+#### Local leniency around the ball
+
+Under strong light a near ball is over-exposed. These are measurements from a
+recording, out from the centre of a ball about 100 px across:
+
+| Part of the ball | H | S | V |
+|---|---|---|---|
+| Centre | 19 | 18 | 243 |
+| Middle | 25 | 30 | 242 |
+| Rim | 10 | 51 | 226 |
+
+Only the rim still looks orange, so a single colour range sees a crescent,
+which fails the roundness check. A far ball has the opposite problem: it is
+darker and paler than when calibrated.
+
+So the ping-pong ball's detector uses two ranges, the way Canny edge detection
+links weak edges to strong ones:
+
+1. **Find a seed with the strict range.** The calibrated range finds the
+   ball, or any part of it, anywhere in the frame.
+2. **Use a lenient range next to the seed.** Inside a disc 1.3 times the
+   seed's size, a lenient range is also accepted. It covers paler or darker
+   orange (the hue window widened by 8, saturation ≥ 40, value ≥ 60) and
+   over-exposed pixels (value ≥ 200 with a trace of colour, any hue). The
+   rest of the frame still needs the strict range.
+3. **Reject leaks.** If the lenient growth reaches the edge of its disc, it
+   has met something else, such as a hand, and is discarded.
+4. **Never spoil a good blob.** The growth is used only if the result fills
+   its enclosing circle at least as well as the strict blob alone. A
+   recovered crescent becomes a fuller disc, while a finger or a patch of
+   white desk makes a bulge.
+5. **Hold briefly.** For 5 frames after a strict detection, the lenient range
+   is also tried around the last position. Detections found this way do not
+   restart the count, so it cannot follow something else for long.
+
+The settings are under `ping_pong_ball` in `config/default.yaml`.
+
+**Effect, measured on three recordings**, each with the same strict range,
+with and without leniency:
+
+| Recording | Ball found | False detections | Centre moved by leniency |
+|---|---|---|---|
+| Live run with a near, over-exposed ball (screen recording) | 122 → 192 of 726 frames | none seen | Crescents corrected by up to 40 px |
+| Desk session | 369 → 412 of 464 | 0 → 0 of 942 | Pale lower half recovered |
+| First video (skin and ball share a hue) | 253 → 253 of 268 | 0 → 0 of 1,340 | 0 px in 95% of frames |
+
+The fill-ratio rule (step 4) was added after the first version let fingers
+pull the centre by up to 7 px in the first video.
+
+### Object B: football-pattern stress ball
+
+`pantilt/detection/pattern.py` finds the stress ball with plain image
+processing, in about 4 ms a frame. A neural detector (YOLO) was considered
+first, but it needs a far heavier model for every frame.
+
+**Why not colour.** The ball is white with black patches, and neither colour
+picks it out of a scene:
+- Near the camera, an over-exposed hand is as white as the ball.
+- Cables, hair and a phone are as black as the patches.
+
+**What it looks for.** What only the ball has is the pattern: small, compact
+black patches, each completely surrounded by white, several together on a
+round outline. Earlier versions, compared side by side on the recordings,
+showed what each step has to handle:
+
+| Approach | What went wrong |
+|---|---|
+| Fixed brightness levels for black and white | A near, over-exposed ball's patches only drop to brightness ~100, so they are not "black" |
+| "Darker or brighter than the local average" | Every edge in the image turned into a black–white pair |
+| Black patches ringed by white, alone | Also matched a printed logo, an eye and a camera lens |
+| Patches grouped on a round outline | The ball itself, as below |
+
+**Pipeline:**
+
+1. **Patches:** blobs of pixels clearly darker than their surroundings (an
+   adaptive threshold). A blob is kept only if:
+   - it is compact, not a line or ragged;
+   - the ring around it is mostly colourless and much brighter than the
+     patch;
+   - that ring scales with the patch, so a lens's thin bright rim inside a
+     black phone does not count.
+2. **Groups:** patches close together form a group, and a detection needs at
+   least two. One dark spot ringed by white (an eye, a logo) is not a ball.
+3. **Outline:**
+   - The patches give a rough circle.
+   - Rays from its centre find the rim: the biggest brightness step with
+     white inside and background, not another patch, outside.
+   - A robust circle fit (RANSAC) keeps the circle most rim points agree on.
+4. **Memory:** for 8 frames after a detection, one patch near the last
+   position is enough. A far ball's patches are 1–2 px wide and usually only
+   one survives.
+
+**Results** are under [Performance](#object-b-detection): the ball was found
+in 72% of frames in a live run with the C270, with 5 false detections in
+2,897 recorded frames without it.
+
+**Changes made from the measurements:**
+- **Grouping widened from 2.5 to 3 times the patches' size.** On a football,
+  neighbouring pentagons are about 2.2 times their size apart when facing the
+  camera, and further apart towards the edge. At 2.5, a close ball's patches
+  often did not group. The change recovered 126 of the 363 frames the live
+  run missed, and took the near-to-far take from 28% to 54%, with no extra
+  false detections.
+- **Memory fallback limited to small balls.** When the memory finds a patch
+  but no outline, it reports the ball at the patch with its last size. That
+  is now done only for balls up to 12 px in radius. For a near ball, one
+  patch can sit by the edge: the live run showed circles placed well off a
+  close ball this way. The cost is that the ball is found less often on a
+  white desk, where its rim is faint (31% to 10%), and in the near-to-far
+  take (54% to 43%). The tracker steers the rig to the
+  detected centre, so a missed frame (the rig holds still) is better than a
+  wrong centre.
+- **Circle-fit bug fixed.** Three nearly collinear rim points gave a huge
+  circle, whose tolerance let every point agree with it. Fixing this cut the
+  false detections from 42 to 13 before the changes above, and to 5 after.
+
+**Known limits:**
+- The ball is reliable against a background up to arm's length.
+- It is weaker close up and during fast moves.
+- It is weak on white surfaces.
+- More light helps: the live run at 30 fps found the far ball far more often
+  than the recorded take at 15 fps.
 
 ## Performance
 
-_To be completed: centring error, frame rate and latency for each object, and
-how each was measured._
+These are the measurements so far. Tracking itself (centring error, latency)
+is measured once the control loop runs on the rig.
+
+### Object A detection
+
+| Recording | Colour range | Ball found (frames in view) | False detections |
+|---|---|---|---|
+| First video: wall, ball ~0.3 m away | Default | 252 / 268 (94%) | 0 in 1,354 frames without it |
+| Desk session: daylight, moving camera | Calibrated, local leniency | 412 / 464 (89%) | 0 in 942 |
+| Near-to-far take: 0.3–2.0 m, dim room, 15 fps | Calibrated near and far, local leniency | 436 / 541 (81%) | 0 in 83 with the ball out of view; 0 in 687 of other objects |
+
+Most of the misses are of two kinds:
+- a ball cut off by the frame edge;
+- a near ball over-exposed to plain white, which no colour range can find.
+
+### Object B detection
+
+| Recording | Ball found (frames in view) | False detections | Notes |
+|---|---|---|---|
+| Live run with the C270 at 30 fps | 72% of 1,293 | 1 in 235 frames without the ball | ~79% near, middle and far (to arm's length); 58% close up; 61% during fast moves |
+| First video: ball against the wall | 87% of 463 | – | Near and middle distance |
+| Near-to-far take | 43% of 326 | – | Far ball at 1.2–2 m, 15 fps, motion blur |
+| Desk session: ball on a white desk | 10% of 593 | – | The rim is faint, white against white |
+| All recorded frames without the stress ball | – | 5 in 2,897 | None in the empty-background takes |
+
+The live run used the first settings. Both later changes (wider grouping and
+a limited memory fallback) were made from what it showed; see
+[Object B](#object-b-football-pattern-stress-ball). The recorded takes were
+measured with the final settings.
+
+### Speed and frame rate
+
+| Item | Measured |
+|---|---|
+| Object A detection | about 1–2 ms per 640×480 frame |
+| Object B detection | 4.4 ms median, 10 ms at the 95th percentile |
+| Camera frame rate | 30.1 fps in daylight; 15 fps in a dim room, where the C270 lengthens its exposure |
+| Serial round trip (command to `OK`) | about 0.5 ms to the mock board; not yet measured on the rig |
+
+### How these were measured
+
+- **Recorded takes:** each frame has an `in_view` label in the test dataset.
+  The detector runs through the clip in order, as it would live, and every
+  frame is counted. A false detection is a detection in a frame labelled
+  out of view, or in a clip of another object or of no object.
+- **Live runs:** measured from a screen recording of the detection viewer,
+  with the frames read in order. A frame counts as a detection when the
+  viewer drew its green circle and did not show "NO TARGET".
+- **Distances:** estimated from the ball's size in pixels, using the C270's
+  estimated field of view.
+- **Speed:** the detectors' own timing, as a median over each clip. The
+  camera frame rate comes from the capture timestamps.
 
 ## Test dataset
 
@@ -296,16 +730,25 @@ end of the manifest, and run `build`.
 
 ## Development and testing tools
 
-There is one rig in the lab, so the serial side can be developed and tested
-without it.
+There is one rig in the lab, so as much as possible is developed and tested
+without it. Each tool takes `--help`.
 
 | Tool | Command | Purpose |
 |---|---|---|
-| Mock board | `python -m pantilt.tools.mock_board` | Runs a fake PanTiltSerial board on a virtual serial port and prints each command it receives with the servo angles the real firmware would set. It follows the firmware's rules: boot delay, banner, 32-character limit, `OK` with no newline. macOS and Linux only. |
-| Rig check | `python -m pantilt.tools.rig_check [--port PORT]` | Runs the USAGE.md test sequence (centre, pan ±0.5, tilt ±0.5) on the rig or the mock board, reports each `OK` and its round-trip time, and prompts you to record which way each axis moves. `--list` shows the serial ports. |
+| Mock board | `python -m pantilt.tools.mock_board` | Runs a fake PanTiltSerial board on a virtual serial port. It prints each command it receives with the servo angles the real firmware would set, and follows the firmware's rules: boot delay, banner, 32-character limit, `OK` with no newline. macOS and Linux only. |
+| Rig check | `python -m pantilt.tools.rig_check [--port PORT]` | Runs the USAGE.md test sequence (centre, pan ±0.5, tilt ±0.5) on the rig or the mock board. It reports each `OK` and its round-trip time, and asks you to record which way each axis moves. `--list` shows the serial ports. |
+| Detection viewer | `python -m pantilt.tools.detect [--object NAME] [--source FILE]` | Live detection from the C270 or a video, with the overlay, a debug view (`v`) and, for colour objects, HSV sliders with click-to-sample. Prints the detection rate and timing on exit. |
+| Calibration | `python -m pantilt.tools.calibrate` | Fits the ping-pong ball's colour range to the current lighting, from a sample of the ball and one of the scene without it. |
+| Recorder | `python -m pantilt.tools.record --set in_lab` | Records a labelled take of each object into the test dataset. |
+| Dataset | `python -m pantilt.tools.dataset list\|check\|build\|refresh` | Lists, checks and rebuilds the dataset's clips, labels and contact sheets. |
+| Environment | `./scripts/setup_env.sh` | Creates or updates `.venv` and runs the tests. |
 
-The unit tests (`pytest`) run the real serial client against the mock board
-over a virtual serial port.
+The unit tests (`pytest`) cover all of these without hardware. The serial
+client runs against the mock board over a virtual serial port, the detectors
+run on synthetic scenes drawn from the recordings, and the dataset tools run
+on generated videos. The tests themselves were checked by breaking the code
+on purpose (mutation testing) and confirming that a test fails each time. [tests/README.md](tests/README.md) explains
+what each test file checks.
 
 ## Third-party libraries
 

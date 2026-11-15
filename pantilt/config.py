@@ -108,6 +108,17 @@ class ColourProfile:
     blur_ksize: int = 5
     open_iters: int = 1
     close_iters: int = 2
+    # Local leniency (see pantilt/detection/colour.py): next to a blob found
+    # with the range above, accept a wider range so the paler, brighter or
+    # darker parts of the same object join it.
+    local_leniency: bool = False
+    local_hue_margin: int = 8        # hue window widened by this much each side
+    local_min_sat: int = 40          # saturation floor next to the object
+    local_min_val: int = 60          # value floor next to the object
+    local_bright_val: int = 200      # over-exposed pixels: at least this bright ...
+    local_bright_min_sat: int = 8    # ... with at least a trace of colour, any hue
+    local_radius_scale: float = 1.3  # local area: this times the blob's radius
+    hold_frames: int = 5             # keep searching near the last position this long
 
     def __post_init__(self) -> None:
         self.hsv_low = tuple(int(v) for v in self.hsv_low)
@@ -125,3 +136,44 @@ class ColourProfile:
         out["hsv_low"] = list(self.hsv_low)
         out["hsv_high"] = list(self.hsv_high)
         return out
+
+
+@dataclass
+class PatternProfile:
+    """Parameters of the pattern-ball detector (black patches on a white ball).
+
+    See pantilt/detection/pattern.py for what each stage does.
+    """
+
+    label: str = ""
+    detector: str = "pattern"
+    blur_ksize: int = 3
+    # Patches: pixels clearly darker than their surroundings, in compact blobs.
+    block_px: int = 41              # window of the local average (odd)
+    darker: int = 40                # how much darker than the local average
+    min_patch_px: int = 4
+    max_patch_px: int = 4000
+    min_solidity: float = 0.6       # area / convex hull area: rejects ragged blobs
+    max_aspect: float = 3.0         # longest / shortest side: rejects lines (cables)
+    # The ring around a patch must be mostly white: colourless, much brighter
+    # than the patch, and not dark.
+    white_max_s: int = 45
+    white_contrast: int = 50
+    white_min_v: int = 120
+    ring_white_frac: float = 0.6
+    # Groups and outline.
+    group_scale: float = 3.0        # patches within 3x their combined radii group
+    min_group: int = 2              # patches needed to start a detection
+    rays: int = 36                  # rays cast to find the rim
+    min_rim_step: int = 15          # brightness step that counts as the rim
+    min_inliers: float = 0.65       # share of rim points on the fitted circle
+    # Memory: after a detection from a group, a single patch near the last
+    # position is enough for this many frames.
+    hold_frames: int = 8
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "PatternProfile":
+        return _from_dict(cls, data, "pattern profile")
+
+    def to_dict(self) -> dict:
+        return {f.name: getattr(self, f.name) for f in fields(self)}
