@@ -1,0 +1,87 @@
+# TODO
+
+Deadline: **2026-12-12**. Submit the repository link and a 5-minute video.
+
+Open pull requests: #1 serial link, #2 ping-pong ball detection, #3 test
+dataset and recorder, #4 colour calibration and local leniency (stacked on #2).
+
+## Object A: orange ping-pong ball
+
+The detector is done (#2), and so are calibration and local leniency (#4).
+Out of lab, a near-to-far take was found in 80% of the frames with the ball
+in view, from 0.3 m to 2.0 m, with no false detections.
+
+- [ ] **In-lab test**, under the lab lighting:
+  1. Calibrate with `python -m pantilt.tools.calibrate --lighting in_lab`.
+     Move the ball from close to the camera out to arm's length during the
+     first step.
+  2. Record the in-lab set with `python -m pantilt.tools.record --set in_lab`
+     (A, B, C, then N). Press Space when the ball leaves the view and again
+     when it comes back.
+  3. Check the contact sheets, correct any late or early Space marks, and
+     commit `data/dataset/in_lab/`.
+  4. Measure the detection rate, false detections and distance range on the
+     in-lab takes. Compare them with the out-of-lab results.
+- [ ] **Pan-tilt test** on the rig. This needs the control loop (below).
+  1. Run `python -m pantilt.tools.rig_check`. Confirm each axis moves the
+     way the tracker expects and every command gets `OK`.
+  2. Track the ball while moving it slowly, then at normal hand speed. Check
+     that it stays near the centre, and that the rig holds still when the
+     ball is lost.
+  3. Log the centring error, frame rate and latency for the README's
+     Performance section.
+- [ ] **Lighting for the demonstration:**
+  - Light from 1.5–2 m away, or bounced off a wall or ceiling.
+  - Check the camera runs at 30 fps. It dropped to 15 fps in a dim room.
+  - Check that a near ball is not blown out to white.
+  - Ask whether a room lamp is allowed. The brief bans extra hardware on the
+    rig.
+- [ ] **Ball cut off by the frame edge:** fit a circle to the visible arc.
+  Now 85% of those frames are detected.
+
+## Object B: football-pattern stress ball
+
+- [ ] Detector (in progress).
+- [ ] In-lab test and pan-tilt test, as for Object A.
+
+## Object C: phone in a black folio case
+
+- [ ] Detector. Test YOLO's "cell phone" class first: closed in its case,
+  the phone looks like a wallet.
+- [ ] In the README, justify choosing a non-spherical object.
+- [ ] In-lab test and pan-tilt test, as for Object A.
+
+## Tracking and control
+
+- [ ] **Control loop:** turn the pixel error into pan and tilt commands
+  (incremental, with a deadband and a step limit), sent through `RigLink`.
+  The overlay shows the commands. This completes the pass level end to end.
+- [ ] **Rig calibration:** axis directions, pixels per command unit, and
+  response time.
+- [ ] **Kalman filter:** smooth the position, bridge missed frames and
+  compensate for delay. Show its effect.
+- [ ] **UI** to tune, switch objects and monitor.
+- [ ] **Evaluation tool:** run a detector over the dataset clips and report
+  the detection rate, false detections and timing.
+- [ ] **Replay and simulator tools** that use recorded video and logged
+  commands, with evidence of use.
+
+## Documentation and submission
+
+- [ ] README:
+  - design and architecture
+  - information flow
+  - performance measurements, and how they were measured
+- [ ] File and function descriptions, and comments, kept up to date.
+- [ ] 5-minute video.
+
+## Housekeeping
+
+- [ ] Review and merge #1 to #4. Use "Create a merge commit", not squash, to
+  keep the history.
+- [ ] After review, commit the out-of-lab takes from 2026-11-15 (sessions
+  `165006` and `175221`).
+- [ ] Keep `test_runs/` (screen recordings) out of git. Either add it to
+  `.gitignore`, or move the recordings into `data/recordings/`.
+- [ ] Once #2 and #3 are merged, make the recorder use `pantilt.camera`'s
+  camera lookup instead of its own copy.
