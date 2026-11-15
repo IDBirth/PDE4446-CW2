@@ -130,6 +130,19 @@ sources:
     notes: Recorded with pantilt.tools.record; the camera delivered 15.0 fps on average.
     timestamps: timestamps/2026-11-15_175221_N.csv
 
+  # Session 2026-11-15_181827, added by pantilt.tools.record
+  2026-11-15_181827_A:
+    file: data/recordings/out_of_lab/2026-11-15_181827/A_ping_pong_ball.avi
+    sha256: a43c05f6b7a36102d4512a532ae1d027446e5466b9b0c1c5f7ed8ed6b90062ae
+    frames: 631
+    fps: 16
+    width: 640
+    height: 480
+    recorded: '2026-11-15'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 20.0 fps on average.
+    timestamps: timestamps/2026-11-15_181827_A.csv
+
 output:
   width: 640      # the tracker's working width
   crf: 20         # H.264 quality; 20 is visually lossless for this footage
@@ -300,3 +313,12 @@ clips:
     object: null
     frames: [0, 120]
     description: 'N: no object (empty background, hands may be in view)'
+
+  # Session 2026-11-15_181827, added by pantilt.tools.record
+  - name: A_ping_pong_ball_04
+    source: 2026-11-15_181827_A
+    object: ping_pong_ball
+    frames: [0, 631]
+    object_frames:
+    - [0, 631]
+    description: 'A: orange ping-pong ball'
