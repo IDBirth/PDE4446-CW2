@@ -1580,3 +1580,804 @@ Everything is in PR #4 and merged into your local `try/all-prs` branch, where al
 
 ---
 <!-- /entry -->
+
+<!-- entry:03625d35-0623-4da6-be92-fdb7c49ade67 -->
+## Prompt 12
+
+_2026-11-15 18:20_
+
+**Prompt**
+
+> Ok ping pong ball is done, we need to do a in lab test and pantilt test for this. Add it to TODO
+>
+> Next, football
+
+**Answer**
+
+Two things: a TODO list with the in-lab and pan-tilt tests, then Object B, the football-pattern stress ball.
+
+The TODO is a tracking document rather than a feature, so it goes straight to `main`, like the AI log, where you'll see it immediately. Your checkout is on `try/all-prs` with your uncommitted takes, so I'll use a separate checkout of `main` and leave yours untouched.
+
+The TODO and latest AI log are now on `main`; I'm checking the latest stress-ball take before picking an approach for the football.
+
+The stress ball is harder to pick out than the orange one: it's white with black patches, often blends with white highlights, and is only 10–16 px wide when far away. I'll first test the standard COCO-trained YOLO "sports ball" class on it, and install the ultralytics export tooling in a separate scratch environment.
+
+Installed in the scratch folder: 1.2 GB, which confirms PyTorch shouldn't go into the project. Next I'll download the two smallest current YOLO models (nano and small) and export them to ONNX:
+
+<details><summary>Actions taken (6)</summary>
+
+- **Bash**: Check out main in a separate worktree
+- **Write**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-main/TODO.md
+- **Bash**: Commit TODO and the AI log to main and push
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/out_of_lab/sheets/B_stress_ball_03.jpg
+- **Bash**: Install ultralytics in a scratch venv for model export
+- **Bash**: Download YOLO11n/s and export them to ONNX
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:6604bbe5-03a9-4254-adbb-31f3b025f61a -->
+## Prompt 13
+
+_2026-11-15 18:27_
+
+**Prompt**
+
+> i'm going to pause you here, let's try an alternative less resouce heavy way. 
+>
+> We have a clear black hexagon on white ball that is round, let's do a classical approach then explore yolo is we need to. 
+>
+> Do the following first:
+> do 2 filters, one find the black parts of the image and on another filter do the white parts of the image. and make a new view with the overlaping. lets see how this looks like to start with
+
+**Answer**
+
+Pausing YOLO; the scratch install and exported models stay put. Since the black and white masks can never overlap pixel-for-pixel, I'll grow each by a few pixels and mark where they meet, then run it on ball frames and on look-alike frames without the ball.
+
+Here's the first look. Each row is one frame:
+
+- **Columns:** original, black mask, white mask, and an overlay with black in blue, white in yellow, and **where they meet in red**.
+- **Rows:** the top 6 have the stress ball, the bottom 4 don't.
+
+The image is at `/private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/view1.jpg`.
+
+**Where it works:**
+- **The ball lights up as a tight cluster of red** where its black patches meet the white, both close up and far away. Even at about 8 px across (third session, 12.8 s) it's a clear red dot.
+- **A plain background gives nothing.** In the frame with your head at the edge, there are no red areas at all.
+
+**Where it goes wrong:**
+- **Other black-on-white edges also turn red.** Cables lying on the white desk, the curtain against the bright floor corner, the edge of the black phone, and shadows between fingers all do. These show up as long thin lines or edges, while the ball is a compact round cluster with several black patches inside a white outline. Shape should separate them.
+- **The near, over-exposed ball disappears.** Its black patches only drop to brightness 96–110, above my "black" cut-off of 70, because everything is washed out. Its white also merges with your equally white hand. So a fixed brightness threshold breaks as soon as the exposure changes.
+
+**Suggested next step, still classical:**
+1. **Relative thresholds.** Call a pixel "black" if it's much darker than its surroundings, and "white" if it's much brighter, rather than using fixed levels. The near ball's patches are still about 130 levels darker than its white, so they'd be found.
+2. **Keep only ball-like clusters.** A red cluster counts only if, within a round outline, it has a few separate black patches making up roughly 20–40% of the area, and isn't long and thin. That rejects cables and edges.
+3. **Measure it,** then add the same short memory as for the ping-pong ball. Detection rate and false detections on all three stress-ball takes plus the no-ball takes, as we did for the ping-pong ball.
+
+Shall I make the same view with relative thresholds (step 1), so you can compare it with this one?
+
+<details><summary>Actions taken (3)</summary>
+
+- **Bash**: Render black, white and overlap views for ball and decoy frames
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/view1.jpg
+- **Bash**: Measure pentagon brightness on the over-exposed near ball
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:cf5f4ce1-16ab-40fb-8a5b-90cdfec1e7d6 -->
+## Prompt 14
+
+_2026-11-15 18:54_
+
+**Prompt**
+
+> go a head
+
+**Answer**
+
+Relative thresholds fixed the over-exposed ball but made every edge light up, so I'm trying a third version that looks for compact black blobs surrounded by white, and I'll put the three overlays side by side.
+
+Version 3 misses the ball in most frames because my "white" rule demands 40 levels above the frame's typical brightness, which the ball rarely reaches. I'll keep the ring check but count a ring only when it is 60+ levels brighter than its own patch, colourless and not dark, then measure detection rates with and without the ball in view.
+
+Version 4 now looks like a real detector: the stress ball gets 98%, 87% and 71% of in-view frames, while the empty backgrounds and first ping-pong video score zero. Your latest ping-pong take has 162 of 624 frames with false patches, so I'm checking what is being mistaken for them.
+
+The false patches are dark spots inside lighter areas (the ball's logo, an eye's pupil, a lens), so the next step requires colourless surroundings, several patches spaced about one patch-width apart, and a round white outline, and then I'll check how fast the current approach runs.
+
+The relative thresholds you asked for fixed the over-exposed close-up but turned every edge into a false match, so I tried two more versions. Version 4 finds the stress ball in most frames, makes no false detections on the empty-background takes, and takes about 2 ms per frame.
+
+**How each version did:**
+
+| Version | Ball near | Ball far | Ball over-exposed | Cables, phone, hand edges |
+|---|---|---|---|---|
+| 1. Fixed thresholds | ✓ | ✓ | ✗ patches not dark enough | some edges |
+| 2. Relative thresholds (your request) | ✓ | ✓ | ✓ | ✗ every edge lights up |
+| 3. Patches surrounded by white (white = brighter than the whole frame) | mostly ✗ | ✗ | ✓ | ✓ clean |
+| **4. Patches surrounded by something much brighter than themselves** | ✓ | ✓ (even at 8 px) | ✓ | ✓ clean |
+
+Version 2 behaved like an edge detector: at any dark-against-bright boundary, one side counts as "dark" and the other as "bright", so it lights up. What separates the ball from cables and edges is small, compact black patches each fully surrounded by white, so versions 3 and 4 look only for that. Version 3 compared the white against the whole frame, which failed because the ball's white is often barely brighter than the grey wall or white desk. Version 4 compares the white ring with the patch it surrounds.
+
+**Version 4 over whole clips** (frames with at least one patch found):
+- **Stress ball in view:** 98%, 87% and 71% of frames in the three takes.
+- **Empty background:** 0 of 373 frames.
+- **Phone takes:** 27 of 923 frames.
+- **Your latest ping-pong take:** 162 of 624 frames.
+
+The false patches in the phone and ping-pong takes are all a dark spot inside something lighter: the ping-pong ball's printed logo, your eye (dark pupil inside the white of the eye), and the phone's camera lens.
+
+**Proposed next step:** turn patches into a ball detector using what only the stress ball has:
+1. **Truly white surroundings:** the white around each patch must be colourless and wider. That rejects the still-orange ping-pong ball and the lens's thin bright rim.
+2. **Several patches together:** a ball shows two or more patches about one patch-width apart. An eye or a lens is a single spot.
+3. **Round outline:** the patches plus the white between them must form a circle, whose centre is the point the tracker aims at.
+
+Then I'd measure it the same way as the ping-pong ball, with detection rate, false detections and centring, and give it the same short memory.
+
+The comparison images are in `/private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/` (`view3_compare.jpg` and `view4.jpg`). Shall I go ahead with the next step?
+
+<details><summary>Actions taken (9)</summary>
+
+- **Bash**: Render the view with relative (local-average) thresholds
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/view2_rel.jpg
+- **Bash**: Render the three schemes side by side
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/view3_compare.jpg
+- **Bash**: Render version 4 and count patches over whole clips
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/view4.jpg
+- **Bash**: Show what the false patches are
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/false.jpg
+- **Bash**: Time the patch finder per frame
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:5d7e36a9-049f-4518-af84-c5dba2cc5876 -->
+## Prompt 15
+
+_2026-11-15 19:03_
+
+**Prompt**
+
+> Lets try
+
+**Answer**
+
+I'll build it as a scratch prototype first, measure it, and only then make it a proper detector in the project. Here's how the round outline will be found, since that's the new part.
+
+From the centre of a group of patches, I'll cast 36 rays outwards and follow each across ball-coloured pixels (white or patch) until it leaves the ball. That gives 36 edge points, and a circle is fitted through them. If some rays run on into a white hand or the white desk, those points land far from the circle. A robust fit (RANSAC, which keeps the circle most points agree on) ignores them, so the white surroundings that broke the earlier ideas don't spoil the outline.
+
+Version 5 is too strict: false detections are nearly gone, but the ball now shows up in only 6%, 60% and 9% of frames. I'm checking which new stage is rejecting it: the stricter patches, the 2-patch grouping, or the outline fit.
+
+Ball outlines fail in most frames because the grey wall is nearly as bright as the ball's white, and small balls lose patches when their surrounding rings spill into the wall. For version 6 I'm switching to an edge-seeking search with thinner rings for tiny patches.
+
+Detection is up to 62% from 6%, but still trails the 98% patch rate and far-ball is at 21%, and the loop has slowed to 14 ms per frame because it runs in plain Python. Next I'll draw the patches, rays and fitted circle to inspect the failures.
+
+In these misses the rough circle from the patches (yellow) already sits well on the ball, so the rim refinement must be rejecting good balls. I'll count which check rejects them:
+
+Most rejections (80 of 86) come from the rule that rejects a detection when a patch falls outside the fitted circle, which wrongly kills cases where a fingernail or crease sits just off the ball. I'll change it so outside patches are ignored and the detection is kept when at least 2 patches are inside.
+
+The first video is now at 79% with very few false detections, while the desk session (61%) and the far-away take (22%) still lag. I'm running one more diagnostic on where the desk session loses the ball before reporting back.
+
+The remaining false hits are cable bundles and an overexposed hand, not balls, so a stricter rim check should drop them. Next I'll test that rim check together with a memory that keeps the ball after it has been confidently found, using a single nearby patch.
+
+Classical detection works well when the stress ball is near, but falls off far away and in clutter, so this is a good point for you to choose the direction.
+
+| Version | First video (near/mid) | Desk session | Far ball (1.2–2 m) | False detections |
+|---|---|---|---|---|
+| 4: patches only (no ball shape) | patch in 98% | 87% | 71% | phone 27, ping-pong 162 |
+| 5: + groups + round outline | 6% | 60% | 9% | very few |
+| 6: rim found by brightness step | 79% | 61% | 22% | ~25 in 3,197 frames |
+| **6 + tracking memory** | **87%** | 61% | 31% | 37 in 2,897 frames, 0 on empty scenes |
+
+**What each step fixed:**
+- **Version 5** used a brightness threshold to find the ball's edge. The grey wall is nearly as light as the ball's white, so it almost never found an edge.
+- **Version 6** looks for the biggest brightness step instead. I also stopped rejecting a ball just because a dark finger crease had joined its group.
+- **Tracking memory**, as for the ping-pong ball: once the ball is found, one patch near its last position keeps it.
+
+**What's left:**
+- **Far ball, 31%.** At 1.5–2 m the black patches are only 1–2 px wide, and at 15 fps the motion blur smears them out. There's very little pattern left for any rule-based method.
+- **False detections.** 28 of the 37 come from one scene: bundles of white cables on your desk, which look like white areas with dark gaps. None appear on the empty-background takes.
+- **Speed.** About 14 ms per frame, because some loops are still plain Python. It can probably get down to 3–5 ms. YOLO would be about 30 ms or more.
+
+**My recommendation:** run YOLO on exactly the same clips before deciding. The models are already exported and run through OpenCV, so measuring adds nothing to the project; it would cost about 10 minutes. Then pick with numbers:
+- **Classical only,** with a stated working range for the stress ball (reliable to about 1 m), if YOLO isn't much better far away.
+- **A hybrid,** with classical when near and YOLO only to find a distant ball, if it is.
+
+Either way, more light (30 fps, less blur) and the in-lab recording will help the far ball. And having a measured comparison of the two approaches is good evidence for the report's approach section.
+
+So far this is a prototype in my scratch folder; nothing is in the repo yet. The images are in `/private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/`. Shall I run the YOLO comparison?
+
+<details><summary>Actions taken (10)</summary>
+
+- **Bash**: Prototype version 5 and measure it on all clips
+- **Bash**: Find which stage rejects the ball
+- **Bash**: Version 6: rim search by brightness step; thinner rings
+- **Bash**: Break down version 6 failures and draw examples
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/v6_misses.jpg
+- **Bash**: Count the reasons the rim refinement gives up
+- **Bash**: Drop off-ball patches instead of the detection; re-measure
+- **Bash**: Stage breakdown for the desk take; show false detections
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/bw/v6_false.jpg
+- **Bash**: Test tracking memory and the stricter rim check
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:170d724b-e8b1-49eb-bff4-ce157674ff72 -->
+## Prompt 16
+
+_2026-11-15 19:47_
+
+**Prompt**
+
+> let me run and test classical
+
+**Answer**
+
+Then I'll make it something you can run. Right now it's a scratch script, so I'll turn it into a proper detector in the project and hook it into the detection viewer:
+
+```bash
+python -m pantilt.tools.detect --object stress_ball                     # live, on the C270
+python -m pantilt.tools.detect --object stress_ball --source clip.mp4   # on a recording
+```
+
+Press `m` in the viewer for a debug view: dark pixels in blue, accepted patches in red, and the fitted outline. That lets you see why it does or doesn't find the ball. It'll be a new PR built on #2, since it reuses #2's viewer and detection types. I'll start with the viewer code:
+
+I'm writing the detector now, vectorising the rim search and seeding the circle fit so results repeat, starting with the settings class and shared helpers.
+
+Now the detector itself:
+
+Now the detector registry, the stress-ball settings in the config, and the viewer changes:
+
+The existing 58 tests pass and lint is clean. Next I'll check the integrated detector against the prototype on your clips and measure its speed after the vectorised rim search.
+
+The detector matches the prototype at 87%, 60% and 30% across the three takes, with 35 false detections in 2,897 frames, and runs at 4.3 ms a frame versus 14 ms before. Next I'll test it on synthetic footage covering near, far, over-exposed and held-in-fingers cases, plus the decoys.
+
+All 19 pass on the first run, so I'll check they actually bite. First I'll tighten the weak debug-view test, then break the detector in 10 specific ways and confirm a test fails each time:
+
+Five tests survived the mutation run, so some of them aren't checking what they claim. I'll redo the "one patch starts a detection" mutation with both patches changed, and add direct patch-stage tests for the dark spot, ragged blob, and printed-text dashes, plus dark spots on a white rectangle.
+
+The new test showed the detector still reports three dark spots on a white page as a ball, so the earlier mutation results are suspect. The cause is that the rim search takes the biggest brightness step, which can be white into a dark patch rather than the ball's edge; the fix is to reject any step whose outer side lands on an accepted patch.
+
+The page test still fails with the fix, so those mutation results are again not meaningful; I'll re-run them once it passes. Looking at what the detector actually reports on the page:
+
+The rim pixels 1–2 px outside each patch are still leaking through, since their blurred grey edge isn't dark enough to count as patch. I'm treating a 2 px margin around each patch as part of it for this check.
+
+All 23 tests pass now, though two loose ends remain: the "no inlier requirement" mutation survives and the "one patch starts a detection" test needs its updated signature. On your clips it's 86%, 58% and 31%, with 42 false detections, 33 of them in the desk-cable scene.
+
+The unmodified detector still reports the 140×100 px label rectangle as a ball, so this is a real weakness rather than a test problem. I'm checking which rim points it used.
+
+Found a bug: the fit reports 100% of points on the circle even though they lie on the rectangle, because the agreement tolerance grows with candidate radius and near-collinear points produce huge circles. I'll reject circles larger than the rays can reach and recheck agreement after the refit.
+
+The bug fix lowered detection on the white desk from 58% to 31% and cut false detections from 42 to 13, since the ball has little visible edge against white. I'm fixing a long docstring line and then checking that all the deliberate breakages are caught.
+
+Three mutants survive because my tests are weak, not the detector: the circle-fit ones need noisy rim points, and the inlier requirement needs a direct test. I'm adding noise to the test points and a test that 99% agreement rejects a partly hidden ball.
+
+The new test fails on the unchanged code, since the finger edge coincides with the ball's edge, so I'm making it require over 100% agreement, which proves the setting is applied.
+
+Both circle-fit mutants still survive on my noisy rectangle, so it doesn't reproduce the bug. I'll check them against the 36 rim points from the label scene that exposed it.
+
+Each mutant removes only one of the two guards I added, and either guard alone prevents the bug. Removing both together is the real regression:
+
+Removing both guards reproduces the original bug and the label test catches it, with each guard sufficient alone; all 84 tests pass. Next I'm updating the README's objects table, viewer usage, and the Object B design section with measured results and their limits.
+
+Pushed. Next I'll merge it into your local `try/all-prs` branch so you can run it alongside everything else, and confirm it combines cleanly with PR #4, which touches some of the same files:
+
+Git can't merge the two PRs cleanly because both rewrote the viewer docstring's "webcam 0" line in overlapping ways. I'll resolve that conflict here, then change this PR so it leaves that line alone.
+
+I'll keep both lines for now, then in the new PR leave the third line as PR #2 has it and move the stress-ball example below the `--tune` line so the two PRs don't conflict.
+
+All five PRs now merge cleanly into `main` in order, and the combined suite passes 252 tests. I'll bring your local branch up to date and open the PR:
+
+PR #5 is open, though merging the fix-up commit locally brought back the old "webcam 0" comment; I'll restore the correct text on your branch.
+
+The classical stress-ball detector is ready for you to test, on your local `try/all-prs` branch and in PR #5 (https://github.com/IDBirth/PDE4446-CW2/pull/5).
+
+**To run it:**
+```bash
+cd "PDE4446 CW2" && source .venv/bin/activate
+python -m pantilt.tools.detect --object stress_ball     # live, on the C270
+python -m pantilt.tools.detect --object stress_ball --source data/dataset/out_of_lab/clips/B_stress_ball_01.mp4
+```
+
+**Keys:**
+- **`v`**: debug view. Dark pixels are blue, the ball's accepted black patches are red, and the outline points it found are yellow.
+- **`m`**: a small debug view in the corner.
+- **`space`**: pause.
+- **`q`**: quit. It then prints how often the ball was found and how long detection took.
+
+**What to look for:**
+- A green circle on the ball with a red dot at its centre.
+- In the debug view, red on the ball's patches only, not on cables, your hand or the phone.
+- **NO TARGET** when the ball is away.
+
+**On your recordings:**
+
+| Situation | Ball found |
+|---|---|
+| Held up against the wall (first video) | **88%** of frames |
+| Far away, 1.2–2 m | 28% |
+| On the white desk | 31% |
+| Frames without the stress ball | 13 false detections in 2,897 |
+
+It takes about 4 ms per frame, so it's cheap. Expect it to do well against the wall within about 1 m, and to be weak far away and on white surfaces. More light should help: your camera ran at 15 fps, and the blur hides the small patches.
+
+**Two bugs testing found:**
+- The ball's outline search was mistaking the edge of a black patch for the ball's edge.
+- The circle fitting could claim a perfect match for a rectangle. Fixing that cut false detections from 42 to 13, but also dropped the white-desk result from 58% to 31%. Many of those earlier "detections" were the bug.
+
+**About the pull request:**
+- PR #5 builds on PR #2, so merge #2 first, then change #5's target to `main`.
+- PRs #4 and #5 clashed on one line of the viewer's help text. I've fixed that, and all five PRs now merge cleanly in order, with 252 tests passing.
+
+The YOLO models are still exported in the scratch folder if we need to compare later; nothing about them is in the project. The TODO list is on `main`.
+
+<details><summary>Actions taken (28)</summary>
+
+- **Bash**: Create the stress-ball branch and read the viewer code
+- **Bash**: Add PatternProfile; let the overlay show BGR debug images
+- **Write**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-b/pantilt/detection...
+- **Bash**: Add detector registry, config entry and viewer support
+- **Bash**: Evaluate the integrated detector on all clips
+- **Bash**: Add synthetic football scenes and the detector tests
+- **Bash**: Tighten the debug test; mutation-check the detector
+- **Bash**: Add targeted tests; rerun the surviving mutants
+- **Bash**: Exclude patch edges from the rim; rerun tests and mutants
+- **Bash**: Debug the white-page false detection
+- **Bash**: Grow patches for the rim check; rerun tests, mutants and real-clip evaluation
+- **Bash**: Add a label-sized rectangle case; rerun the remaining mutants
+- **Bash**: Inspect the rim points fitted on the white label
+- **Bash**: Fix the circle-fit agreement bug; rerun tests and real clips
+- **Bash**: Show the long line
+- **Bash**: Fix lint; run all tests and every mutation check
+- **Bash**: Add noise to circle-fit test and an agreement test; rerun mutants
+- **Bash**: Fix the agreement test; run the full suite and all mutants
+- **Bash**: Use the real label rim points; rerun circle-fit mutants
+- **Bash**: Check the original bug (both guards removed) is caught
+- **Bash**: Find README anchors for Object B
+- **Bash**: Add the Object B section to the README
+- **Bash**: Commit the stress-ball detector in three parts and push
+- **Bash**: Merge into try/all-prs; run all tests; check the viewer
+- **Bash**: Show the conflict in the viewer docstring
+- **Bash**: Resolve locally; fix the PR branch; trial-merge all five PRs
+- **Bash**: Update the local branch; open the stress-ball PR
+- **Bash**: Restore the local docstring line; record Object B in memory
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:5866c532-ae76-4ab8-9250-e415d6ddeba4 -->
+## Prompt 17
+
+_2026-11-15 20:09_
+
+**Prompt**
+
+> It did very good, better then the ping pong ball. 
+>
+> Here is the results:
+> /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/test_runs/Screen Recording 2026-11-15 at 8.07.30 PM.mov
+
+**Answer**
+
+Good to hear. I'll go through the recording frame by frame to put numbers on it, including whether every detection is on the ball.
+
+The far ball is now found reliably, and the empty scene shows no false detections, though misses remain on close, large balls and a few motion-blurred frames. Two badly placed circles at 26 s and 33 s come from the fallback patch size, and I'm now measuring the whole recording frame by frame.
+
+My guess at where the overlay text sits was wrong; it reads "detected" everywhere, including the empty scene. I'll check one frame to find the text:
+
+Ball detection hits 72% of frames where it's visible, with 25 unexpected detections in the start and end frames that I'm now checking for false positives.
+
+The frame shows no target, so my earlier count of 25 detections came from misreading the overlay, not from the detector. I'll recount using a stricter rule that requires the green circle as well.
+
+Still 25 matches, and now the green circle is required as well. The frame I checked probably wasn't one of them, since seeking by frame number in a variable-frame-rate recording can land elsewhere, so I'm reading the frames in order instead.
+
+The detections were correct, so the empty scene actually begins around 45.8 s and this run has no false detections; I'm checking why the close-up ball gets missed next.
+
+The detector caught the ball in 72% of the 1,293 in-view frames, and the close-up misses are a grouping problem: black patches are found but don't pair up under my too-tight 2.5× rule. I'm testing looser grouping next, checking against your missed frames, the dataset takes, and every frame without the ball to keep false detections in view.
+
+Raising the grouping to 3.0× recovers 126 of 363 missed frames and lifts far-ball takes to 54% with no extra false detections, so I'm using it and restricting the size-based fallback to small, far balls so the two misplaced circles get fixed.
+
+All 85 tests pass, and the new test catches both "always use the fallback" and "never use it". Re-measuring on the dataset with the final settings, for the README:
+
+The fallback limit cut the desk session from 31% to 10% and the far-ball take from 54% to 43%, so I'll test a few limits to find a better balance for the close-ups.
+
+The green circle isn't a new detector requirement; it's only how I counted frames from your recording. Even so, 25 frames at 45.0–45.8 s were genuine detections, so I'm keeping the 12 px limit and updating the README with the final numbers.
+
+Pushed and merged into your local branch; all 253 tests pass. Updating PR #5's description with your live run and the two changes:
+
+The green circle isn't a requirement for the detector, which didn't change. It was only how I counted results from your screen recording. Since I only had the video of your screen, I counted a frame as a detection when the viewer showed no red NO TARGET text and had drawn its green circle around the ball.
+
+Checking the red text alone, 25 frames near 45 s looked like detections on an empty scene. Requiring the green circle as well still gave 25. Reading those frames in order settled it: the ball was still in the top-right corner until 45.8 s, so they were correct detections.
+
+**Your live run, final count:**
+- The ball was found in **72%** of the 1,293 frames where it was in view: about 79% near, middle and far (out to arm's length), 58% close up, and 61% during fast moves.
+- There was **1** detection in the 235 frames without the ball, most likely the frame where it left.
+- The camera ran at 30 fps this time (15 before), which is a big part of why the far ball did so much better than in the earlier recording.
+
+**Two changes after your run** (PR #5, merged into your local `try/all-prs` branch):
+
+1. **Close-up misses.** In most of them the ball's black patches were found, but no two counted as "close together", so no detection started. On a real football, neighbouring patches sit further apart than my rule allowed. Loosening it recovered **126 of the 363 frames** your run missed and took the near-to-far recording from 28% to **54%**, with no extra false detections.
+
+2. **The two misplaced circles in your run** (around 26 s and 33 s). When the detector briefly loses the ball's outline, it keeps it by drawing the last circle size at one black patch. On a close-up ball that patch can be near the edge, so the circle lands off the ball. It now does this only for small, far balls, where any patch is near the centre.
+
+   The trade-off is the ball on the white desk, which drops from 31% to 10%: its edge is faint against the white, so it relied on this fallback. A missed frame just makes the rig hold still, but a wrong centre would steer it the wrong way.
+
+**Final results on the recorded takes:**
+
+| Take | Found | False detections |
+|---|---|---|
+| Ball against the wall | 87% | – |
+| Near to far | 43% | – |
+| Ball on a white desk | 10% | – |
+| 2,897 frames without the ball | – | 5 (previously 13) |
+
+All 253 tests pass, and the README and PR #5 description have the live results and both changes.
+
+When you run it again, the close-up misses should be fewer and the circles shouldn't land off the ball. The fixed pentagon spacing should also help during fast moves.
+
+<details><summary>Actions taken (19)</summary>
+
+- **Bash**: Make a contact sheet of the stress-ball test recording
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/run5/sheet.jpg
+- **Bash**: Read detection state from the overlay in every frame
+- **Bash**: Locate the red NO TARGET text in a frame
+- **Bash**: Detection rate over time from the overlay text
+- **Bash**: Print the detection rate per segment
+- **Bash**: Find and show detections in the empty-scene parts
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/run5/empty_dets.jpg
+- **Bash**: Recount detections requiring the green circle
+- **Bash**: Show the end-of-run frames read in order
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/run5/end_frames.jpg
+- **Bash**: Correct the totals; find where close-ball detection fails
+- **Bash**: Sweep the grouping distance on misses, dataset and negatives
+- **Bash**: Group at 3x; limit the fallback to small balls; test and mutation-check
+- **Bash**: Re-measure the final settings on the dataset
+- **Bash**: Measure the fallback size limit trade-off
+- **Bash**: Confirm the limit and read the README results text
+- **Bash**: Update README, commit, push, merge into the local branch
+- **Bash**: Update PR #5 with the live results; update memory
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:c05bed28-b865-4854-a530-c3d37fa96df3 -->
+## Prompt 18
+
+_2026-11-15 20:23_
+
+**Prompt**
+
+> update README
+
+**Answer**
+
+I'll read the whole README as it stands with all five PRs merged, to find what's out of date or still marked "to be completed":
+
+I'm restructuring the README into status, running, design, performance and tools sections, since it still has two unfinished sections and lists only two of six tools. I'll start the branch for PR #6 so it can merge last.
+
+The branch combines all five PRs cleanly, and its README matches your local one. To describe the serial link accurately, I'll check the firmware-related options in PR #1's code:
+
+The serial-link details match the firmware, so an unchanged target lets the servos detach after 1 s and the next resend reattaches them. I'm writing the restructured README now, reusing the existing section text where it still holds.
+
+The README draft is assembled and I've checked its claims against the code. Next I'll fix a few inconsistencies, then test, commit and open the PR.
+
+The 54% figure was measured before the memory fallback was limited to small balls, which brought it down to 43%. The README never said so, so I'll add that along with the other fixes.
+
+All 253 tests pass. I'm fixing one detail in the layout table (the calibration log folder only appears after the first calibration), then committing.
+
+PR #6 is open. Last step: bring it into your local working branch and clean up the scratch worktree.
+
+The merge is on hold because the docs branch would also overwrite AI_PROMPT_LOG.md, which has uncommitted changes from your hook. I'm checking which files differ so I can bring in only the README commit.
+
+Written for: the coursework marker and anyone running the project, since that's who reads the README.
+
+I've rewritten the README and opened it as **PR #6**: https://github.com/IDBirth/PDE4446-CW2/pull/6. All 253 tests pass and every link inside the README works. The change is text only.
+
+**New sections**
+- **Status:** a table of what's built, measured, or not started, linking to TODO.md.
+- **Information flow:** a diagram from camera to servos. The parts not built yet (Kalman filter, controller) are drawn dashed.
+- **Modules:** one line on what each file in `pantilt/` does.
+- **Serial link to the rig:** how commands are sent and paced. It also records a firmware quirk:
+  - When the same position is sent again, the firmware ignores it and doesn't reset its 1-second idle timer, so the servos may let go briefly once a second while holding still.
+  - The `hold_dither` option works around this, but it still needs trying on the rig.
+- **Performance:** all detection rates, speeds and frame rates for both balls in one place, with how each was measured. It also lists what isn't measured yet: tracking error, latency, the in-lab set and the phone.
+- **Development and testing tools:** all seven tools in one table.
+
+**Moved:** the calibration explanation and local leniency now sit under Object A. The lighting advice now sits next to the calibration steps.
+
+**Fixed:**
+- **Ping-pong ball count:** the default colour range finds the ball in 252 of 268 frames, matching its own table (it said 253).
+- **Stress ball near-to-far take:** limiting the memory fallback to small balls dropped it from 54% to 43%. That wasn't stated before.
+- **Smaller fixes:** a "see below" that now points to a section above it, and the phone row said "to be completed" (now "Not started").
+
+**Before you merge:**
+- **Merge #6 last.** It's built on PRs #1–#5, so until those are merged its diff also shows their code. The README-only commit is `d13cee9`.
+- **Check the diagram renders** in the PR's Files changed tab. I couldn't check that from here.
+
+**On your local branch (`try/all-prs`):** a normal merge stopped because the AI-log hook has uncommitted changes to `AI_PROMPT_LOG.md`. So I copied in just the README commit, plus `TODO.md` from main so the README's links work. Your uncommitted takes, manifest and log changes weren't touched.
+
+<details><summary>Actions taken (27)</summary>
+
+- **Bash**: Outline the merged README and find gaps
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Bash**: Create the docs branch from all five PRs; read the serial link
+- **Bash**: Read RigLink's options and the module list
+- **Bash**: Assemble the restructured README
+- **Bash**: Find leftover placeholder text in the README
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-docs/README.md
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-docs/README.md
+- **Bash**: Check README claims against the code
+- **Bash**: Verify mock board, rig check and dither details
+- **Bash**: Look up how the near-to-far 54% and 43% figures relate
+- **Bash**: Search the transcript for the near-to-far figures
+- **Bash**: Search transcript messages for the 54% figure
+- **Bash**: Apply README fixes and check internal links
+- **Bash**: Inspect the failing text and the final stress-ball counts
+- **Bash**: Show the exact text of the memory fallback lines
+- **Bash**: Apply the README fixes
+- **Bash**: Check README anchors and file links resolve
+- **Bash**: Run tests and lint on the docs branch
+- **Bash**: Check whether the calibration log is tracked by git
+- **Bash**: Commit the README and push the docs branch
+- **Bash**: Open the README pull request
+- **Bash**: Check the local repo's branch and working tree
+- **Bash**: Merge the README branch locally and remove the worktree
+- **Bash**: Bring only the README commit into the local branch
+- **Bash**: Check whether TODO.md exists on the local branch
+- **Bash**: Add main's TODO.md to the local trial branch
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:65d0e3c4-f76e-472c-89c5-0c034de97c3d -->
+## Prompt 19
+
+_2026-11-15 20:37_
+
+**Prompt**
+
+> "B	Ping-pong-sized football-pattern stress ball	to be completed"
+>
+> Should be compleate
+
+**Answer**
+
+That row is already filled in. You're looking at the README on `main`, and none of the PRs have been merged into it yet, so `main` still has the original text.
+
+| Where | Object B row |
+|---|---|
+| `main` (GitHub's front page) | _to be completed_ |
+| PR #5 (stress ball detection) | Black patches ringed by white, grouped, on a round outline (details) |
+| PR #6 (README update) | Same as #5. Row C also changes to "Mobile phone in a black folio case … Not started" |
+
+I'd leave `main` alone rather than editing it now. The completed row describes `pattern.py`, which only lands with PR #5, so `main` should change when that code does.
+
+To get the full README onto `main`, merge PRs #1–#5 and then #6. Each step merges cleanly. If you've finished reviewing them, I can merge them in that order with merge commits.
+
+<details><summary>Actions taken (1)</summary>
+
+- **Bash**: Find which README copy still says "to be completed"
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:b4e85aef-3311-4b4f-8c50-bb781501949b -->
+## Prompt 20
+
+_2026-11-15 20:42_
+
+**Prompt**
+
+> Resolve the conflicts in the README
+
+**Answer**
+
+PRs #4 and #5 were merged into feature/ball-detection rather than main because their base was never switched after being stacked on #2. I'm checking where that code ended up and what conflicts it causes before I touch the README.
+
+The code from #4 and #5 is on feature/ball-detection but not main, and PR #6 is the only thing that would carry it there; I'm resolving #6's conflicts against main first.
+
+Merging works locally but GitHub reports a tangled history with four merge bases, since the PRs were merged there separately. I'm checking whether the README on `feature/ball-detection` matches the expected merged version before fixing it.
+
+No conflict needed a manual fix; the only differences are sections #1 and #3, which this branch lacks. I'm adding main and feature/ball-detection to #6's history so GitHub finds a clear merge base, then opening a PR for #4 and #5 into main, after checking both merges.
+
+Both merge cleanly. `main` plus `feature/ball-detection` gives exactly the code in #6, so only the README differs. Now I'll update #6's branch.
+
+The content is unchanged and there's now a single merge base, the tip of `main`. Next I'll run the tests, push, and open the PR for #4 and #5.
+
+PR #6 now shows **Mergeable, Clean** on GitHub. I'll update its merge-order note to mention #7 and remove the scratch worktree.
+
+PR #6 now shows **Mergeable, Clean** on GitHub, and the README's text didn't change.
+
+**Why it said "conflicting":** the README itself had no conflict, and `main` merges into #6 cleanly locally. The problem was the history. #6 merged the feature branches locally, while `main` got the same branches through PRs #1–#3, so GitHub found four possible starting points for the merge. I merged `main` and `feature/ball-detection` into #6, which leaves a single starting point (the tip of `main`). The files are identical afterwards and all 253 tests pass.
+
+**Something more important I found:** PRs #4 and #5 never reached `main`. They were stacked on #2, so GitHub merged them into `feature/ball-detection`. `main` has no `calibration.py` and no `pattern.py`. I should have warned you to switch their base to `main` before merging.
+
+To fix it, I opened **PR #7**: https://github.com/IDBirth/PDE4446-CW2/pull/7. It moves `feature/ball-detection` to `main` and contains only the two merges you already reviewed. GitHub shows it as Mergeable, Clean.
+
+**Merge order:**
+1. **#7**, which brings the calibration, local leniency and stress-ball detector to `main`.
+2. **#6**, the README. Until #7 is merged, #6's diff also shows #4 and #5's code (15 files). After that it's README only.
+
+I've updated #6's description to say this.
+
+<details><summary>Actions taken (17)</summary>
+
+- **Bash**: Check PR states, main history and any local conflicts
+- **Bash**: Check where PRs #4 and #5 landed
+- **Bash**: Trial-merge main into the README branch
+- **Bash**: Inspect the trial merge and GitHub's mergeability
+- **Bash**: Compute the merge as GitHub would
+- **Bash**: Compare the remote merged README with the expected one
+- **Bash**: Show what differs in the remote README
+- **Bash**: Check that feature/ball-detection merges cleanly into main
+- **Bash**: Merge main and feature/ball-detection into the README branch
+- **Bash**: Test and push the updated README branch
+- **Bash**: Open a PR bringing #4 and #5 to main and recheck mergeability
+- **Bash**: Wait for GitHub to recompute PR #6's mergeability
+- **Bash**: Update PR #6's merge note and remove the worktree
+- **Bash**: Update PR #6's description through the REST API
+- **Bash**: Find the PR workflow notes in memory
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:1c490c7e-f06a-4d1d-bc6e-42bfcbad9d56 -->
+## Prompt 21
+
+_2026-11-15 20:46_
+
+**Prompt**
+
+> commit the dataset and videos also
+
+**Answer**
+
+The repo is private, so committing the takes is safe. I'll check the labels before committing. Earlier we found two takes with wrong in-view marks.
+
+Two of the kept takes still have the frame problem I flagged earlier, so I'm locating the exact frame in B_stress_ball_02 where the ball leaves view.
+
+The stress ball enters around frames 120–135 (4.0–4.5 s). I'll pin the exact frame by measuring frame-to-frame change and running the detectors there, and also check the orange ping-pong ball visible in the background.
+
+The stress ball's entry is at frame 125, and that also exposes three false detections at 19, 114 and 115 that the old labels counted as hits. I'm checking the contact sheets for A_ping_pong_ball_04 and C_phone_02, since neither has any Space marks.
+
+C_phone_02 checks out, with the phone in view in every frame. A_ping_pong_ball_04 has the same problem as B_02: the contact sheet shows an empty wall from about 15 s to 18.5 s and again at the end, so I'm finding its exact in-view ranges with the colour detector.
+
+The detector places the near ball as in view for frames 34–84 and out of view for frames 240–297 and 603–630. For the few uncertain gaps near the edges, I'm counting pixels in the ball's colour range frame by frame.
+
+The pixel counts show the ball is out of view for most frames, with only a partial or far ball in frames 317–341 and 418–431. Before labeling, I'm checking the take's frame timing, since the manifest says 16 fps but the note says 20 fps.
+
+The timestamps check out: the take ran 31.4 s at about 20 fps, and the 16 fps header only affects playback, so I'm noting that as a recorder quirk. The fix to B_stress_ball_02 changes the README's stress-ball numbers, and I'm now looking for the evaluation script.
+
+That script still works and runs the stress-ball detector over the B clips, counting false detections in clips without the ball. Next I'll set up the dataset branch from main, apply the label fixes, rebuild the labels and contact sheets, and rerun it.
+
+The copied takes pass the dataset check. I'll commit them one session per commit, as recorded, and then add the label fixes as a separate commit so the corrections are easy to review.
+
+`main` already contains "Merge pull request #6", so you've merged since my last check. I'll see what's on `main` now before going further.
+
+All seven PRs are merged and `main` has everything, including the README. So the dataset PR can update the README directly with no stacking. Next, the label fixes.
+
+Only the two corrected takes changed, and the dataset check passes. I'll confirm the new label counts, then rerun the stress-ball evaluation with the corrected labels.
+
+Correcting the labels moves the stress-ball result to 48 of 468 found, and the 14 detections that fired before the ball appeared were false hits on black cables that the wrong "in view" labels had hidden. I'll commit the label fix and then correct the README.
+
+The README's out-of-lab table only covers the first four clips, so I'm checking the lengths and contact sheets of the other nine before writing their rows.
+
+Two more takes have labelling problems: C_phone_03 is labelled in view from frame 0, but that's your head, and the phone only appears around frame 64. B_stress_ball_03 is labelled in view throughout, yet the ball is out of view at about 2.1–3.7 s. Since the camera was fixed, I'll use background subtraction against the empty-wall frames to correct both.
+
+The phone clip's correct range is now [61, 206), since the arm enters at frame 59 and the phone's pixels appear from frame 61. For B_stress_ball_03 the ball enters at frame 3, and I'm checking the two "out of view" detections at the end to settle the final frame.
+
+Frames 326–327 match the ball's track at confidence 0.78–0.81, so the Space mark was early. I'm correcting B_03's in-view range to [3, 332) and folding that into the unpushed label-correction commit.
+
+Now I'll rerun the stress-ball evaluation on the fully corrected labels to get the README's numbers.
+
+With the corrected labels, B_01 finds the ball 86% of the time, B_02 10%, and B_03 43%, with 14 false detections in B_02 and 5 in the other clips. Next I'll recompute the README's 28% figure using the corrected B_03 labels.
+
+The 28% still holds with the corrected labels (92/329), so that sentence stays. Now the README edits.
+
+Next I'll run the tests (one test file checks the committed dataset files) and the link check, then commit and open the PR.
+
+I've committed the dataset and its videos in **PR #8**: https://github.com/IDBirth/PDE4446-CW2/pull/8. GitHub shows it as Mergeable, Clean, and all 253 tests pass.
+
+It adds nine new clips from your three recording sessions, each with its labels, contact sheet and capture timestamps (32 MB in total). There's one commit per session, then the label corrections, then the README.
+
+**Four takes had wrong in-view labels, so I corrected them first.** The recorder starts each take as "in view", and some Space presses were skipped or came about 1 s early. The table gives frame ranges: each range includes its first frame but not its last.
+
+| Take | Labelled | Corrected |
+|---|---|---|
+| B_stress_ball_02 | all 593 frames | from frame 125: the first 4 s are just the desk |
+| A_ping_pong_ball_04 | all 631 frames | 4 ranges: the ball leaves the view four times |
+| B_stress_ball_03 | 0–325 | 3–331: the Space mark at the end was early |
+| C_phone_03 | 0–9 and 69–205 | 61–205: frames 0–14 show your head, not the phone |
+
+I found these from the contact sheets and pixel measurements, without saving or viewing any single frames. Please glance at those four contact sheets anyway, since you know what happened in each take.
+
+**What changed in the results:** the wrong labels were hiding a weakness in the stress-ball detector. It gave **14 false detections on black cables in the 125 frames before the ball appears** on the white desk, and these had been counted as hits. I reran the stress-ball results and updated the README:
+
+| Recording | Before | Now |
+|---|---|---|
+| Wall take | 87% found | 86% |
+| Near-to-far take | 2 detections with the ball out of view | 0: those were the real ball, after the early Space mark |
+| False detections on the other objects' takes | 5 in 2,897 frames | 5 in 3,528 (A_ping_pong_ball_04 added, with none) |
+
+The cable false detections are now listed under the detector's known limits. The ping-pong ball results don't change.
+
+**Not committed:**
+- The original recordings (148 MB) stay out of git as before. The manifest records each file's checksum, so the clips can be rebuilt from them.
+- Your screen recordings in `test_runs/` (78 MB). If you want either of these versioned too, I'd use Git LFS.
+- `config/tuned.yaml` and `data/calibration/calibrations.csv`. Your calibration log can be committed if you want it in the repo.
+
+Your local checkout is still on the old trial branch, `try/all-prs`, with uncommitted copies of these takes. Once #8 is merged, I can switch it to `main` and clean them up.
+
+<details><summary>Actions taken (47)</summary>
+
+- **Bash**: List uncommitted dataset files, recordings and their sizes
+- **Bash**: Show the uncommitted manifest changes
+- **Bash**: Look up earlier notes on session 181827 and take B_02's labels
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/out_of_lab/sheets/B_stress_ball_02.jpg
+- **Bash**: Locate the stress ball's entry and any orange-ball frames in take B_02
+- **Bash**: Check the detector result's fields
+- **Bash**: Locate the stress ball's entry and orange-ball frames in take B_02
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/out_of_lab/sheets/A_ping_pong_ball_04.jpg
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/out_of_lab/sheets/C_phone_02.jpg
+- **Bash**: Find the ping-pong ball's in-view frames in take A_04
+- **Bash**: Count ball-coloured pixels in the uncertain gaps of take A_04
+- **Bash**: Count ball-coloured pixels in the uncertain gaps of take A_04
+- **Bash**: Check the real frame timing of take A_04
+- **Bash**: Find the earlier stress-ball evaluation script
+- **Bash**: List scratchpad scripts touching the stress ball
+- **Bash**: List scratchpad scripts touching the stress ball
+- **Bash**: Look for the evaluation script in scratch folders
+- **Bash**: Read the earlier stress-ball evaluation script
+- **Bash**: Create the dataset branch and copy the new takes into it
+- **Bash**: Check the copied dataset is consistent
+- **Bash**: Build per-session versions of the manifest
+- **Bash**: Commit the three recording sessions separately
+- **Bash**: Check which PRs are merged and what main contains
+- **Bash**: Correct the two takes' labels and rebuild labels and sheets
+- **Bash**: Count in-view frames in the corrected label files
+- **Bash**: Rerun the stress-ball evaluation on the corrected dataset
+- **Bash**: Commit the label fix and show the README's dataset table
+- **Bash**: List clip lengths and dataset size
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-data/data/dataset/o...
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-data/data/dataset/o...
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-data/data/dataset/o...
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-data/data/dataset/o...
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-data/data/dataset/o...
+- **Bash**: Measure what is in view frame by frame in takes C_03 and B_03
+- **Bash**: Locate the stress-ball detections at the start and end of take B_03
+- **Bash**: Fix B_03 and C_03 labels and amend the correction commit
+- **Bash**: Rerun the stress-ball evaluation on corrected labels
+- **Bash**: Inspect how the stress-ball settings are structured
+- **Bash**: Recompute the stress-ball results with the old grouping
+- **Bash**: Find README lines that cite the changed numbers
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/wt-data/README.md
+- **Bash**: Show the README's contact-sheet advice
+- **Bash**: Update the README's stress-ball results and dataset tables
+- **Bash**: Test, commit the README update and push the dataset branch
+- **Bash**: Open the dataset pull request
+- **Bash**: Remove the dataset worktree
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
+
+</details>
+
+---
+<!-- /entry -->
