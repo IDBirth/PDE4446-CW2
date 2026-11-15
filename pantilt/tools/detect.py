@@ -161,6 +161,9 @@ def main(argv: list[str] | None = None) -> int:
                          cam_cfg.width, cam_cfg.height, cam_cfg.fps,
                          realtime=not args.fast, loop=args.loop)
     camera = CameraModel(source.width, source.height, cam_cfg.hfov_deg, cam_cfg.vfov_deg)
+    name = getattr(source, "name", None)
+    if name:
+        print(f"Camera: {name} (index {source.index})")
     print(f"Source: {source.width}x{source.height} at {source.fps:.0f} FPS. "
           f"Object: {profile.label}. Press q to quit.")
 

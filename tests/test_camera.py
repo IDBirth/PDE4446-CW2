@@ -6,8 +6,8 @@ import cv2
 import numpy as np
 import pytest
 
-from pantilt.camera import (VideoFileSource, camera_index, open_source,
-                            parse_avfoundation_devices)
+from pantilt.camera import (VideoFileSource, find_camera, is_camera, open_source,
+                            opencv_order, parse_camera_list, resolve_camera)
 
 
 @pytest.fixture
@@ -58,34 +58,56 @@ def test_missing_file_is_reported(tmp_path):
         VideoFileSource(tmp_path / "nope.mp4")
 
 
-FFMPEG_LIST = """\
-[AVFoundation indev @ 0x1] AVFoundation video devices:
-[AVFoundation indev @ 0x1] [0] FaceTime HD Camera
-[AVFoundation indev @ 0x1] [1] Logi C270 HD WebCam
-[AVFoundation indev @ 0x1] [2] Capture screen 0
-[AVFoundation indev @ 0x1] AVFoundation audio devices:
-[AVFoundation indev @ 0x1] [0] MacBook Pro Microphone
-[AVFoundation indev @ 0x1] [1] Logi C270 HD WebCam
+# system_profiler SPCameraDataType on the development MacBook.
+SYSTEM_PROFILER = """\
+Camera:
+
+    FaceTime HD Camera:
+
+      Model ID: FaceTime HD Camera
+      Unique ID: 47B4B64B-7067-4B9C-AD2B-AE273A71F4B5
+
+    Logi C270 HD WebCam:
+
+      Model ID: UVC Camera VendorID_1133 ProductID_2085
+      Unique ID: 0x1130000046d0825
+
 """
 
 
-def test_camera_list_has_only_video_devices():
-    assert parse_avfoundation_devices(FFMPEG_LIST) == [
-        (0, "FaceTime HD Camera"), (1, "Logi C270 HD WebCam"), (2, "Capture screen 0")]
+def test_camera_list_is_parsed_with_unique_ids():
+    assert parse_camera_list(SYSTEM_PROFILER) == [
+        ("FaceTime HD Camera", "47B4B64B-7067-4B9C-AD2B-AE273A71F4B5"),
+        ("Logi C270 HD WebCam", "0x1130000046d0825")]
 
 
-def test_auto_picks_the_c270_not_the_built_in_camera():
-    def finder():
-        names = parse_avfoundation_devices(FFMPEG_LIST)
-        return next((i, n) for i, n in names if "C270" in n)
-    assert camera_index("auto", finder) == 1
+def test_cameras_are_numbered_by_unique_id_like_opencv():
+    # Checked on the development MacBook: OpenCV index 0 gave the same image
+    # as ffmpeg's "Logi C270 HD WebCam", and index 1 offered 1920x1080, which
+    # the C270 cannot. ffmpeg's own list has them the other way round.
+    cameras = opencv_order(parse_camera_list(SYSTEM_PROFILER))
+    assert cameras == [(0, "Logi C270 HD WebCam"), (1, "FaceTime HD Camera")]
+    assert find_camera("C270", cameras) == (0, "Logi C270 HD WebCam")
 
 
-def test_auto_falls_back_to_the_first_camera():
-    assert camera_index("auto", lambda: None) == 0
+def test_the_c270_index_depends_on_the_other_cameras_ids():
+    # A camera whose ID sorts before the C270's pushes it to index 1.
+    cameras = opencv_order([("Logi C270 HD WebCam", "0x1130000046d0825"),
+                            ("Desk Camera", "0x0110000012340001")])
+    assert find_camera("C270", cameras) == (1, "Logi C270 HD WebCam")
+
+
+def test_auto_uses_the_c270_and_falls_back_to_the_first_camera():
+    c270 = opencv_order(parse_camera_list(SYSTEM_PROFILER))
+    assert resolve_camera("auto", lambda: find_camera("C270", c270)) == (
+        0, "Logi C270 HD WebCam")
+    assert resolve_camera("auto", lambda: None)[0] == 0
 
 
 def test_indexes_and_files():
-    assert camera_index(2) == 2
-    assert camera_index("1") == 1
-    assert camera_index("clip.mp4") is None
+    assert resolve_camera(2) == (2, "camera 2")
+    assert resolve_camera("1") == (1, "camera 1")
+    assert is_camera("auto") and is_camera(0) and is_camera("1")
+    assert not is_camera("clip.mp4")
+    with pytest.raises(ValueError):
+        resolve_camera("clip.mp4")

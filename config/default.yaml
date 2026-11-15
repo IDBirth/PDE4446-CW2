@@ -5,9 +5,9 @@
 # its comments and the tuned values stay easy to review.
 
 camera:
-  # "auto" finds the Logitech C270 by name (macOS, needs ffmpeg). On a MacBook
-  # the built-in camera is index 0, so a fixed 0 opens the wrong camera.
-  # Can also be a webcam index or a video file path.
+  # "auto" finds the Logitech C270 by name (macOS). Camera indexes follow the
+  # order of the cameras' unique IDs, so a fixed index can open the built-in
+  # camera instead. Can also be an OpenCV camera index or a video file path.
   source: auto
   width: 640
   height: 480

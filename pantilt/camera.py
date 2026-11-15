@@ -3,12 +3,15 @@
 Both give the same interface, so the rest of the tracker does not care where
 frames come from::
 
-    with open_source("auto") as source:     # or open_source(1), open_source("clip.mp4")
+    with open_source("auto") as source:     # or open_source(0), open_source("clip.mp4")
         frame = source.read()               # Frame or None
 
-"auto" finds the Logitech C270 by name. On a MacBook the built-in camera is
-usually index 0 and a USB webcam index 1, so a fixed index can silently open
-the wrong camera.
+"auto" finds the Logitech C270 by name. A camera's index is not a fixed
+property: on macOS OpenCV numbers the cameras in order of their unique IDs,
+so the C270's index depends on which other cameras are present. On the
+development MacBook the C270 is 0 and the built-in camera 1, while ffmpeg
+lists them the other way round. A hard-coded index can therefore silently
+open the built-in camera.
 
 Live webcams are read on a background thread that keeps only the newest
 frame. If the tracker is slower than the camera, it skips frames instead of
@@ -71,13 +74,20 @@ class WebcamSource(FrameSource):
 
     live = True
 
-    def __init__(self, index: int = 0, width: int = 640, height: int = 480,
+    def __init__(self, camera: int | str = "auto", width: int = 640, height: int = 480,
                  fps: int = 30) -> None:
-        self._cap = cv2.VideoCapture(index)
+        # camera: an OpenCV index, or "auto" to find the C270 by name.
+        self.index, self.name = resolve_camera(camera)
+        if platform.system() == "Darwin":
+            # The index ordering resolve_camera reproduces is AVFoundation's.
+            self._cap = cv2.VideoCapture(self.index, cv2.CAP_AVFOUNDATION)
+        else:
+            self._cap = cv2.VideoCapture(self.index)
         if not self._cap.isOpened():
             raise RuntimeError(
-                f"Could not open camera {index}. On macOS, allow camera access for "
-                "your terminal or editor in System Settings > Privacy & Security > Camera.")
+                f"Could not open {self.name} (index {self.index}). On macOS, allow camera "
+                "access for your terminal or editor in System Settings > Privacy & "
+                "Security > Camera.")
         # Requests only: the camera picks the nearest mode it supports.
         self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self._cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
@@ -175,61 +185,74 @@ class VideoFileSource(FrameSource):
         self._cap.release()
 
 
-def parse_avfoundation_devices(text: str) -> list[tuple[int, str]]:
-    """Parse ``ffmpeg -f avfoundation -list_devices true`` output (video only)."""
-    devices, video = [], False
+def parse_camera_list(text: str) -> list[tuple[str, str]]:
+    """Parse ``system_profiler SPCameraDataType`` into (name, unique ID) pairs."""
+    cameras, name = [], None
     for line in text.splitlines():
-        if "AVFoundation video devices" in line:
-            video = True
-        elif "AVFoundation audio devices" in line:
-            video = False
-        elif video:
-            match = re.search(r"\[(\d+)\] (.+)$", line)
-            if match:
-                devices.append((int(match.group(1)), match.group(2).strip()))
-    return devices
+        header = re.match(r"^\s{2,}(\S.*):$", line)       # "    Logi C270 HD WebCam:"
+        unique_id = re.match(r"^\s+Unique ID:\s*(\S+)", line)
+        if unique_id and name:
+            cameras.append((name, unique_id.group(1)))
+            name = None
+        elif header:
+            name = header.group(1)
+    return cameras
 
 
-def find_camera(hint: str = "C270") -> tuple[int, str] | None:
-    """Find the index of a camera whose name contains ``hint``.
+def opencv_order(cameras: list[tuple[str, str]]) -> list[tuple[int, str]]:
+    """Number cameras the way OpenCV does on macOS, as (index, name).
 
-    Uses ffmpeg's device list, so it works on macOS with ffmpeg installed;
-    elsewhere it returns None.
+    OpenCV's AVFoundation backend (cap_avfoundation_mac.mm) lists the video
+    devices, sorts them by uniqueID, and an index picks from that sorted list.
     """
+    ordered = sorted(cameras, key=lambda camera: camera[1])
+    return [(index, name) for index, (name, _) in enumerate(ordered)]
+
+
+def list_cameras() -> list[tuple[int, str]]:
+    """The cameras OpenCV can open, as (index, name). macOS only; [] elsewhere."""
     if platform.system() != "Darwin":
-        return None
+        return []
     try:
-        result = subprocess.run(["ffmpeg", "-hide_banner", "-f", "avfoundation",
-                                 "-list_devices", "true", "-i", ""],
-                                capture_output=True, text=True, timeout=10)
+        result = subprocess.run(["system_profiler", "SPCameraDataType"],
+                                capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
-        return None
-    for index, name in parse_avfoundation_devices(result.stderr):
+        return []
+    return opencv_order(parse_camera_list(result.stdout))
+
+
+def find_camera(hint: str = "C270", cameras: list[tuple[int, str]] | None = None
+                ) -> tuple[int, str] | None:
+    """The (index, name) of the first camera whose name contains ``hint``."""
+    for index, name in (list_cameras() if cameras is None else cameras):
         if hint.lower() in name.lower():
             return index, name
     return None
 
 
-def camera_index(source: int | str, finder=find_camera) -> int | None:
-    """The webcam index for ``source``, or None if it is not a webcam.
+def is_camera(source: int | str | Path) -> bool:
+    """True for a camera setting (an index or "auto"), False for a video file."""
+    return (isinstance(source, int)
+            or (isinstance(source, str) and (source.isdigit() or source == "auto")))
 
-    ``source`` is an index (int or digit string) or "auto", which looks for
-    the C270 by name and falls back to index 0.
+
+def resolve_camera(camera: int | str = "auto", finder=find_camera) -> tuple[int, str]:
+    """Turn a camera setting into (OpenCV index, description).
+
+    "auto" looks for the C270 by name and falls back to index 0 when it is
+    not found (or the list of cameras is not available on this system).
     """
-    if isinstance(source, int):
-        return source
-    if isinstance(source, str) and source.isdigit():
-        return int(source)
-    if source == "auto":
+    if isinstance(camera, int) or (isinstance(camera, str) and camera.isdigit()):
+        return int(camera), f"camera {int(camera)}"
+    if camera == "auto":
         found = finder()
-        return found[0] if found else 0
-    return None
+        return found if found else (0, "camera 0 (no C270 found by name)")
+    raise ValueError(f"not a camera index or 'auto': {camera!r}")
 
 
 def open_source(source: int | str | Path, width: int = 640, height: int = 480,
                 fps: int = 30, realtime: bool = False, loop: bool = False) -> FrameSource:
     """Open a webcam (index, digit string or "auto") or a video file (path)."""
-    index = camera_index(source) if not isinstance(source, Path) else None
-    if index is not None:
-        return WebcamSource(index, width, height, fps)
+    if is_camera(source):
+        return WebcamSource(source, width, height, fps)
     return VideoFileSource(source, realtime=realtime, loop=loop)
