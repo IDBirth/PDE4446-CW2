@@ -54,7 +54,7 @@ pytest                             # run the test suite
 Shows detection live, with the overlay, without moving the rig:
 
 ```bash
-python -m pantilt.tools.detect                     # webcam 0, orange ping-pong ball
+python -m pantilt.tools.detect                     # the C270 (found by name), orange ball
 python -m pantilt.tools.detect --source clip.mp4   # a recorded video
 python -m pantilt.tools.detect --tune              # with HSV sliders
 python -m pantilt.tools.detect --object tennis_ball
