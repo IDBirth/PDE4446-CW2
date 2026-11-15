@@ -11,13 +11,15 @@ from pantilt.config import (
 )
 
 
-def test_default_config_has_camera_and_tennis_ball():
+def test_default_config_has_camera_and_ball_profiles():
     config = load_config(tuned_path=None)
     camera = CameraConfig.from_dict(config["camera"])
     assert (camera.width, camera.height) == (640, 480)
-    profile = ColourProfile.from_dict(config["objects"]["tennis_ball"])
-    assert profile.detector == "colour"
-    assert profile.hsv_low[0] < profile.hsv_high[0]
+    assert list(config["objects"])[0] == "ping_pong_ball"     # Object A is the default
+    for name in ("ping_pong_ball", "tennis_ball"):
+        profile = ColourProfile.from_dict(config["objects"][name])
+        assert profile.detector == "colour"
+        assert profile.hsv_low[0] < profile.hsv_high[0]
 
 
 def test_unknown_keys_are_rejected():
@@ -36,12 +38,12 @@ def test_deep_merge_overrides_nested_values_only():
 
 def test_tuned_values_override_defaults(tmp_path):
     tuned = tmp_path / "tuned.yaml"
-    profile = ColourProfile.from_dict(load_config(tuned_path=None)["objects"]["tennis_ball"])
-    profile.hsv_low = (28, 90, 90)
-    save_tuned_object("tennis_ball", profile.to_dict(), tuned)
+    profile = ColourProfile.from_dict(load_config(tuned_path=None)["objects"]["ping_pong_ball"])
+    profile.hsv_low = (8, 170, 120)
+    save_tuned_object("ping_pong_ball", profile.to_dict(), tuned)
 
     config = load_config(tuned_path=tuned)
-    assert config["objects"]["tennis_ball"]["hsv_low"] == [28, 90, 90]
+    assert config["objects"]["ping_pong_ball"]["hsv_low"] == [8, 170, 120]
     assert config["camera"]["width"] == 640            # untouched sections survive
 
 

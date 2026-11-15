@@ -15,7 +15,7 @@ tilt positions over serial.
 
 | Object | Description | Detection approach |
 |---|---|---|
-| A | Tennis ball | Colour threshold in HSV, then a roundness check ([details](#object-a-tennis-ball)) |
+| A | Orange ping-pong ball (40 mm) | Colour threshold in HSV, then a roundness check ([details](#object-a-orange-ping-pong-ball)) |
 | B | Ping-pong-sized football-pattern stress ball | _to be completed_ |
 | C | Mobile phone (non-spherical, own choice) | _to be completed_ |
 
@@ -54,9 +54,10 @@ pytest                             # run the test suite
 Shows detection live, with the overlay, without moving the rig:
 
 ```bash
-python -m pantilt.tools.detect                     # webcam 0, tennis ball
+python -m pantilt.tools.detect                     # webcam 0, orange ping-pong ball
 python -m pantilt.tools.detect --source clip.mp4   # a recorded video
 python -m pantilt.tools.detect --tune              # with HSV sliders
+python -m pantilt.tools.detect --object tennis_ball
 ```
 
 Keys: `q` quit, `m` show/hide the mask, `space` pause (detection keeps running
@@ -64,32 +65,64 @@ on the paused frame, so you can tune against a still image), `s` save the tuned
 values to `config/tuned.yaml`. On exit it prints the detection rate and the
 median and maximum detection time.
 
-On macOS the first run asks for camera access for your terminal or editor. If
-the camera does not open, allow it in System Settings > Privacy & Security >
-Camera.
-
 ## Design and architecture
 
-### Object A: tennis ball
+### Object A: orange ping-pong ball
 
-`pantilt/detection/colour.py` finds the ball by colour. A tennis ball is a
-saturated optic yellow that is rare indoors, and its colour does not change as
-it spins, so colour is a reliable and cheap cue. For each frame:
+`pantilt/detection/colour.py` finds the ball by colour. The ball is a strongly
+saturated orange and, as a sphere, looks the same from every side, so neither
+its colour nor its outline changes as it moves or spins. Colour thresholding
+costs about a millisecond per frame. For each frame:
 
 1. Gaussian blur to suppress sensor noise.
 2. Convert to HSV and keep pixels in the tuned hue, saturation and value
    range. Hue separates colour from brightness, so shading on the ball matters
    less than in RGB.
-3. Morphological opening removes specks. Closing fills the white seam and
+3. Morphological opening removes specks. Closing fills the printed logo and
    highlights so the ball is a single blob.
 4. Contours that are too small, too large, or not round enough are rejected.
    Roundness is the circularity 4π·area/perimeter², which is 1.0 for a circle.
 5. The remaining blob with the largest area × circularity is the target. Its
    centroid (from image moments) is the point to centre.
 
-Known limit: any similarly coloured round blob passes the colour and shape
-checks. The tracker will reject such distractors by gating detections against
-the Kalman filter's predicted position (planned).
+**Why saturation matters more than hue.** The ball is moved by hand, and skin
+has the same hue as orange. These typical colours, converted to OpenCV HSV
+(hue 0–179, saturation and value 0–255), show where the separation comes from:
+
+| Colour | H | S | V |
+|---|---|---|---|
+| Orange ball, lit side | 13 | 225 | 255 |
+| Orange ball, shaded side | 12 | 235 | 166 |
+| Orange ball, warm light | 14 | 195 | 255 |
+| Skin, light | 12 | 80 | 233 |
+| Skin, medium | 10 | 122 | 198 |
+| Skin, tan | 13 | 139 | 176 |
+| Skin, dark | 14 | 190 | 141 |
+| Wooden table | 13 | 153 | 150 |
+| Red object | 0 | 217 | 200 |
+
+Hue cannot tell the ball from skin or wood (all 10–14), so the default range
+(`H 5–22, S ≥ 160, V ≥ 150`) relies on the other two channels. Saturation
+excludes light to tan skin and wood, which fall below S = 160 while the ball
+sits well above it. Very dark skin reaches S = 190, close to the ball, but it is
+darker, so the value floor of 150 excludes it while keeping the ball's shaded
+side (V ≈ 166). The roundness check does **not** catch this case: a dark hand
+that passes the thresholds merges with the ball into a blob that is still
+round enough (circularity ≈ 0.65), and the detected centre moves about 30 px
+towards the palm. In synthetic tests, raising the value floor from 110 to 150
+cut that error from 31 px to 0.5 px. Both margins are thin (ball 166, floor
+150, skin 141), so the range is a starting point to be tuned on footage from
+the lab, checking the mask with the hand in view.
+
+The ball is small: 40 mm is about 31 px across at 1 m from the C270 and about
+10 px at 3 m, so `min_area_px` is 60.
+
+Known limit: any round orange blob passes the colour and shape checks. The
+tracker will reject such distractors by gating detections against the Kalman
+filter's predicted position (planned).
+
+A tennis-ball profile (`--object tennis_ball`) is also provided, because the
+coursework brief names a tennis ball as Object A.
 
 ### Camera geometry
 

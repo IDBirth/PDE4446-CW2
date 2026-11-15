@@ -1,10 +1,15 @@
-"""Colour-blob detector, used for the tennis ball (Object A).
+"""Colour-blob detector, used for Object A (the orange ping-pong ball).
 
-Why colour: a tennis ball is a strongly saturated optic yellow that is rare
-in indoor scenes, and colour does not change as the ball rotates. Colour
-thresholding takes about a millisecond per 640x480 frame, leaving almost the
-whole frame time for filtering and control, and every step is easy to tune
-and explain.
+Why colour: the ball is a strongly saturated orange and, being a sphere,
+looks the same from every side, so its colour and outline do not change as
+it rotates. Colour thresholding takes about a millisecond per 640x480 frame,
+leaving almost the whole frame time for filtering and control, and every
+step is easy to tune and explain. The same detector serves any single-colour
+object through its ColourProfile (a tennis-ball profile is also provided).
+
+The main risk is skin: the ball is held in a hand and skin has the same hue
+as orange. Saturation separates them for most skin tones (see README), and
+the roundness check rejects a hand that does get through.
 
 Pipeline for each frame:
 
@@ -13,7 +18,8 @@ Pipeline for each frame:
    Hue separates the colour from brightness, so shading on the ball matters
    less than it would in RGB.
 3. Morphological opening (removes isolated specks), then closing (fills the
-   ball's white seam and specular highlights so the ball is one blob).
+   printed logo, a tennis ball's seam and specular highlights, so the ball is
+   one blob).
 4. Find the outer contours and keep those that are big enough, not too big,
    and round enough: circularity = 4*pi*area / perimeter^2 is 1.0 for a
    circle and much lower for elongated or ragged shapes.

@@ -16,18 +16,37 @@ camera:
   hfov_deg: 45.2
   vfov_deg: 34.7
 
+# OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is
+# greater than its hue_high the range wraps around 180 (needed for red).
+# The first object listed is the default.
 objects:
-  tennis_ball:
-    label: "A: tennis ball"
+  ping_pong_ball:
+    label: "A: orange ping-pong ball"
     detector: colour
-    # OpenCV HSV ranges: hue 0-179, saturation and value 0-255.
-    # Optic yellow sits at about hue 30-38. If hue_low > hue_high the range
-    # wraps around 180 (needed for red objects).
-    hsv_low: [25, 70, 70]
-    hsv_high: [45, 255, 255]
-    min_area_px: 80          # ignore blobs smaller than this
+    # Orange is hue 10-15, but so is skin, and the ball is held in a hand.
+    # Saturation separates light to tan skin (S 80-140) from the ball
+    # (S 190-235). Very dark skin reaches S 190 but is darker (V ~140), so
+    # value starts at 150, still below the ball's shaded side (V ~166).
+    # Starting values: tune on footage from the lab (see README).
+    hsv_low: [5, 160, 150]
+    hsv_high: [22, 255, 255]
+    min_area_px: 60          # a 40 mm ball is ~31 px across at 1 m, ~10 px at 3 m
     max_area_frac: 0.5       # ignore blobs covering more than half the frame
     min_circularity: 0.55    # 4*pi*area/perimeter^2: 1.0 for a perfect circle
     blur_ksize: 5            # Gaussian blur before thresholding (odd, 0 = off)
     open_iters: 1            # erode-then-dilate: removes specks
-    close_iters: 2           # dilate-then-erode: fills the white seam and glare
+    close_iters: 2           # dilate-then-erode: fills the printed logo and glare
+
+  tennis_ball:
+    label: "Tennis ball (alternative)"
+    detector: colour
+    # Optic yellow sits at about hue 30-38. Kept because the coursework brief
+    # names a tennis ball as Object A.
+    hsv_low: [25, 70, 70]
+    hsv_high: [45, 255, 255]
+    min_area_px: 80
+    max_area_frac: 0.5
+    min_circularity: 0.55
+    blur_ksize: 5
+    open_iters: 1
+    close_iters: 2           # fills the white seam
