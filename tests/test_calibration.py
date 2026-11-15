@@ -268,6 +268,17 @@ def test_autostart_waits_between_steps():
     assert cal.done and states.index("done") == 90
 
 
+def test_a_far_ball_is_sampled_too():
+    # A ball 2 m away is about 9 px in radius. The sampling disc must fit
+    # inside it, or far frames are skipped and only the near ball (whose
+    # colour differs) is sampled.
+    cal = Calibrator((640, 480), object_s=1.0, autostart=True)
+    for k in range(30):
+        cal.frame(ball_frame(k, centre=(320, 240), radius=9), k / 30)
+    assert cal.skipped == 0 and len(cal.object_pixels) == 30
+    assert np.median(np.concatenate(cal.object_pixels)[:, 0]) == pytest.approx(18, abs=1)
+
+
 def test_redo_starts_again():
     cal = Calibrator((640, 480), object_s=0.1, autostart=True)
     for i in range(10):
@@ -307,6 +318,7 @@ def calibration_video(tmp_path):
 def test_tool_calibrates_saves_and_logs(calibration_video, tmp_path):
     tuned, log = tmp_path / "tuned.yaml", tmp_path / "calibrations.csv"
     code = calibrate_tool.main(["--source", str(calibration_video), "--auto",
+                                "--object-seconds", "3",
                                 "--lighting", "in_lab", "--notes", "test",
                                 "--tuned", str(tuned), "--log", str(log)])
     assert code == 0
@@ -336,7 +348,8 @@ def test_tool_refuses_to_save_a_poor_fit(tmp_path):
         writer.write(image)
     writer.release()
     tuned = tmp_path / "tuned.yaml"
-    code = calibrate_tool.main(["--source", str(path), "--auto", "--tuned", str(tuned),
+    code = calibrate_tool.main(["--source", str(path), "--auto", "--object-seconds", "3",
+                                "--tuned", str(tuned),
                                 "--log", str(tmp_path / "log.csv")])
     assert code == 1
     assert not tuned.exists()

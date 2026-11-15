@@ -9,9 +9,11 @@ the tracker or the detection viewer: both read config/tuned.yaml.
 
 A window guides you through three steps:
 
-1. Object. Hold the ball so it covers the small circle in the middle of the
-   frame and press Space. Keep it over the circle for 3 s while turning it
-   and moving it a little nearer and further.
+1. Object. Hold the ball over the small circle in the middle of the frame
+   and press Space. For 6 s keep it over the circle while moving it slowly
+   from close to the camera out to arm's length and back, so the ball is
+   sampled at every distance it will be tracked at (its colour changes with
+   distance: a near ball is over-exposed and looks paler and yellower).
 2. Background. Put the ball out of sight and press Space. For 4 s show
    everything that will be in view while tracking: your hand, open and
    closed, moving around the frame.
@@ -56,6 +58,10 @@ GREEN, AMBER, RED, WHITE = (0, 200, 0), (0, 190, 255), (0, 0, 255), (255, 255, 2
 # sample, because the ball was not over the target.
 MIN_OBJECT_SATURATION = 30
 
+# In the check, an object detection counts if its centre is this close to the
+# target: the ball was held over the target, at sizes up to ~50 px in radius.
+TARGET_RADIUS = 60
+
 
 class Calibrator:
     """Collects the object and background samples, step by step.
@@ -67,15 +73,18 @@ class Calibrator:
     away). ``now`` is a time in seconds.
     """
 
-    def __init__(self, size: tuple[int, int], object_s: float = 3.0,
+    def __init__(self, size: tuple[int, int], object_s: float = 6.0,
                  background_s: float = 4.0, target_radius: int | None = None,
                  frame_step: int = 2, pixel_step: int = 4, autostart: bool = False,
                  auto_wait_s: float = 0.0):
         width, height = size
         self.centre = (width / 2, height / 2)
-        # About 17 px at 640x480: smaller than the ball at arm's length, so
-        # the disc can be covered completely.
-        self.radius = target_radius or max(8, round(min(width, height) * 0.035))
+        # 6 px at 640x480. The disc must fit inside the ball at every distance
+        # it is sampled at: the 40 mm ball is about 8 px in radius at 2 m. A
+        # 17 px disc only fitted a near ball, so far balls were never sampled,
+        # and a near, over-exposed ball (hue 23, S 60) set a range that missed
+        # the far ball (hue 20, S 100).
+        self.radius = target_radius or max(4, round(min(width, height) * 0.0125))
         self.object_s, self.background_s = object_s, background_s
         self.frame_step, self.pixel_step = frame_step, pixel_step
         self.autostart, self.auto_wait_s = autostart, auto_wait_s
@@ -143,14 +152,16 @@ class Calibrator:
     def samples(self) -> tuple[np.ndarray, np.ndarray]:
         if not self.object_pixels:
             raise ValueError("no object pixels: the ball was never over the circle")
+        if not self.background_pixels:
+            raise ValueError("no background pixels: the background step has not run")
         return np.concatenate(self.object_pixels), np.concatenate(self.background_pixels)
 
 
 INSTRUCTIONS = {
-    "ready_object": ["Step 1/2: hold the ball so it covers the circle,",
-                     "then press Space and keep it there for 3 s, turning it."],
-    "object": ["Sampling the ball: keep it over the circle,",
-               "turn it, move it a little nearer and further."],
+    "ready_object": ["Step 1/2: hold the ball over the small circle and press Space.",
+                     "For 6 s move it slowly from close to arm's length and back."],
+    "object": ["Sampling the ball: keep it over the small circle while you",
+               "move it slowly from close to the camera to arm's length and back."],
     "ready_background": ["Step 2/2: put the ball out of sight.",
                          "Press Space, then show your hand moving around for 4 s."],
     "background": ["Sampling the background: move your hand around the frame,",
@@ -163,8 +174,12 @@ def draw_step(image: np.ndarray, cal: Calibrator, now: float) -> np.ndarray:
     centre = (int(cal.centre[0]), int(cal.centre[1]))
     if cal.state in ("ready_object", "object"):
         colour = GREEN if cal.state == "object" else AMBER
-        cv2.circle(view, centre, cal.radius, colour, 2)
-        cv2.circle(view, centre, cal.radius * 3, colour, 1)
+        cv2.circle(view, centre, cal.radius, colour, 1)
+        cv2.circle(view, centre, cal.radius * 6, colour, 1)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):        # aiming marks
+            cv2.line(view, (centre[0] + dx * cal.radius * 2, centre[1] + dy * cal.radius * 2),
+                     (centre[0] + dx * cal.radius * 5, centre[1] + dy * cal.radius * 5),
+                     colour, 1)
     for i, line in enumerate(INSTRUCTIONS.get(cal.state, [])):
         put_text(view, line, (10, 24 + 22 * i), AMBER if cal.state.startswith("ready") else WHITE)
     progress = cal.progress(now)
@@ -207,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--lighting", default="", choices=["", "in_lab", "out_of_lab"],
                         help="where this calibration is done, for the record")
     parser.add_argument("--notes", default="", help="free text for the record, e.g. the lamp used")
-    parser.add_argument("--object-seconds", type=float, default=3.0)
+    parser.add_argument("--object-seconds", type=float, default=6.0)
     parser.add_argument("--background-seconds", type=float, default=4.0)
     parser.add_argument("--auto", action="store_true",
                         help="no window or keys: start each step after --auto-wait seconds "
@@ -241,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
                 if cal.done:
                     obj, bg = cal.samples()
                     result = calibrate(base, obj, bg, cal.object_frames, cal.background_frames,
-                                       target=cal.centre, target_radius=cal.radius * 4)
+                                       target=cal.centre, target_radius=TARGET_RADIUS)
                     fit, check, profile = result
                     print("Fit:   " + fit.summary())
                     print("Check: " + check.summary())

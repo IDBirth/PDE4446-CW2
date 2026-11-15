@@ -91,9 +91,10 @@ python -m pantilt.tools.calibrate --lighting in_lab --notes "lamp behind camera"
 python -m pantilt.tools.detect                     # then check it, or start the tracker
 ```
 
-1. Hold the ball so it covers the small circle in the middle and press
-   **Space**. Keep it there for 3 s, turning it and moving it a little nearer
-   and further.
+1. Hold the ball over the small circle in the middle and press **Space**.
+   For 6 s, keep it over the circle while moving it slowly from close to the
+   camera out to arm's length and back. The ball looks different at each
+   distance (see below), so it must be sampled at all of them.
 2. Put the ball out of sight and press **Space**. For 4 s, show what will be
    in view while tracking: your hand, open and closed, moving around.
 3. Review the new range live, with its mask in the corner. Then press **s**
@@ -151,6 +152,26 @@ further away and looked darker. The sample shows the ball at only one
 distance, so it should not set the floors. The background, which the range
 must reject, should. With the change, the same kind of session gives a value
 floor of 63.
+
+**Why the ball must be sampled near and far:** the ball's colour changes with
+distance, as measured in a take that moved it from near to far:
+
+| Ball | Size | H | S | V |
+|---|---|---|---|---|
+| Near, over-exposed | 20–26 px radius | 23 | 60 | 238 |
+| Middle | 17 px | 19 | 72 | 226 |
+| Far, 1.2–2 m | 9–11 px | 20 | 100 | 160 |
+
+A calibration sampled only close to the camera gave hue 23–32. In that take
+it found the ball in 28% of the frames where it was in view, because the far
+ball (hue 20) never got a strict seed. Sampled near and far, the range came
+out as `H 15–29, S ≥ 39, V ≥ 150`. It found the ball in 77% of those frames,
+with no false detections in 687 frames of other objects, and it found the
+ball in every frame from 1.2 m to 2.0 m. Most of the remaining misses are a
+near ball over-exposed to plain white, which no colour range can find (see
+the lighting notes below). The first version of the tool could not sample a
+far ball at all: its 17 px sampling disc was bigger than a ball 2 m away, so
+those frames were skipped as "not on the ball". The disc is now 6 px.
 
 On the second session's takes, calibration raised detection from 21% to 80%
 of the frames of the ball take, and to 89% with local leniency (below), with
