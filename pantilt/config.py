@@ -125,3 +125,44 @@ class ColourProfile:
         out["hsv_low"] = list(self.hsv_low)
         out["hsv_high"] = list(self.hsv_high)
         return out
+
+
+@dataclass
+class PatternProfile:
+    """Parameters of the pattern-ball detector (black patches on a white ball).
+
+    See pantilt/detection/pattern.py for what each stage does.
+    """
+
+    label: str = ""
+    detector: str = "pattern"
+    blur_ksize: int = 3
+    # Patches: pixels clearly darker than their surroundings, in compact blobs.
+    block_px: int = 41              # window of the local average (odd)
+    darker: int = 40                # how much darker than the local average
+    min_patch_px: int = 4
+    max_patch_px: int = 4000
+    min_solidity: float = 0.6       # area / convex hull area: rejects ragged blobs
+    max_aspect: float = 3.0         # longest / shortest side: rejects lines (cables)
+    # The ring around a patch must be mostly white: colourless, much brighter
+    # than the patch, and not dark.
+    white_max_s: int = 45
+    white_contrast: int = 50
+    white_min_v: int = 120
+    ring_white_frac: float = 0.6
+    # Groups and outline.
+    group_scale: float = 2.5        # patches within 2.5x their combined radii group
+    min_group: int = 2              # patches needed to start a detection
+    rays: int = 36                  # rays cast to find the rim
+    min_rim_step: int = 15          # brightness step that counts as the rim
+    min_inliers: float = 0.65       # share of rim points on the fitted circle
+    # Memory: after a detection from a group, a single patch near the last
+    # position is enough for this many frames.
+    hold_frames: int = 8
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "PatternProfile":
+        return _from_dict(cls, data, "pattern profile")
+
+    def to_dict(self) -> dict:
+        return {f.name: getattr(self, f.name) for f in fields(self)}

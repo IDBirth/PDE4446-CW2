@@ -54,3 +54,27 @@ objects:
     blur_ksize: 5
     open_iters: 1
     close_iters: 2           # fills the white seam
+
+  stress_ball:
+    label: "B: football-pattern stress ball"
+    detector: pattern
+    # A white ball with black patches: neither colour picks it out of a
+    # scene (an over-exposed hand is as white, cables and hair as black), so
+    # the detector looks for compact black patches ringed by white, two or
+    # more together on a round outline. See pantilt/detection/pattern.py.
+    block_px: 41             # window of the local average for "darker than around it"
+    darker: 40               # a patch is this much darker than its surroundings
+    min_patch_px: 4
+    max_patch_px: 4000
+    min_solidity: 0.6        # rejects ragged blobs
+    max_aspect: 3.0          # rejects lines such as cables
+    white_max_s: 45          # the ring around a patch: colourless ...
+    white_contrast: 50       # ... at least this much brighter than the patch ...
+    white_min_v: 120         # ... and not dark ...
+    ring_white_frac: 0.6     # ... over at least 60% of the ring
+    group_scale: 2.5         # patches within 2.5x their combined radii form a group
+    min_group: 2             # one spot ringed by white (an eye, a logo) is not a ball
+    rays: 36                 # rays cast from the patches to find the rim
+    min_rim_step: 15         # brightness step that counts as the rim
+    min_inliers: 0.65        # share of rim points the fitted circle must pass through
+    hold_frames: 8           # after a detection, one patch near it is enough this long

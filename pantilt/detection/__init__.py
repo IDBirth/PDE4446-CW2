@@ -2,9 +2,34 @@
 
 Every detector takes a BGR frame and returns a DetectionResult, so the rest
 of the tracker can switch between objects (and detection methods) freely.
+Each object in config/default.yaml names its detector:
+
+* ``colour``: a single-colour round blob (ColourBlobDetector), used for the
+  orange ping-pong ball.
+* ``pattern``: a white ball with black patches (PatternBallDetector), used
+  for the football-pattern stress ball.
 """
 
+from pantilt.config import ColourProfile, PatternProfile
 from pantilt.detection.base import Detection, DetectionResult
 from pantilt.detection.colour import ColourBlobDetector
+from pantilt.detection.pattern import PatternBallDetector
 
-__all__ = ["Detection", "DetectionResult", "ColourBlobDetector"]
+DETECTORS = {
+    "colour": (ColourProfile, ColourBlobDetector),
+    "pattern": (PatternProfile, PatternBallDetector),
+}
+
+
+def make_detector(settings: dict):
+    """Build the detector an object's settings ask for; returns (profile, detector)."""
+    kind = settings.get("detector", "colour")
+    if kind not in DETECTORS:
+        raise ValueError(f"unknown detector {kind!r}; choose from {', '.join(DETECTORS)}")
+    profile_cls, detector_cls = DETECTORS[kind]
+    profile = profile_cls.from_dict(settings)
+    return profile, detector_cls(profile)
+
+
+__all__ = ["Detection", "DetectionResult", "ColourBlobDetector", "PatternBallDetector",
+           "DETECTORS", "make_detector"]
