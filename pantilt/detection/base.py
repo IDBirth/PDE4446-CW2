@@ -31,5 +31,5 @@ class DetectionResult:
 
     best: Detection | None                          # the object to track, if any
     candidates: list[Detection] = field(default_factory=list)   # every valid object found
-    mask: np.ndarray | None = None                  # binary debug image, if the detector has one
+    mask: np.ndarray | None = None                  # debug image (binary or BGR), if any
     elapsed_ms: float = 0.0                         # time spent detecting
