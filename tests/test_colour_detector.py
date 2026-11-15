@@ -17,6 +17,9 @@ from pantilt.detection.colour import suggest_hsv_range
 from tests.scenes import (
     PING_PONG_BGR,
     SKIN_DARK_BGR,
+    SKIN_HIGHLIGHT_BGR,
+    SKIN_MEASURED_BGR,
+    SKIN_SHADOW_BGR,
     SKIN_MEDIUM_BGR,
     SKIN_TAN_BGR,
     TENNIS_BGR,
@@ -137,13 +140,15 @@ def test_small_distant_ball_is_found(ping_pong, background):
     assert result.best.cx == pytest.approx(300, abs=1.5)
 
 
-@pytest.mark.parametrize("skin", [SKIN_MEDIUM_BGR, SKIN_TAN_BGR, SKIN_DARK_BGR],
-                         ids=["medium", "tan", "dark"])
+@pytest.mark.parametrize("skin", [SKIN_MEASURED_BGR, SKIN_HIGHLIGHT_BGR, SKIN_SHADOW_BGR,
+                                  SKIN_MEDIUM_BGR, SKIN_TAN_BGR, SKIN_DARK_BGR],
+                         ids=["measured", "highlight", "shadow", "medium", "tan", "dark"])
 def test_hand_holding_the_ball_is_not_detected(ping_pong, background, skin):
-    # Skin has the same hue as the orange ball. Saturation excludes medium and
-    # tan skin; the value floor excludes dark skin, whose saturation is close
-    # to the ball's. If the hand got through it would merge with the ball and
-    # pull the centre about 30 px towards the palm.
+    # Skin is close to the ball in colour. Hue excludes most of it; the
+    # yellowish highlights that reach the ball's hue fail the saturation floor,
+    # and the shaded skin between the fingers fails the value floor.
+    # If the hand got through it would merge with the ball and pull the centre
+    # about 30 px towards the palm.
     image = draw_ball(background, (320, 220), 30)
     image = draw_hand(image, (320, 220), 30, colour=skin)
     image = draw_ball(image, (320, 220), 30)       # ball in front of the fingers

@@ -1,15 +1,19 @@
 """Colour-blob detector, used for Object A (the orange ping-pong ball).
 
-Why colour: the ball is a strongly saturated orange and, being a sphere,
-looks the same from every side, so its colour and outline do not change as
-it rotates. Colour thresholding takes about a millisecond per 640x480 frame,
-leaving almost the whole frame time for filtering and control, and every
-step is easy to tune and explain. The same detector serves any single-colour
+Why colour: the ball is a single colour and, being a sphere, looks the same
+from every side, so its colour and outline do not change as it rotates.
+Colour thresholding takes about a millisecond per 640x480 frame, leaving
+almost the whole frame time for filtering and control, and every step is
+easy to tune and explain. The same detector serves any single-colour
 object through its ColourProfile (a tennis-ball profile is also provided).
 
-The main risk is skin: the ball is held in a hand and skin has the same hue
-as orange. Saturation separates them for most skin tones (see README), and
-the roundness check rejects a hand that does get through.
+The main risk is skin: the ball is held in a hand, and skin is close to it in
+colour. On the C270 the ball is a pale yellow-orange (hue 17-20), so hue
+removes most skin, and the saturation and value floors remove the skin
+highlights and shadows that reach the ball's hue (measurements in the
+README). The roundness check does not catch a hand that gets through: it
+merges with the ball into a blob that is still round enough, so the colour
+range itself has to exclude skin.
 
 Pipeline for each frame:
 

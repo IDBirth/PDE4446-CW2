@@ -3,11 +3,21 @@
 import cv2
 import numpy as np
 
-PING_PONG_BGR = (20, 110, 245)   # orange: OpenCV HSV about (12, 234, 245)
-TENNIS_BGR = (0, 230, 200)       # optic yellow-green: hue about 34
-SKIN_TAN_BGR = (80, 120, 176)    # same hue as orange, but S about 139
-SKIN_MEDIUM_BGR = (103, 134, 198)
-SKIN_DARK_BGR = (36, 85, 141)    # S about 190, close to the ball; V about 141
+# Colours measured on recorded C270 footage (median pixel, OpenCV HSV):
+PING_PONG_BGR = (103, 162, 201)       # the ball: HSV (18, 124, 201)
+SKIN_MEASURED_BGR = (94, 105, 124)    # the hand holding it: HSV (11, 62, 124)
+# Near-miss: the yellowish skin highlights that reach the ball's hue, at the
+# 95th percentile of their saturation, HSV (17, 80, 160).
+SKIN_HIGHLIGHT_BGR = (110, 138, 160)
+# Near-miss: shaded skin between the fingers that passes hue and saturation,
+# at the 95th percentile of its value, HSV (16, 89, 97).
+SKIN_SHADOW_BGR = (63, 81, 97)
+
+# Typical colours, not measured:
+TENNIS_BGR = (0, 230, 200)            # optic yellow-green: hue about 34
+SKIN_TAN_BGR = (80, 120, 176)         # HSV (13, 139, 176)
+SKIN_MEDIUM_BGR = (103, 134, 198)     # HSV (10, 122, 198)
+SKIN_DARK_BGR = (36, 85, 141)         # HSV (14, 190, 141): as saturated as the ball
 
 
 def make_background(width=640, height=480, seed=0, clutter=True):
