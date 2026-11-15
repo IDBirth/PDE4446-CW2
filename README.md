@@ -52,7 +52,7 @@ pan-tilt tests for each object.
 | `tests/` | Unit tests (`pytest`); [tests/README.md](tests/README.md) explains each file |
 | `firmware/PanTiltSerial/` | The provided firmware and its protocol guide, kept for reference only |
 | `data/dataset/` | Labelled test clips of each object, in two sets by lighting: `in_lab/` and `out_of_lab/` ([details](#test-dataset)) |
-| `data/recordings/` | The original recordings the clips are cut from (large, not in git) |
+| `data/recordings/` | The original recordings the clips are cut from, at full quality (about 150 MB so far) |
 | `data/calibration/` | A log of every lighting calibration, created by the calibration tool |
 | `scripts/setup_env.sh` | Creates the Python environment |
 | `TODO.md` | Remaining work |
@@ -656,7 +656,7 @@ Each set's folder holds:
 
 A clip's name gives the object letter, the object and the take number, for
 example `A_ping_pong_ball_01`. `N` clips contain no object, so every detection
-in them is a false one. The original recordings stay out of git in
+in them is a false one. The original recordings are committed too, in
 `data/recordings/<set>/`, and the manifest records each one's SHA-256.
 
 ### Out-of-lab set
@@ -715,7 +715,7 @@ labels and contact sheet. Check the contact sheets: in the first sessions
 some Space marks were missed or about 1 s early. If a mark is wrong, correct
 `object_frames` in the manifest and run
 `python -m pantilt.tools.dataset refresh --set in_lab`. Then commit
-`data/dataset/in_lab/`.
+`data/dataset/in_lab/` and `data/recordings/in_lab/`.
 
 Useful options (`--help` lists them all):
 

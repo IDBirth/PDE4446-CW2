@@ -9,10 +9,10 @@
 
 Every command works on all sets (in_lab and out_of_lab) unless --set is given.
 
-``build`` needs the original recordings in data/recordings/<set>/ (they are
-not in git) and checks each one against the SHA-256 in the manifest before
-cutting, so a clip can only be rebuilt from the exact file it was first cut
-from. ``refresh`` needs only the committed clips.
+``build`` needs the original recordings in data/recordings/<set>/
+(committed alongside the clips) and checks each one against the SHA-256 in
+the manifest before cutting, so a clip can only be rebuilt from the exact
+file it was first cut from. ``refresh`` needs only the committed clips.
 """
 
 from __future__ import annotations

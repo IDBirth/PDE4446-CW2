@@ -2,7 +2,7 @@
 #
 # The clips in clips/ and the per-frame labels in labels/ are committed, so the
 # detectors and the tracker can be tested without the rig. They are cut from
-# the original recordings, which are kept out of git in
+# the original recordings, which are also committed, in
 # data/recordings/out_of_lab/, by:
 #
 #     python -m pantilt.tools.dataset build --set out_of_lab
