@@ -39,6 +39,49 @@ from pantilt.config import ColourProfile
 from pantilt.detection.base import Detection, DetectionResult
 
 
+def suggest_hsv_range(
+    hsv_pixels: np.ndarray,
+    hue_margin: int = 4,
+    sat_margin: int = 40,
+    val_margin: int = 60,
+) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+    """Suggest an HSV threshold range from pixels sampled on the object.
+
+    Used by the detection viewer's click-to-sample. The hue range covers the
+    5th-95th percentile of the samples plus ``hue_margin``. Saturation and
+    value run from the 5th percentile minus a margin up to 255, because more
+    saturated or brighter pixels of the same hue are still the object (the
+    margins cover the darker, shaded side that a small sample may miss).
+
+    Hue is circular: if the samples straddle 0/179 (red), the returned
+    hue_low is greater than hue_high, which the detector treats as a range
+    that wraps around.
+
+    Args:
+        hsv_pixels: array of shape (..., 3) in OpenCV HSV units.
+    Returns:
+        (hsv_low, hsv_high) as integer triples.
+    """
+    pixels = np.asarray(hsv_pixels).reshape(-1, 3).astype(float)
+    hue, sat, val = pixels[:, 0], pixels[:, 1], pixels[:, 2]
+
+    # Measure the hue spread both as-is and rotated by half the circle; the
+    # smaller spread is the true one (rotation removes a wrap at 0/179).
+    def spread(h):
+        return np.percentile(h, 95) - np.percentile(h, 5)
+
+    rotated = (hue + 90) % 180
+    shift = 90 if spread(rotated) < spread(hue) else 0
+    h = (hue + shift) % 180
+    h_lo = (np.percentile(h, 5) - hue_margin - shift) % 180
+    h_hi = (np.percentile(h, 95) + hue_margin - shift) % 180
+
+    s_lo = max(0.0, np.percentile(sat, 5) - sat_margin)
+    v_lo = max(0.0, np.percentile(val, 5) - val_margin)
+    h_lo, h_hi = int(round(h_lo)) % 180, int(round(h_hi)) % 180    # keep within 0..179
+    return (h_lo, int(round(s_lo)), int(round(v_lo))), (h_hi, 255, 255)
+
+
 class ColourBlobDetector:
     """Find the roundest, largest blob of one colour."""
 

@@ -65,6 +65,21 @@ on the paused frame, so you can tune against a still image), `s` save the tuned
 values to `config/tuned.yaml`. On exit it prints the detection rate and the
 median and maximum detection time.
 
+**Tuning on new footage or lighting:**
+
+1. Run with `--tune` and pause on a frame with the ball in view.
+2. Click on the ball, or drag a box over it. The HSV sliders are set from the
+   colours under the mouse: the middle 90% of the sampled hues plus a small
+   margin, and saturation and value from just below the sampled minimum up to
+   255.
+3. Check the mask (`m`): the ball should be one white blob and the hand
+   black. Raise *S low* if skin shows.
+4. Press `s` to save.
+
+On macOS the first run asks for camera access for your terminal or editor. If
+the camera does not open, allow it in System Settings > Privacy & Security >
+Camera.
+
 ## Design and architecture
 
 ### Object A: orange ping-pong ball

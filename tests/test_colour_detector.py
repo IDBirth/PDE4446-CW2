@@ -8,10 +8,12 @@ import math
 import statistics
 
 import cv2
+import numpy as np
 import pytest
 
 from pantilt.config import ColourProfile, load_config
 from pantilt.detection import ColourBlobDetector
+from pantilt.detection.colour import suggest_hsv_range
 from tests.scenes import (
     PING_PONG_BGR,
     SKIN_DARK_BGR,
@@ -166,3 +168,53 @@ def test_hue_range_can_wrap_for_red_objects():
     result = ColourBlobDetector(profile).detect(image)
     assert result.best is not None
     assert result.best.cx == pytest.approx(300, abs=1.5)
+
+
+# ------------------------------------------------------- click-to-sample
+def hsv_of(bgr_image):
+    return cv2.cvtColor(bgr_image, cv2.COLOR_BGR2HSV)
+
+
+def test_suggested_range_covers_the_ball_and_excludes_skin():
+    ball = draw_ball(make_background(clutter=False), (100, 100), 40, logo=False)
+    patch = hsv_of(ball[85:116, 85:116])                     # click-drag on the ball
+    low, high = suggest_hsv_range(patch)
+    detector = ColourBlobDetector(ColourProfile(hsv_low=low, hsv_high=high))
+
+    image = draw_ball(make_background(), (320, 220), 30, logo=False)
+    image = draw_hand(image, (320, 220), 30)
+    image = draw_ball(image, (320, 220), 30, logo=False)
+    result = detector.detect(image)
+    assert result.best.cx == pytest.approx(320, abs=2.0)
+    assert len(result.candidates) == 1                       # hand not included
+
+
+def hue_in_range(h, low, high):
+    """True if hue h is inside low..high, allowing a range that wraps past 179."""
+    return low <= h <= high if low <= high else (h >= low or h <= high)
+
+
+def test_suggested_hue_range_covers_orange_samples():
+    hues = [10, 12, 13, 15, 16]
+    pixels = np.array([[[h, 220, 230]] for h in hues], np.uint8)
+    low, high = suggest_hsv_range(pixels)
+    assert low[0] < high[0]                     # no wrap for orange
+    assert all(hue_in_range(h, low[0], high[0]) for h in hues)
+    assert high[0] - low[0] <= 16               # and stays narrow
+
+
+def test_suggested_hue_range_wraps_for_red_samples():
+    # Red pixels straddling hue 0/179.
+    hues = [176, 178, 1, 3]
+    pixels = np.array([[[h, 210, 200]] for h in hues], np.uint8)
+    low, high = suggest_hsv_range(pixels)
+    assert low[0] > high[0]                     # wrapped, e.g. 172 .. 7
+    assert all(hue_in_range(h, low[0], high[0]) for h in hues)
+    assert (180 - low[0]) + high[0] <= 20       # narrow, not the whole hue circle
+
+
+def test_suggested_hue_stays_in_opencv_range():
+    # 175.6 + the 4-unit margin rounds to 180, which is not a valid OpenCV hue.
+    pixels = np.array([[[175.6, 200.0, 200.0]]])
+    low, high = suggest_hsv_range(pixels)
+    assert 0 <= low[0] <= 179 and 0 <= high[0] <= 179
