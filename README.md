@@ -99,7 +99,7 @@ Each tool takes `--help`. The tracker itself (camera to rig) is not built yet.
 
 ### Detection viewer
 
-Shows detection live, with the overlay, without moving the rig:
+Shows detection live, with the overlay, without moving the rig. [pantilt/tools/detect_lesson.md](pantilt/tools/detect_lesson.md) explains how its code works, step by step, with exercises:
 
 ```bash
 python -m pantilt.tools.detect                     # the C270 (found by name), orange ball
