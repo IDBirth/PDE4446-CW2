@@ -347,7 +347,7 @@ class TestEngine:
         rig.engine.home()
         assert rig.step().mode == HOMING
         rig.step(100)
-        pans = np.array([t[0] for t in rig.link.targets[start - 1:]]) * 85.0
+        pans = np.array([t[0] for t in rig.link.targets[start - 1:]]) * 90.0
         assert pans[-1] == 0 and np.abs(np.diff(pans)).max() <= 30 * DT + 1e-6
         assert not rig.engine.armed and not rig.engine.homing
 
@@ -357,7 +357,7 @@ class TestEngine:
         rig.step(60)
         start = len(rig.link.targets)
         rig.engine.shutdown(sleep=lambda s: None)
-        pans = np.array([t[0] for t in rig.link.targets[start - 1:]]) * 85.0
+        pans = np.array([t[0] for t in rig.link.targets[start - 1:]]) * 90.0
         assert pans[-1] == 0 and len(pans) > 5
         assert np.abs(np.diff(pans)).max() <= 30 * DT + 1e-6
 

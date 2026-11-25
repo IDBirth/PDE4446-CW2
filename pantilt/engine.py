@@ -9,6 +9,7 @@ Modes:
     SEARCHING   no object, and none seen since control started or was reset
     ACQUIRING   seen, but not yet on enough consecutive frames to move
     TRACKING    following the object
+    COASTING    no detection for a moment: following the prediction
     HOLDING     the object was lost: the command is frozen
     HOMING      ramping back to 0 0, then disarming
 
@@ -27,9 +28,10 @@ from pantilt.camera import Frame
 from pantilt.control import Controller, ControlStep, object_size
 from pantilt.detection.base import DetectionResult
 from pantilt.geometry import CameraModel
+from pantilt.prediction import Aim, Predictor
 
 SEARCHING, ACQUIRING, TRACKING = "SEARCHING", "ACQUIRING", "TRACKING"
-HOLDING, HOMING = "HOLDING", "HOMING"
+COASTING, HOLDING, HOMING = "COASTING", "HOLDING", "HOMING"
 
 
 @dataclass
@@ -47,14 +49,20 @@ class StepResult:
     link_state: str
     events: list[str]
     size: float | None = None                  # share of the frame the object fills
+    aim: Aim | None = None                     # the prediction, if there is one
+    pose: tuple[float, float] | None = None    # where the model says the camera points
+    predicting: bool = False                   # whether the prediction steers
     sent_at: float | None = None               # monotonic time of set_target, if called
 
 
 class Engine:
-    def __init__(self, camera: CameraModel, controller: Controller, link) -> None:
+    def __init__(self, camera: CameraModel, controller: Controller, link,
+                 predictor: Predictor | None = None) -> None:
         self.camera = camera
         self.controller = controller
         self.link = link
+        self.predictor = predictor
+        self.predicting = predictor is not None and predictor.cfg.enabled
         self.detector = None
         self.armed = False
         self.homing = False
@@ -103,6 +111,7 @@ class Engine:
     def step(self, frame: Frame) -> StepResult:
         dt = 0.0 if self._last_t is None else frame.t - self._last_t
         self._last_t = frame.t
+        started = time.monotonic()
         link_state = self._check_link()
 
         detection = self.detector.detect(frame.image)
@@ -115,31 +124,62 @@ class Engine:
                 size = object_size(detection.best.bbox, self.camera.width,
                                    self.camera.height, detection.best.radius)
 
-        self._seen = self._seen + 1 if error_deg is not None else 0
+        aim = pose = None
+        if self.predictor is not None:
+            aim = self.predictor.update(frame.t, error_deg)
+            pose = self.predictor.pose(frame.t)
+        # A detection the filter ignores does not steer, so it is not "seen".
+        seen = error_deg is not None
+        if self.predicting and aim is not None and aim.rejected:
+            seen = False
+        self._seen = self._seen + 1 if seen else 0
         control = sent_at = None
         if self.homing:
             mode = HOMING
             if self.controller.ramp_home(dt):
                 self.homing = False
                 self._events.append("home")
-            sent_at = time.monotonic()
-            self.link.set_target(*self.controller.command)
-        elif error_deg is None:
-            mode = HOLDING if self._was_tracking else SEARCHING
-            self.controller.rest()
+            sent_at = self._send(frame, started)
+        elif not seen:
+            if self.predicting and self.armed and self._was_tracking and aim is not None:
+                mode = COASTING
+                control, sent_at = self._steer(aim, None, dt, size, frame, started)
+            else:
+                mode = HOLDING if self._was_tracking else SEARCHING
+                self.controller.rest()
         elif self._seen < self.controller.cfg.move_after_frames:
             mode = ACQUIRING
         else:
             mode = TRACKING
             if self.armed:
                 self._was_tracking = True
-                control = self.controller.step(*error_deg, dt, size)
-                sent_at = time.monotonic()
-                self.link.set_target(*self.controller.command)
+                control, sent_at = self._steer(aim if self.predicting else None, error_deg,
+                                               dt, size, frame, started)
 
         events, self._events = self._events, []
         return StepResult(frame, detection, mode, self.armed, error_px, error_deg,
-                          self.controller.command, control, link_state, events, size, sent_at)
+                          self.controller.command, control, link_state, events, size, aim, pose,
+                          self.predicting, sent_at)
+
+    def _steer(self, aim: Aim | None, error_deg, dt: float, size, frame: Frame, started: float):
+        """Make one control step and send it: towards the prediction, or the raw error."""
+        gain = 1.0
+        if aim is not None:
+            command = self.controller.pan.command_deg, self.controller.tilt.command_deg
+            error_deg = tuple(a - c for a, c in zip(aim.target, command))
+            gain = self.predictor.cfg.kp_per_s / self.controller.cfg.kp_per_s
+        control = self.controller.step(*error_deg, dt, size, gain)
+        return control, self._send(frame, started)
+
+    def _send(self, frame: Frame, started: float) -> float:
+        """Send the command and tell the rig model, on the frames' clock."""
+        sent_at = time.monotonic()
+        self.link.set_target(*self.controller.command)
+        # In a dry run the camera does not move, so the model must not either.
+        if self.predictor is not None and self.link.stats.state != "dry-run":
+            self.predictor.sent(frame.t + sent_at - started, self.controller.pan.command_deg,
+                                self.controller.tilt.command_deg)
+        return sent_at
 
     def idle(self) -> None:
         """Call when no frame arrived, so that a dropped link is still noticed."""
@@ -154,6 +194,8 @@ class Engine:
         if self._was_up and not up:
             self.disarm(f"serial link {state}")
             self.controller.at_home()
+            if self.predictor is not None:
+                self.predictor.rig_at_home()
             # Replaces the old target, which the link would otherwise resend
             # (one full-speed jump) as soon as the board is back.
             self.link.set_target(*self.controller.command)
@@ -164,6 +206,8 @@ class Engine:
         self._seen = 0
         self._was_tracking = False
         self.controller.rest()
+        if self.predictor is not None:
+            self.predictor.forget()
 
     def shutdown(self, period_s: float = 1 / 30, sleep=time.sleep) -> None:
         """Ramp home (blocking) so that closing the link does not jump there."""

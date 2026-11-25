@@ -12,6 +12,7 @@ thread's, so any two messages can be compared directly.
 
     /camera         frame, video            a frame arrived from the camera
     /detection      frame, found, x, y ...  the detector finished on that frame
+    /prediction     frame, pose, target, velocity ...   the Kalman filter and rig model
     /control        frame, mode, armed, pan, tilt ...   the command was decided
     /serial/tx      pan, tilt, line, keepalive          written to the board
     /serial/rx      data, ack, rtt_ms                   what the board returned

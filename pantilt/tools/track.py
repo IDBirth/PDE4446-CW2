@@ -13,6 +13,7 @@ Keys:
     h         ramp home, then disarm
     1  2      switch between Object A and Object B (3 = C, not built yet)
     -  =      lower / raise the gain
+    k         Kalman prediction on or off
     z         size-based gain on or off (near objects get more gain)
     w         pause or resume the recording of the camera's video
     m         show or hide the detection mask
@@ -30,6 +31,7 @@ The video takes roughly 100 MB a minute; --no-video leaves it out.
 from __future__ import annotations
 
 import argparse
+import math
 import time
 from dataclasses import asdict
 
@@ -43,6 +45,7 @@ from pantilt.engine import Engine
 from pantilt.geometry import CameraModel
 from pantilt.metrics import FpsMeter
 from pantilt.overlay import draw_overlay, mask_inset, put_text
+from pantilt.prediction import PredictionConfig, Predictor
 from pantilt.runlog import RunLog
 from pantilt.serial_link import DryRunLink, RigLink, RigLinkError
 
@@ -50,6 +53,7 @@ WINDOW = "Tracking"
 KP_MIN, KP_MAX = 0.5, 12.0
 CAMERA_TIMEOUT_S = 3.0
 AMBER, RED, GREEN = (0, 180, 255), (0, 0, 255), (0, 220, 0)
+MAGENTA = (255, 0, 255)
 
 
 class Slots:
@@ -98,13 +102,25 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
     if key == ord("3"):
         return "Object C is not built yet"
     if key in (ord("-"), ord("=")):
+        step = 0.5 if key == ord("=") else -0.5
+        if engine.predicting:
+            p = engine.predictor.cfg
+            old, p.kp_per_s = p.kp_per_s, min(KP_MAX, max(KP_MIN, p.kp_per_s + step))
+            log.event(f"prediction kp_per_s {old:g} -> {p.kp_per_s:g}")
+            return f"prediction gain {p.kp_per_s:g}"
         cfg = engine.controller.cfg
         old = cfg.kp_per_s
-        cfg.kp_per_s = min(KP_MAX, max(KP_MIN, old + (0.5 if key == ord("=") else -0.5)))
+        cfg.kp_per_s = min(KP_MAX, max(KP_MIN, old + step))
         # The per-frame cap follows the gain, or raising it would do nothing.
         cfg.alpha_max *= cfg.kp_per_s / old
         log.event(f"kp_per_s {old:g} -> {cfg.kp_per_s:g}, alpha_max {cfg.alpha_max:.3f}")
         return f"gain {cfg.kp_per_s:g}"
+    if key == ord("k"):
+        if engine.predictor is None:
+            return "no predictor"
+        engine.predicting = not engine.predicting
+        log.event(f"prediction {'on' if engine.predicting else 'off'}")
+        return f"prediction {'on' if engine.predicting else 'off'}"
     if key == ord("z"):
         cfg = engine.controller.cfg
         cfg.size_gain = not cfg.size_gain
@@ -119,11 +135,25 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
 
 def gain_text(engine: Engine, result) -> str:
     cfg = engine.controller.cfg
+    kp = engine.predictor.cfg.kp_per_s if engine.predicting else cfg.kp_per_s
+    mode = "Kalman" if engine.predicting else "P"
     size = f"size {100 * result.size:.0f}%" if result.size else "size -"
     if not cfg.size_gain:
-        return f"gain {cfg.kp_per_s:g} (size gain off)   {size}"
+        return f"{mode} gain {kp:g} (size gain off)   {size}"
     scale = engine.controller.size_gain.scale
-    return f"gain {cfg.kp_per_s:g} x {scale:.2f} = {cfg.kp_per_s * scale:.1f}   {size}"
+    return f"{mode} gain {kp:g} x {scale:.2f} = {kp * scale:.1f}   {size}"
+
+
+def draw_prediction(view, camera: CameraModel, result) -> None:
+    """Mark where the object is expected to be when a command takes effect."""
+    if not result.predicting or result.aim is None:
+        return
+    centre, focal = camera.centre, (camera.fx, camera.fy)
+    off = [math.radians(max(-60.0, min(60.0, a - p)))
+           for a, p in zip(result.aim.target, result.pose)]
+    x = int(round(centre[0] + focal[0] * math.tan(off[0])))
+    y = int(round(centre[1] - focal[1] * math.tan(off[1])))
+    cv2.drawMarker(view, (x, y), MAGENTA, cv2.MARKER_TILTED_CROSS, 18, 2, cv2.LINE_AA)
 
 
 def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: RunLog,
@@ -140,6 +170,7 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
             f"missed {stats.timeouts}  reply {rtt}",
             gain_text(engine, result),
         ])
+    draw_prediction(view, camera, result)
     h, w = view.shape[:2]
     state, colour = ("HOMING", AMBER) if engine.homing else (
         ("ARMED", RED) if engine.armed else ("DISARMED", GREEN))
@@ -150,7 +181,7 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
         put_text(view, "REC", (w - 190, 48), RED, 0.6)
     if message:
         put_text(view, message, (10, h - 34), AMBER)
-    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  z size gain  w rec  q quit",
+    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  k Kalman  z size  w rec  q quit",
              (10, h - 12), scale=0.45)
     if show_mask and result.detection.mask is not None:
         view = mask_inset(view, result.detection.mask)
@@ -213,7 +244,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", help="camera index, 'auto' or a video file")
     parser.add_argument("--a", default="ping_pong_ball", choices=objects, help="Object A")
     parser.add_argument("--b", default="stress_ball", choices=objects, help="Object B")
-    parser.add_argument("--kp", type=float, help="starting gain (default: from config)")
+    parser.add_argument("--kp", type=float, help="starting gain without prediction (default: from config)")
+    parser.add_argument("--predict-kp", type=float, help="starting gain while predicting")
+    parser.add_argument("--no-predict", action="store_true",
+                        help="start with the Kalman prediction off (plain P control)")
     parser.add_argument("--no-size-gain", action="store_true",
                         help="start with the size-based gain off")
     parser.add_argument("--no-tuned", action="store_true",
@@ -238,6 +272,13 @@ def main(argv: list[str] | None = None) -> int:
         control.alpha_max *= args.kp / control.kp_per_s
         control.kp_per_s = args.kp
 
+    prediction = PredictionConfig.from_dict(config.get("prediction", {}))
+    if args.predict_kp is not None:
+        if not KP_MIN <= args.predict_kp <= KP_MAX:
+            parser.error(f"--predict-kp must be between {KP_MIN} and {KP_MAX}")
+        prediction.kp_per_s = args.predict_kp
+    if args.no_predict:
+        prediction.enabled = False
     if args.no_size_gain:
         control.size_gain = False
 
@@ -269,16 +310,22 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     camera = CameraModel(source.width, source.height, cam_cfg.hfov_deg, cam_cfg.vfov_deg)
-    engine = Engine(camera, Controller(control, rig), link)
+    predictor = Predictor(prediction, (rig.pan_delay_s, rig.tilt_delay_s),
+                          (rig.pan_lag_s, rig.tilt_lag_s))
+    engine = Engine(camera, Controller(control, rig), link, predictor)
     slots = Slots(config, args.a, args.b)
     try:
         engine.set_detector(slots.select("A"))
         log = RunLog(slots.name, {
             "link": "dry-run" if args.dry_run else link.stats.port,
             "source": str(source_name), "control": asdict(control), "rig": asdict(rig),
+            "prediction": asdict(prediction),
             "objects": {s: config["objects"][n] for s, n in slots.names.items()},
             "tuned_colours": not args.no_tuned})
         log.recording = source.live and not args.no_video
+        print(f"Kalman prediction {'on, gain' if engine.predicting else 'off; P gain'} "
+              f"{prediction.kp_per_s if engine.predicting else control.kp_per_s:g} "
+              "(k switches it)")
         if not rig.signs_known:
             print("The axis signs are not measured yet, so the rig cannot be armed. "
                   "Run: python -m pantilt.tools.rig_steptest --save")
