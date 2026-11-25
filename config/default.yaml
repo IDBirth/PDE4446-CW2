@@ -25,8 +25,15 @@ camera:
 rig:
   pan_sign: 0              # +1: a larger pan command turns the camera right
   tilt_sign: 0             # +1: a larger tilt command turns the camera up
-  pan_deg_per_unit: 85.0   # from the firmware's 0-170 deg range; to be measured
-  tilt_deg_per_unit: 55.0  # from the firmware's 0-110 deg range; to be measured
+  # Measured from the four tracking runs of 25 Nov 2026 (bag delay and the
+  # prediction error; the firmware's ranges give 85 and 55 deg per unit). The
+  # runs did not agree exactly: pan came out at 75 to 94.
+  pan_deg_per_unit: 90.0
+  tilt_deg_per_unit: 52.0
+  pan_delay_s: 0.20        # command sent -> the image starts to move ...
+  pan_lag_s: 0.08          # ... then a first-order lag
+  tilt_delay_s: 0.20
+  tilt_lag_s: 0.11
   pan_limit: 0.9           # soft limits, in command units
   tilt_limit: 0.6          # cautious until the travel has been checked on the rig
   keepalive_s: 0.25        # resend an unchanged target after this long
@@ -54,6 +61,21 @@ control:
   gain_near: 1.5
   size_gain_slew_per_s: 0.5   # the multiplier changes at most this fast
   home_rate_deg_s: 30.0    # ramp used for homing and on exit
+
+# Kalman prediction of where the object will be when a command takes effect
+# (pantilt/prediction.py). Chosen by replaying the recorded ball motion with
+# the rig modelled right and wrong (60 ms slower or faster, +-20% movement).
+# k switches it on and off while tracking.
+prediction:
+  enabled: true
+  kp_per_s: 6.0            # gain while predicting (9 hunted when the rig was slower)
+  accel_noise: 100.0       # how freely the object may accelerate (deg/s^1.5) ...
+  measure_deg: 0.6         # ... and noise of one angle: 250 and 0.3 led a still ball by 1.5 deg
+  lead_share: 0.8          # share of the predicted movement that is used
+  still_deg_s: 4.0         # slower than this counts as standing still
+  coast_s: 0.15            # bridge missed frames this long, then hold
+  gate_deg: 10.0           # a detection further off is ignored once (p99 is 1.4 deg)
+  reset_gap_s: 0.4         # start afresh after this long unseen
 
 # OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is
 # greater than its hue_high the range wraps around 180 (needed for red).

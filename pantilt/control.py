@@ -92,8 +92,12 @@ class RigConfig:
 
     pan_sign: int = 0
     tilt_sign: int = 0
-    pan_deg_per_unit: float = 85.0
-    tilt_deg_per_unit: float = 55.0
+    pan_deg_per_unit: float = 90.0
+    tilt_deg_per_unit: float = 52.0
+    pan_delay_s: float = 0.20
+    pan_lag_s: float = 0.08
+    tilt_delay_s: float = 0.20
+    tilt_lag_s: float = 0.11
     pan_limit: float = 0.9
     tilt_limit: float = 0.6
     keepalive_s: float = 0.25
@@ -103,6 +107,10 @@ class RigConfig:
         if self.pan_sign not in (-1, 0, 1) or self.tilt_sign not in (-1, 0, 1):
             raise ValueError("rig signs must be -1, 0 (not measured) or 1")
         _positive(self, "pan_deg_per_unit", "tilt_deg_per_unit", "pan_limit", "tilt_limit")
+        for name in ("pan_delay_s", "pan_lag_s", "tilt_delay_s", "tilt_lag_s"):
+            value = getattr(self, name)
+            if not 0 <= value <= 1:         # also refuses NaN
+                raise ValueError(f"{name} must be 0 to 1 s, got {value!r}")
         if self.pan_limit > 1 or self.tilt_limit > 1:
             raise ValueError("rig limits are command units and cannot exceed 1")
 
@@ -260,16 +268,17 @@ class Controller:
         self.tilt = AxisController(cfg, rig.tilt_limit * rig.tilt_deg_per_unit)
 
     def step(self, yaw_deg: float, pitch_deg: float, dt: float,
-             size: float | None = None) -> ControlStep:
+             size: float | None = None, gain: float = 1.0) -> ControlStep:
         """Move towards an object ``yaw_deg`` right of and ``pitch_deg`` above centre.
 
         ``size`` is its share of the frame (see ``object_size``), if known.
+        ``gain`` multiplies the configured gain.
         """
         if not (math.isfinite(yaw_deg) and math.isfinite(pitch_deg)):
             raise ValueError("non-finite control error")     # neither axis has moved
         scale = self.size_gain.update(size, dt)
-        return ControlStep(self.pan.step(yaw_deg, dt, scale),
-                           self.tilt.step(pitch_deg, dt, scale), scale)
+        return ControlStep(self.pan.step(yaw_deg, dt, scale * gain),
+                           self.tilt.step(pitch_deg, dt, scale * gain), scale)
 
     def rest(self) -> None:
         """The object is lost, or control is off: hold the command."""
