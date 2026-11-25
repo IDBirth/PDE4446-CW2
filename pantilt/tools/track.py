@@ -13,12 +13,17 @@ Keys:
     h         ramp home, then disarm
     1  2      switch between Object A and Object B (3 = C, not built yet)
     -  =      lower / raise the gain
-    w         record the raw video of this run, on or off
+    w         pause or resume the recording of the camera's video
     m         show or hide the detection mask
     q / Esc   ramp home and quit
 
 Opening the port restarts the board, which moves the rig to its home position.
-Every run is logged under data/logs/.
+Every run is recorded under data/logs/: the camera's video, every command and
+every reply on one clock (see pantilt/bag.py). Look at it afterwards with
+
+    python -m pantilt.tools.bag info        (or delay, or play)
+
+The video takes roughly 100 MB a minute; --no-video leaves it out.
 """
 
 from __future__ import annotations
@@ -162,7 +167,8 @@ def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
         start = time.perf_counter()
         result = engine.step(frame)
         stats = engine.link.stats
-        log.write(result, slots.name, stats, (time.perf_counter() - start) * 1000)
+        log.write(result, slots.name, stats, (time.perf_counter() - start) * 1000,
+                  time.monotonic() if source.live else None)
         for event in result.events:
             print(f"  {event}")
         if not show:
@@ -195,6 +201,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--kp", type=float, help="starting gain (default: from config)")
     parser.add_argument("--no-tuned", action="store_true",
                         help="ignore tuned colours (the rig's measured signs are kept)")
+    parser.add_argument("--no-video", action="store_true", help="do not record the video")
+    parser.add_argument("--keepalive", type=float,
+                        help="seconds between resends of an unchanged target")
+    parser.add_argument("--dither", type=float,
+                        help="nudge resends by this much so the servos stay powered (try 0.002)")
     parser.add_argument("--no-window", action="store_true", help="run without a display")
     parser.add_argument("--frames", type=int, help="stop after this many frames")
     args = parser.parse_args(argv)
@@ -222,8 +233,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         link = DryRunLink()
     else:
-        link = RigLink(args.port, keepalive_s=rig.keepalive_s, hold_dither=rig.hold_dither)
+        if args.keepalive is not None:
+            rig.keepalive_s = args.keepalive
+        if args.dither is not None:
+            rig.hold_dither = args.dither
+        link = RigLink(args.port, keepalive_s=rig.keepalive_s, hold_dither=rig.hold_dither,
+                       tap=lambda *a, **k: log.bag.write(*a, **k) if log else None)
         print("Opening the port. The board restarts and the rig goes to its home position.")
+    log = None
     try:
         link.open()
     except RigLinkError as exc:
@@ -234,7 +251,6 @@ def main(argv: list[str] | None = None) -> int:
     camera = CameraModel(source.width, source.height, cam_cfg.hfov_deg, cam_cfg.vfov_deg)
     engine = Engine(camera, Controller(control, rig), link)
     slots = Slots(config, args.a, args.b)
-    log = None
     try:
         engine.set_detector(slots.select("A"))
         log = RunLog(slots.name, {
@@ -242,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
             "source": str(source_name), "control": asdict(control), "rig": asdict(rig),
             "objects": {s: config["objects"][n] for s, n in slots.names.items()},
             "tuned_colours": not args.no_tuned})
+        log.recording = source.live and not args.no_video
         if not rig.signs_known:
             print("The axis signs are not measured yet, so the rig cannot be armed. "
                   "Run: python -m pantilt.tools.rig_steptest --save")

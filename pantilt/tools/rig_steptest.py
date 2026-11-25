@@ -15,6 +15,8 @@ used phase correlation of the whole picture, which failed on the rig because
 the scene was changing: match quality 0.2 at best, and 0.02 on tilt. Features
 on a moving person disagree with the background and are outvoted.
 
+The run is recorded as a bag (pantilt/bag.py) unless --no-bag is given.
+
 --by-eye makes one larger move on each axis and asks which way the lens
 turned. It measures no scale or delay.
 
@@ -33,6 +35,7 @@ Nothing is saved unless nearly every step agrees on the sign.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import statistics
 import time
@@ -42,10 +45,12 @@ import cv2
 import numpy as np
 import yaml
 
+from pantilt.bag import BagWriter
 from pantilt.camera import open_source
 from pantilt.config import TUNED_CONFIG, CameraConfig, load_config
 from pantilt.control import RigConfig
 from pantilt.geometry import CameraModel
+from pantilt.runlog import LOG_DIR
 from pantilt.serial_link import RigLink, RigLinkError
 
 MIN_MATCHES = 20         # features that must agree on the shift
@@ -153,26 +158,36 @@ def fit_axis(steps: list[StepResult]) -> AxisFit:
                    statistics.median(rises) if rises else None)
 
 
-def run_step(source, link, camera: CameraModel, axis: int, start: float, end: float,
-             hold_s: float) -> StepResult:
-    """Make one step and follow the picture until it has settled."""
+def record_step(source, link, axis: int, end: float, hold_s: float, bag=None):
+    """Make one step. Returns the picture before it and [(seconds after it, picture)]."""
     frame = source.read()
     if frame is None:
         raise RuntimeError("no frame from the camera")
-    reference = features(to_grey(frame.image))
+    if bag:
+        bag.image(frame)
+    reference = to_grey(frame.image)
     target = [0.0, 0.0]
     target[axis] = end
     t0 = time.monotonic()
     link.set_target(*target)
-    grabbed = []                 # measured afterwards, so no frames are dropped
+    grabbed = []                 # measured at the end, so no frames are missed
     while time.monotonic() - t0 < hold_s:
         frame = source.read()
         if frame is None:
             raise RuntimeError("the camera stopped")
-        grabbed.append((frame.t - t0, frame.image))
+        if bag:
+            bag.image(frame)
+        grabbed.append((frame.t - t0, to_grey(frame.image)))
+    return reference, grabbed
+
+
+def measure_step(reference, grabbed, camera: CameraModel, axis: int,
+                 delta_cmd: float) -> StepResult:
+    """Follow the picture through one recorded step."""
+    reference = features(reference)
     times, turns, cross, counts = [], [], [], []
     for t, image in grabbed:
-        dx, dy, count = picture_shift(reference, features(to_grey(image)))
+        dx, dy, count = picture_shift(reference, features(image))
         turn = camera_turn(dx, dy, camera)
         if count < MIN_MATCHES:
             continue                 # blurred or unclear: not evidence of anything
@@ -181,9 +196,9 @@ def run_step(source, link, camera: CameraModel, axis: int, start: float, end: fl
         cross.append(turn[1 - axis])
         counts.append(count)
     if len(times) < 5:
-        return StepResult(end - start, 0.0, 0.0, 0, None, None)
+        return StepResult(delta_cmd, 0.0, 0.0, 0, None, None)
     tail = max(3, len(counts) // 4)
-    return analyse_step(end - start, times, turns, cross, int(np.median(counts[-tail:])))
+    return analyse_step(delta_cmd, times, turns, cross, int(np.median(counts[-tail:])))
 
 
 def ask_by_eye(link, ask=input, sleep=time.sleep) -> dict | None:
@@ -264,6 +279,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repeats", type=int, default=2)
     parser.add_argument("--hold", type=float, default=1.0, help="seconds per step")
     parser.add_argument("--save", action="store_true", help="save to config/tuned.yaml")
+    parser.add_argument("--keepalive", type=float, default=0.25,
+                        help="seconds between resends of an unchanged target")
+    parser.add_argument("--dither", type=float, default=0.0,
+                        help="nudge resends by this much so the servos stay powered (try 0.002)")
+    parser.add_argument("--no-bag", action="store_true", help="do not record the run")
     parser.add_argument("--by-eye", action="store_true",
                         help="you say which way each axis moved; no measurements")
     args = parser.parse_args(argv)
@@ -281,7 +301,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("the step test needs a live camera, not a video file")
     camera = CameraModel(source.width, source.height, cfg.hfov_deg, cfg.vfov_deg)
     print(f"Camera: {source.name} (index {source.index})")
-    link = RigLink(port=args.port)
+    bag = None
+    if not args.no_bag:
+        bag = BagWriter(LOG_DIR / f"{time.strftime('%Y-%m-%d_%H%M%S')}_steptest")
+        (bag.folder / "meta.json").write_text(json.dumps(vars(args), indent=2))
+    link = RigLink(port=args.port, keepalive_s=args.keepalive, hold_dither=args.dither,
+                   tap=bag.write if bag else None)
     fits: dict[str, AxisFit] = {}
     try:
         print("Opening the port. The board restarts and the rig goes to its home position.")
@@ -289,18 +314,29 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Connected on {link.stats.port}. Keep the scene still.")
         link.set_target(0.0, 0.0)
         time.sleep(1.5)
+        recorded = []
         for axis, name, size in ((0, "pan", args.pan_step), (1, "tilt", args.tilt_step)):
-            steps, here = [], 0.0
+            here = 0.0
             for target in [size, 0.0, -size, 0.0] * args.repeats:
-                s = run_step(source, link, camera, axis, here, target, args.hold)
+                if bag:
+                    bag.write("/event", time.monotonic(), text=f"{name} {here:+g} -> {target:+g}")
+                recorded.append((axis, name, target - here,
+                                 record_step(source, link, axis, target, args.hold, bag)))
                 here = target
+        if link.stats.acked == 0:
+            print("The board never replied OK: check the port and the cable.")
+            return 1
+        print("Measuring the pictures...")
+        for axis, name in ((0, "pan"), (1, "tilt")):
+            steps = []
+            for a, _, delta, pictures in recorded:
+                if a != axis:
+                    continue
+                s = measure_step(*pictures, camera, axis, delta)
                 steps.append(s)
                 print(f"  {name:<4} {s.delta_cmd:+.3f} -> {s.delta_deg:+6.2f} deg "
                       f"(other axis {s.cross_deg:+.2f}), {s.matches} features agree")
             fits[name] = fit_axis(steps)
-        if link.stats.acked == 0:
-            print("The board never replied OK: check the port and the cable.")
-            return 1
     except (RigLinkError, RuntimeError) as exc:
         print(exc)
         return 1
@@ -310,6 +346,9 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         link.close()
         source.close()
+        if bag:
+            bag.close()
+            print(f"Recorded: {bag.folder}")
 
     print()
     ways = {"pan": ("RIGHT", "LEFT"), "tilt": ("UP", "DOWN")}
