@@ -374,6 +374,10 @@ class TestKeys:
         log.close()
 
 
+def shift(before, after):
+    return st.picture_shift(st.features(st.to_grey(before)), st.features(st.to_grey(after)))
+
+
 def scene():
     rng = np.random.default_rng(3)
     small = rng.integers(0, 255, (80, 100), np.uint8)
@@ -389,11 +393,23 @@ def look(pan_px, tilt_px):
 class TestStepTest:
     @pytest.mark.parametrize("right,up", [(40, 0), (-40, 0), (0, 40), (0, -40)])
     def test_turn_direction_comes_from_the_picture(self, right, up):
-        dx, dy, response = st.picture_shift(st.to_grey(look(0, 0)), st.to_grey(look(right, up)))
+        dx, dy, matches = shift(look(0, 0), look(right, up))
         yaw, pitch = st.camera_turn(dx, dy, CAMERA)
         assert yaw == pytest.approx(math.degrees(math.atan2(right, CAMERA.fx)), abs=0.1)
         assert pitch == pytest.approx(math.degrees(math.atan2(up, CAMERA.fy)), abs=0.1)
-        assert response > st.MIN_RESPONSE
+        assert matches >= st.MIN_MATCHES
+
+    def test_someone_moving_and_a_change_of_light_are_outvoted(self):
+        before, after = look(0, 0), look(60, 0)
+        after[:, 200:400] = np.roll(before, 25, axis=0)[:, 200:400]      # a "person"
+        after = cv2.convertScaleAbs(after, alpha=0.8, beta=20)
+        dx, dy, matches = shift(before, after)
+        assert (dx, dy) == (pytest.approx(-60, abs=1), pytest.approx(0, abs=1))
+        assert matches >= st.MIN_MATCHES
+
+    def test_a_blank_wall_gives_no_match(self):
+        wall = np.full((480, 640, 3), 128, np.uint8)
+        assert shift(wall, wall)[2] == 0
 
     def test_the_error_agrees_with_the_controller(self):
         # A thing right of centre must get closer when the camera turns right.
@@ -403,22 +419,36 @@ class TestStepTest:
     def test_delay_and_rise(self):
         times = [i * DT for i in range(30)]
         turns = [0.0 if i < 4 else min(5.0, (i - 3) * 1.0) for i in range(30)]
-        s = st.analyse_step(0.06, times, turns, [0.0] * 30, 0.5)
+        s = st.analyse_step(0.06, times, turns, [0.0] * 30, 50)
         assert s.delta_deg == 5.0
         assert s.delay_s == pytest.approx(4 * DT) and s.rise_s == pytest.approx(4 * DT)
 
-    def steps(self, scales, response=0.5):
-        return [st.StepResult(0.06, 0.06 * k, 0.0, response, 0.1, 0.1) for k in scales]
+    def steps(self, scales, matches=50):
+        return [st.StepResult(0.06, 0.06 * k, 0.0, matches, 0.1, 0.1) for k in scales]
 
     def test_fit(self):
         fit = st.fit_axis(self.steps([-84, -85, -86, -85]))
         assert fit.sign == -1 and fit.deg_per_unit == pytest.approx(85) and not fit.problem
 
-    @pytest.mark.parametrize("scales,response", [
-        ([85, 85, -85, 85], 0.5), ([1, 1, 1, 1], 0.5), ([85] * 4, 0.01)])
-    def test_unclear_steps_give_no_sign(self, scales, response):
-        fit = st.fit_axis(self.steps(scales, response))
+    @pytest.mark.parametrize("scales,matches", [
+        ([85, 85, -85, 85], 50), ([1, 1, 1, 1], 50), ([85] * 4, 5)])
+    def test_unclear_steps_give_no_sign(self, scales, matches):
+        fit = st.fit_axis(self.steps(scales, matches))
         assert fit.sign == 0 and fit.problem
+
+    def test_one_stray_step_in_eight_is_ignored(self):
+        fit = st.fit_axis(self.steps([-85] * 7 + [60]))
+        assert fit.sign == -1 and fit.deg_per_unit == pytest.approx(85)
+
+    @pytest.mark.parametrize("answers,expected", [
+        (["", "l", "", "u"], {"pan_sign": -1, "tilt_sign": 1}),
+        (["", "R", "", "down"], {"pan_sign": 1, "tilt_sign": -1}),
+        (["", "?", "", "u"], None), (["", "r", "", ""], None)])
+    def test_by_eye(self, answers, expected):
+        link, queue = FakeLink(), iter(answers)
+        assert st.ask_by_eye(link, lambda q: next(queue), lambda s: None) == expected
+        assert link.targets[-1] == (0.0, 0.0)            # always ends at home
+        assert max(max(abs(p), abs(t)) for p, t in link.targets) <= st.BY_EYE_MOVE + 1e-9
 
     def test_save_keeps_the_colours(self, tmp_path):
         path = tmp_path / "tuned.yaml"
