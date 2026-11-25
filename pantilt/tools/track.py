@@ -1,0 +1,267 @@
+"""Track an object live with the pan-tilt rig.
+
+    python -m pantilt.tools.track --dry-run               # no rig: nothing is sent
+    python -m pantilt.tools.track                         # the rig, starts disarmed
+    python -m pantilt.tools.track --a tennis_ball         # Object A = tennis ball
+    python -m pantilt.tools.track --dry-run --source clip.mp4
+
+Measure the axis signs first: python -m pantilt.tools.rig_steptest --save
+
+Keys:
+    a         arm the motors / disarm them (the rig holds)
+    space     STOP: disarm at once and hold
+    h         ramp home, then disarm
+    1  2      switch between Object A and Object B (3 = C, not built yet)
+    -  =      lower / raise the gain
+    w         record the raw video of this run, on or off
+    m         show or hide the detection mask
+    q / Esc   ramp home and quit
+
+Opening the port restarts the board, which moves the rig to its home position.
+Every run is logged under data/logs/.
+"""
+
+from __future__ import annotations
+
+import argparse
+import time
+from dataclasses import asdict
+
+import cv2
+
+from pantilt.camera import open_source
+from pantilt.config import CameraConfig, load_config
+from pantilt.control import ControlConfig, Controller, RigConfig
+from pantilt.detection import make_detector
+from pantilt.engine import Engine
+from pantilt.geometry import CameraModel
+from pantilt.metrics import FpsMeter
+from pantilt.overlay import draw_overlay, mask_inset, put_text
+from pantilt.runlog import RunLog
+from pantilt.serial_link import DryRunLink, RigLink, RigLinkError
+
+WINDOW = "Tracking"
+KP_MIN, KP_MAX = 0.5, 12.0
+CAMERA_TIMEOUT_S = 3.0
+AMBER, RED, GREEN = (0, 180, 255), (0, 0, 255), (0, 220, 0)
+
+
+class Slots:
+    """Objects A and B, with one detector each, built when first used."""
+
+    def __init__(self, config: dict, a: str, b: str) -> None:
+        self.config = config
+        self.names = {"A": a, "B": b}
+        self._made: dict = {}
+        self.active = "A"
+
+    def select(self, slot: str):
+        if slot not in self._made:
+            self._made[slot] = make_detector(self.config["objects"][self.names[slot]])
+        self.active = slot
+        return self._made[slot][1]
+
+    @property
+    def name(self) -> str:
+        return self.names[self.active]
+
+    @property
+    def label(self) -> str:
+        return self._made[self.active][0].label
+
+
+def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | None:
+    """Apply one key press. Returns a message for the user, if any."""
+    if key == ord("a"):
+        if engine.armed or engine.homing:
+            engine.disarm()
+            return "disarmed, holding"
+        refused = engine.arm()
+        return f"cannot arm: {refused}" if refused else "ARMED"
+    if key == ord(" "):
+        engine.disarm("stop key")
+        return "STOPPED, holding"
+    if key == ord("h"):
+        engine.home()
+        return "going home"
+    if key in (ord("1"), ord("2")):
+        slot = "A" if key == ord("1") else "B"
+        engine.set_detector(slots.select(slot))
+        log.event(f"object {slot}: {slots.name}")
+        return f"object {slot}: {slots.name}"
+    if key == ord("3"):
+        return "Object C is not built yet"
+    if key in (ord("-"), ord("=")):
+        cfg = engine.controller.cfg
+        old = cfg.kp_per_s
+        cfg.kp_per_s = min(KP_MAX, max(KP_MIN, old + (0.5 if key == ord("=") else -0.5)))
+        # The per-frame cap follows the gain, or raising it would do nothing.
+        cfg.alpha_max *= cfg.kp_per_s / old
+        log.event(f"kp_per_s {old:g} -> {cfg.kp_per_s:g}, alpha_max {cfg.alpha_max:.3f}")
+        return f"gain {cfg.kp_per_s:g}"
+    if key == ord("w"):
+        log.recording = not log.recording
+        log.event(f"recording {'on' if log.recording else 'off'}")
+        return f"recording {'on' if log.recording else 'off'}"
+    return None
+
+
+def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: RunLog,
+         message: str, show_mask: bool):
+    pan, tilt = result.command
+    flags = result.control.flags if result.control else ""
+    rtt = f"{stats.last_rtt_s * 1000:.0f} ms" if stats.last_rtt_s else "-"
+    view = draw_overlay(
+        result.frame.image, camera, result.detection,
+        title=f"[{slots.active}] {slots.label}", fps=fps,
+        extra_lines=[
+            f"cmd  pan {pan:+.3f}  tilt {tilt:+.3f}   {result.mode} {flags}",
+            f"link {result.link_state}  sent {stats.sent}  OK {stats.acked}  "
+            f"missed {stats.timeouts}  reply {rtt}",
+            f"gain {engine.controller.cfg.kp_per_s:g}",
+        ])
+    h, w = view.shape[:2]
+    state, colour = ("HOMING", AMBER) if engine.homing else (
+        ("ARMED", RED) if engine.armed else ("DISARMED", GREEN))
+    if result.link_state == "dry-run":
+        state += " (DRY RUN)"
+    put_text(view, state, (w - 190, 24), colour, 0.6)
+    if log.recording:
+        put_text(view, "REC", (w - 190, 48), RED, 0.6)
+    if message:
+        put_text(view, message, (10, h - 34), AMBER)
+    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  w rec  q quit",
+             (10, h - 12), scale=0.45)
+    if show_mask and result.detection.mask is not None:
+        view = mask_inset(view, result.detection.mask)
+    return view
+
+
+def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
+        max_frames: int | None = None) -> None:
+    """The main loop: one engine step per frame, then draw and handle keys."""
+    fps = FpsMeter()
+    show_mask, message, message_until = False, "", 0.0
+    frames, last_frame_at = 0, time.monotonic()
+    if show:
+        cv2.namedWindow(WINDOW, cv2.WINDOW_AUTOSIZE)
+    while max_frames is None or frames < max_frames:
+        frame = source.read(timeout=0.2) if source.live else source.read()
+        now = time.monotonic()
+        if frame is None:
+            engine.idle()                # the rig holds
+            if not source.live or now - last_frame_at > CAMERA_TIMEOUT_S:
+                print("End of video." if not source.live else "The camera stopped.")
+                return
+            # Keys must still work while the camera is stalled.
+            if show and (cv2.waitKey(1) & 0xFF) == ord(" "):
+                engine.disarm("stop key")
+            continue
+        last_frame_at = now
+        frames += 1
+        start = time.perf_counter()
+        result = engine.step(frame)
+        stats = engine.link.stats
+        log.write(result, slots.name, stats, (time.perf_counter() - start) * 1000)
+        for event in result.events:
+            print(f"  {event}")
+        if not show:
+            continue
+        if now > message_until:
+            message = ""
+        cv2.imshow(WINDOW, draw(result, engine.camera, slots, engine, stats, fps.tick(), log,
+                                message, show_mask))
+        key = cv2.waitKey(1) & 0xFF
+        if key in (ord("q"), 27):
+            return
+        if key == ord("m"):
+            show_mask = not show_mask
+        elif key != 255:
+            reply = handle_key(key, engine, slots, log)
+            if reply:
+                print(reply)
+                message, message_until = reply, now + 2.5
+
+
+def main(argv: list[str] | None = None) -> int:
+    config = load_config()
+    objects = list(config["objects"])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dry-run", action="store_true", help="do not open the serial port")
+    parser.add_argument("--port", help="serial port (default: auto-detect)")
+    parser.add_argument("--source", help="camera index, 'auto' or a video file")
+    parser.add_argument("--a", default="ping_pong_ball", choices=objects, help="Object A")
+    parser.add_argument("--b", default="stress_ball", choices=objects, help="Object B")
+    parser.add_argument("--kp", type=float, help="starting gain (default: from config)")
+    parser.add_argument("--no-tuned", action="store_true",
+                        help="ignore tuned colours (the rig's measured signs are kept)")
+    parser.add_argument("--no-window", action="store_true", help="run without a display")
+    parser.add_argument("--frames", type=int, help="stop after this many frames")
+    args = parser.parse_args(argv)
+    if args.no_tuned:
+        config["objects"] = load_config(tuned_path=None)["objects"]
+
+    cam_cfg = CameraConfig.from_dict(config["camera"])
+    control = ControlConfig.from_dict(config.get("control", {}))
+    rig = RigConfig.from_dict(config.get("rig", {}))
+    if args.kp is not None:
+        if not KP_MIN <= args.kp <= KP_MAX:
+            parser.error(f"--kp must be between {KP_MIN} and {KP_MAX}")
+        control.alpha_max *= args.kp / control.kp_per_s
+        control.kp_per_s = args.kp
+
+    source_name = args.source if args.source is not None else cam_cfg.source
+    source = open_source(source_name, cam_cfg.width, cam_cfg.height, cam_cfg.fps,
+                         realtime=not args.no_window)
+    if not source.live and not args.dry_run:
+        source.close()
+        parser.error("a video file cannot steer the rig: add --dry-run")
+    print(f"Source: {getattr(source, 'name', source_name)} "
+          f"{source.width}x{source.height} at {source.fps:.0f} FPS")
+
+    if args.dry_run:
+        link = DryRunLink()
+    else:
+        link = RigLink(args.port, keepalive_s=rig.keepalive_s, hold_dither=rig.hold_dither)
+        print("Opening the port. The board restarts and the rig goes to its home position.")
+    try:
+        link.open()
+    except RigLinkError as exc:
+        print(exc)
+        source.close()
+        return 1
+
+    camera = CameraModel(source.width, source.height, cam_cfg.hfov_deg, cam_cfg.vfov_deg)
+    engine = Engine(camera, Controller(control, rig), link)
+    slots = Slots(config, args.a, args.b)
+    log = None
+    try:
+        engine.set_detector(slots.select("A"))
+        log = RunLog(slots.name, {
+            "link": "dry-run" if args.dry_run else link.stats.port,
+            "source": str(source_name), "control": asdict(control), "rig": asdict(rig),
+            "objects": {s: config["objects"][n] for s, n in slots.names.items()},
+            "tuned_colours": not args.no_tuned})
+        if not rig.signs_known:
+            print("The axis signs are not measured yet, so the rig cannot be armed. "
+                  "Run: python -m pantilt.tools.rig_steptest --save")
+        run(source, engine, slots, log, show=not args.no_window, max_frames=args.frames)
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        try:
+            engine.shutdown()
+        finally:
+            link.close()
+            source.close()
+            cv2.destroyAllWindows()
+            if log is not None:
+                summary = log.close()
+                print(f"\nLog: {log.folder}")
+                for name, value in summary.items():
+                    print(f"  {name}: {value}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

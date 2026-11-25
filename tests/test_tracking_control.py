@@ -1,0 +1,432 @@
+"""Tests for the controller, the engine, the run log and the step test."""
+
+import json
+import math
+import os
+import time
+
+import cv2
+import numpy as np
+import pytest
+
+from pantilt.camera import Frame
+from pantilt.config import load_config
+from pantilt.control import AxisController, ControlConfig, Controller, RigConfig
+from pantilt.detection.base import Detection, DetectionResult
+from pantilt.engine import ACQUIRING, HOLDING, HOMING, SEARCHING, TRACKING, Engine
+from pantilt.geometry import CameraModel
+from pantilt.mock_board import MockBoard
+from pantilt.runlog import RunLog, summarise
+from pantilt.serial_link import DryRunLink, LinkStats, RigLink
+from pantilt.tools import rig_steptest as st
+from pantilt.tools import track
+
+DT = 1 / 30
+CAMERA = CameraModel(640, 480, 45.2, 34.7)
+KNOWN = dict(pan_sign=1, tilt_sign=1)
+
+
+def simulate(target, cfg=None, delay=4, frames=200, sign=1.0, limit=80.0, dt=DT):
+    """One axis chasing target(i) when a command shows ``delay`` frames later."""
+    axis = AxisController(cfg or ControlConfig(), limit)
+    history = [0.0] * (delay + 1)
+    errors = []
+    for i in range(frames):
+        error = target(i) - sign * history[-1 - delay]
+        errors.append(error)
+        axis.step(error, dt)
+        history.append(axis.command_deg)
+    return errors, axis, history
+
+
+class TestAxis:
+    @pytest.mark.parametrize("dt,delay", [(1 / 30, 4), (1 / 15, 2)])
+    def test_settles_without_overshoot(self, dt, delay):
+        errors, axis, _ = simulate(lambda i: 10.0, dt=dt, delay=delay, frames=300)
+        assert min(errors) > -0.5
+        assert abs(errors[-1]) < 0.3
+
+    def test_follows_a_slow_target(self):
+        errors, _, _ = simulate(lambda i: 5.0 * i * DT, frames=240)   # 5 deg/s
+        assert abs(errors[-1]) < 4.0
+
+    def test_reversed_sign_runs_to_the_limit_and_no_further(self):
+        _, axis, _ = simulate(lambda i: 5.0, sign=-1.0, frames=600, limit=30.0)
+        assert axis.command_deg == 30.0
+
+    def test_leaves_the_limit_at_once(self):
+        _, axis, _ = simulate(lambda i: 500.0, frames=300, limit=30.0)
+        axis.step(-5.0, DT)
+        assert axis.command_deg < 30.0           # no wind-up
+
+    def test_deadband_has_two_thresholds(self):
+        axis = AxisController(ControlConfig(), 80)
+        assert axis.step(0.6, DT).in_deadband
+        assert not axis.step(0.9, DT).in_deadband
+        assert not axis.step(0.6, DT).in_deadband    # still moving
+        assert axis.step(0.2, DT).in_deadband
+        assert axis.step(0.6, DT).in_deadband        # at rest again
+
+    def test_still_object_with_jitter_does_not_hunt(self):
+        rng = np.random.default_rng(1)
+        axis = AxisController(ControlConfig(), 80)
+        for _ in range(300):
+            axis.step(float(rng.normal(0, 0.15)), DT)
+        assert axis.command_deg == 0.0
+
+    def test_speed_and_speeding_up_are_limited(self):
+        _, _, h = simulate(lambda i: 60.0, cfg=ControlConfig(alpha_max=1.0, kp_per_s=12))
+        steps = np.diff(h)
+        assert steps.max() <= 60.0 * DT + 1e-9
+        assert np.diff(steps).max() <= 1.3 + 1e-9
+        assert steps.max() > 1.9                     # the limit is reached
+
+    def test_reversing_starts_from_rest(self):
+        axis = AxisController(ControlConfig(kp_per_s=12, alpha_max=1.0), 80)
+        for _ in range(5):
+            axis.step(20.0, DT)
+        assert abs(axis.step(-20.0, DT).step_deg) <= 1.3 + 1e-9
+
+    def test_long_gap_cannot_make_a_big_step(self):
+        axis = AxisController(ControlConfig(), 80)
+        assert axis.step(20.0, 100.0).step_deg <= 1.3
+
+    def test_repeated_long_gaps_stay_inside_the_rate_limit(self):
+        axis = AxisController(ControlConfig(kp_per_s=12, alpha_max=1.0), 1e6)
+        steps = [axis.step(60.0, 100.0).step_deg for _ in range(20)]
+        assert max(steps) == pytest.approx(60.0 * 0.2)
+
+    @pytest.mark.parametrize("bad", [math.nan, math.inf])
+    def test_bad_numbers_are_refused_and_change_nothing(self, bad):
+        c = Controller(ControlConfig(), RigConfig(**KNOWN))
+        with pytest.raises(ValueError):
+            c.step(5.0, bad, DT)
+        assert c.command == (0.0, 0.0)
+
+
+class TestConfig:
+    def test_default_file_loads_and_signs_start_unknown(self):
+        config = load_config(tuned_path=None)
+        assert ControlConfig.from_dict(config["control"]) == ControlConfig()
+        rig = RigConfig.from_dict(config["rig"])
+        assert rig == RigConfig() and not rig.signs_known
+
+    @pytest.mark.parametrize("cls,bad", [
+        (ControlConfig, {"kp": 3}), (ControlConfig, {"kp_per_s": 0}),
+        (ControlConfig, {"deadband_out_deg": 2}), (ControlConfig, {"alpha_max": 2}),
+        (RigConfig, {"pan_sign": 2}), (RigConfig, {"pan_limit": 1.5})])
+    def test_bad_values_are_refused(self, cls, bad):
+        with pytest.raises(ValueError):
+            cls.from_dict(bad)
+
+    def test_signs_and_scale(self):
+        c = Controller(ControlConfig(), RigConfig(pan_sign=-1, tilt_sign=1,
+                                                  pan_deg_per_unit=50, tilt_deg_per_unit=25))
+        c.pan.command_deg, c.tilt.command_deg = 5.0, 5.0
+        assert c.command == pytest.approx((-0.1, 0.2))
+
+
+class FakeDetector:
+    """Reports the object at ``at`` (pixels), or nothing when it is None."""
+
+    def __init__(self, at=(320, 240)):
+        self.at = at
+
+    def detect(self, image):
+        best = None
+        if self.at:
+            best = Detection(self.at[0], self.at[1], (0, 0, 5, 5), 20, 0.9, 5.0)
+        return DetectionResult(best, [best] if best else [])
+
+
+class FakeLink:
+    def __init__(self, state="ready"):
+        self.state, self.targets = state, []
+
+    def set_target(self, pan, tilt):
+        self.targets.append((pan, tilt))
+
+    @property
+    def stats(self):
+        return LinkStats(state=self.state)
+
+
+class Rig:
+    """An engine with fakes around it and a clock that ticks once per step."""
+
+    def __init__(self, at=(420, 140), link=None, rig=None):
+        self.link = link or FakeLink()
+        self.detector = FakeDetector(at)
+        self.engine = Engine(CAMERA, Controller(ControlConfig(), rig or RigConfig(**KNOWN)),
+                             self.link)
+        self.engine.set_detector(self.detector)
+        self.i = 0
+
+    def step(self, n=1):
+        for _ in range(n):
+            frame = Frame(np.zeros((480, 640, 3), np.uint8), self.i, self.i * DT)
+            result = self.engine.step(frame)
+            self.i += 1
+        return result
+
+
+class TestEngine:
+    def test_sends_nothing_until_armed(self):
+        rig = Rig()
+        assert rig.step(10).mode == TRACKING
+        assert rig.link.targets == []
+        assert rig.engine.arm() is None
+        rig.step(3)
+        assert rig.link.targets
+
+    def test_moves_towards_the_object(self):
+        rig = Rig(at=(420, 140))                 # right of centre and above it
+        rig.engine.arm()
+        pan, tilt = rig.step(10).command
+        assert pan > 0 and tilt > 0
+
+    def test_waits_for_consecutive_detections(self):
+        rig = Rig()
+        rig.engine.arm()
+        assert rig.step().mode == ACQUIRING and not rig.link.targets
+        assert rig.step().mode == TRACKING and rig.link.targets
+
+    def test_a_lost_object_freezes_the_command(self):
+        rig = Rig()
+        rig.engine.arm()
+        last = rig.step(20).command
+        rig.detector.at = None
+        for _ in range(30):
+            result = rig.step()
+            assert result.command == last and result.mode == HOLDING
+        assert rig.link.targets[-1] == last
+
+    def test_never_seen_is_searching(self):
+        rig = Rig(at=None)
+        rig.engine.arm()
+        assert rig.step(5).mode == SEARCHING and not rig.link.targets
+
+    def test_switching_object_does_not_move_the_rig(self):
+        rig = Rig()
+        rig.engine.arm()
+        before = rig.step(20).command
+        rig.engine.set_detector(FakeDetector(None))
+        assert rig.step(10).command == before
+
+    def test_will_not_arm_without_signs(self):
+        rig = Rig(rig=RigConfig(pan_sign=1, tilt_sign=0))
+        assert "signs" in rig.engine.arm()
+        rig.step(10)
+        assert not rig.engine.armed and not rig.link.targets
+
+    def test_will_not_arm_while_the_link_is_down(self):
+        assert "booting" in Rig(link=FakeLink("booting")).engine.arm()
+
+    def test_link_loss_disarms_and_replaces_the_old_target(self):
+        rig = Rig()
+        rig.engine.arm()
+        rig.step(20)
+        assert rig.link.targets[-1] != (0.0, 0.0)
+        rig.link.state = "reconnecting"
+        rig.step()
+        assert not rig.engine.armed and rig.link.targets[-1] == (0.0, 0.0)
+        rig.link.state = "ready"
+        n = len(rig.link.targets)
+        rig.step(10)
+        assert len(rig.link.targets) == n        # stays disarmed
+
+    def test_link_loss_is_noticed_without_frames(self):
+        rig = Rig()
+        rig.engine.arm()
+        rig.step(20)
+        rig.link.state = "reconnecting"
+        rig.engine.idle()
+        assert not rig.engine.armed and rig.link.targets[-1] == (0.0, 0.0)
+
+    def test_stop_holds_at_the_current_command(self):
+        rig = Rig()
+        rig.engine.arm()
+        before = rig.step(20).command
+        rig.engine.disarm()
+        n = len(rig.link.targets)
+        assert rig.step(20).command == before and len(rig.link.targets) == n
+
+    def test_home_ramps_and_disarms(self):
+        rig = Rig()
+        rig.engine.arm()
+        rig.step(60)
+        start = len(rig.link.targets)
+        rig.engine.home()
+        assert rig.step().mode == HOMING
+        rig.step(100)
+        pans = np.array([t[0] for t in rig.link.targets[start - 1:]]) * 85.0
+        assert pans[-1] == 0 and np.abs(np.diff(pans)).max() <= 30 * DT + 1e-6
+        assert not rig.engine.armed and not rig.engine.homing
+
+    def test_shutdown_ramps_home(self):
+        rig = Rig()
+        rig.engine.arm()
+        rig.step(60)
+        start = len(rig.link.targets)
+        rig.engine.shutdown(sleep=lambda s: None)
+        pans = np.array([t[0] for t in rig.link.targets[start - 1:]]) * 85.0
+        assert pans[-1] == 0 and len(pans) > 5
+        assert np.abs(np.diff(pans)).max() <= 30 * DT + 1e-6
+
+    def test_non_finite_detection_counts_as_lost(self):
+        rig = Rig()
+        rig.engine.arm()
+        last = rig.step(20).command
+        rig.detector.at = (math.nan, 100)
+        assert rig.step(5).command == last
+
+
+@pytest.mark.skipif(not hasattr(os, "openpty"), reason="needs pseudo-terminals")
+def test_engine_drives_the_mock_board_over_serial():
+    with MockBoard() as board, RigLink(board.port, boot_wait_s=0.05) as link:
+        rig = Rig(link=link)
+        assert rig.engine.arm() is None
+        for _ in range(30):
+            rig.step()
+            time.sleep(0.01)
+        expected = rig.engine.controller.command
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline and (
+                not board.last() or abs(board.last().pan - expected[0]) > 0.001):
+            time.sleep(0.01)
+        assert board.last().pan == pytest.approx(expected[0], abs=0.001)
+        assert board.last().tilt == pytest.approx(expected[1], abs=0.001)
+        assert link.stats.acked > 5 and board.rejected_lines == 0
+
+
+class TestRunLog:
+    def test_rows_summary_and_video(self, tmp_path):
+        rig = Rig(link=DryRunLink())
+        log = RunLog("ball", {"link": "dry-run"}, base=tmp_path)
+        rig.engine.arm()
+        log.recording = True
+        for _ in range(30):
+            log.write(rig.step(), "ball", rig.link.stats, 1.0)
+        rig.detector.at = None
+        for _ in range(10):
+            log.write(rig.step(), "ball", rig.link.stats, 1.0)
+        log.close()
+        s = json.loads((log.folder / "summary.json").read_text())
+        assert s["frames"] == 40 and s["fps"] == pytest.approx(30, abs=0.1)
+        assert s["found_pct"] == 75.0
+        assert s["mode_pct"][HOLDING] == 25.0
+        assert s["error_px"]["frames"] == 29         # the first frame is ACQUIRING
+        assert s["error_px"]["median"] == pytest.approx(math.hypot(100, 100), abs=0.1)
+        assert "armed" in (log.folder / "events.csv").read_text()
+        cap = cv2.VideoCapture(str(log.folder / "video.avi"))
+        assert int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) == 40
+
+    def test_disarmed_frames_are_not_scored(self, tmp_path):
+        rig = Rig()
+        log = RunLog("ball", {}, base=tmp_path)
+        for _ in range(10):
+            log.write(rig.step(), "ball", rig.link.stats, 1.0)
+        assert "error_px" not in log.close()
+
+    def test_two_runs_in_one_second_keep_separate_folders(self, tmp_path):
+        a, b = RunLog("x", {}, tmp_path), RunLog("x", {}, tmp_path)
+        assert a.folder != b.folder
+        a.close(), b.close()
+
+    def test_empty(self):
+        assert summarise([]) == {"frames": 0}
+
+
+class TestKeys:
+    def make(self, tmp_path):
+        rig = Rig()
+        slots = track.Slots(load_config(tuned_path=None), "ping_pong_ball", "stress_ball")
+        rig.engine.set_detector(slots.select("A"))
+        return rig, slots, RunLog("x", {}, tmp_path)
+
+    def test_arm_stop_and_switch(self, tmp_path):
+        rig, slots, log = self.make(tmp_path)
+
+        def press(k):
+            return track.handle_key(ord(k), rig.engine, slots, log)
+        press("a")
+        assert rig.engine.armed
+        press(" ")
+        assert not rig.engine.armed
+        first = rig.engine.detector
+        press("2")
+        assert slots.name == "stress_ball" and rig.engine.detector is not first
+        press("1")
+        assert rig.engine.detector is first
+        assert "not built" in press("3")
+        log.close()
+
+    def test_gain_keys_change_the_response_and_stay_in_range(self, tmp_path):
+        rig, slots, log = self.make(tmp_path)
+        cfg = rig.engine.controller.cfg
+        cap = cfg.alpha_max
+        for _ in range(40):
+            track.handle_key(ord("="), rig.engine, slots, log)
+        assert cfg.kp_per_s == track.KP_MAX and cfg.alpha_max > cap
+        for _ in range(60):
+            track.handle_key(ord("-"), rig.engine, slots, log)
+        assert cfg.kp_per_s == track.KP_MIN and cfg.alpha_max < cap
+        log.close()
+
+
+def scene():
+    rng = np.random.default_rng(3)
+    small = rng.integers(0, 255, (80, 100), np.uint8)
+    return cv2.GaussianBlur(cv2.resize(small, (800, 640)), (0, 0), 2)
+
+
+def look(pan_px, tilt_px):
+    """The view when the camera has turned right and up by these many pixels."""
+    x, y = 80 + pan_px, 80 - tilt_px
+    return cv2.cvtColor(scene()[y:y + 480, x:x + 640], cv2.COLOR_GRAY2BGR)
+
+
+class TestStepTest:
+    @pytest.mark.parametrize("right,up", [(40, 0), (-40, 0), (0, 40), (0, -40)])
+    def test_turn_direction_comes_from_the_picture(self, right, up):
+        dx, dy, response = st.picture_shift(st.to_grey(look(0, 0)), st.to_grey(look(right, up)))
+        yaw, pitch = st.camera_turn(dx, dy, CAMERA)
+        assert yaw == pytest.approx(math.degrees(math.atan2(right, CAMERA.fx)), abs=0.1)
+        assert pitch == pytest.approx(math.degrees(math.atan2(up, CAMERA.fy)), abs=0.1)
+        assert response > st.MIN_RESPONSE
+
+    def test_the_error_agrees_with_the_controller(self):
+        # A thing right of centre must get closer when the camera turns right.
+        yaw, _ = CAMERA.angle_error(400, 240)
+        assert yaw > 0 and st.camera_turn(-40, 0, CAMERA)[0] > 0
+
+    def test_delay_and_rise(self):
+        times = [i * DT for i in range(30)]
+        turns = [0.0 if i < 4 else min(5.0, (i - 3) * 1.0) for i in range(30)]
+        s = st.analyse_step(0.06, times, turns, [0.0] * 30, 0.5)
+        assert s.delta_deg == 5.0
+        assert s.delay_s == pytest.approx(4 * DT) and s.rise_s == pytest.approx(4 * DT)
+
+    def steps(self, scales, response=0.5):
+        return [st.StepResult(0.06, 0.06 * k, 0.0, response, 0.1, 0.1) for k in scales]
+
+    def test_fit(self):
+        fit = st.fit_axis(self.steps([-84, -85, -86, -85]))
+        assert fit.sign == -1 and fit.deg_per_unit == pytest.approx(85) and not fit.problem
+
+    @pytest.mark.parametrize("scales,response", [
+        ([85, 85, -85, 85], 0.5), ([1, 1, 1, 1], 0.5), ([85] * 4, 0.01)])
+    def test_unclear_steps_give_no_sign(self, scales, response):
+        fit = st.fit_axis(self.steps(scales, response))
+        assert fit.sign == 0 and fit.problem
+
+    def test_save_keeps_the_colours(self, tmp_path):
+        path = tmp_path / "tuned.yaml"
+        path.write_text("objects:\n  ping_pong_ball:\n    hsv_low: [1, 2, 3]\n")
+        st.save_rig({"pan_sign": -1, "tilt_sign": 1}, path)
+        config = load_config(tuned_path=path)
+        assert config["objects"]["ping_pong_ball"]["hsv_low"] == [1, 2, 3]
+        assert RigConfig.from_dict(config["rig"]).signs_known
+        with pytest.raises(ValueError):
+            st.save_rig({"pan_sign": 7}, path)
+        assert load_config(tuned_path=path)["rig"]["pan_sign"] == -1
