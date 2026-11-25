@@ -1,0 +1,169 @@
+"""The tracking loop without any user interface.
+
+``Engine.step(frame)`` runs once per camera frame, on one thread: detect the
+object, decide the mode, move the command, send it. It never draws, so the
+live tool and the tests drive exactly the same code.
+
+Modes:
+
+    SEARCHING   no object, and none seen since control started or was reset
+    ACQUIRING   seen, but not yet on enough consecutive frames to move
+    TRACKING    following the object
+    HOLDING     the object was lost: the command is frozen
+    HOMING      ramping back to 0 0, then disarming
+
+The engine starts disarmed. While disarmed it detects and reports the error
+but sends nothing new; the link keeps resending the last command, so the rig
+holds its position.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+from dataclasses import dataclass
+
+from pantilt.camera import Frame
+from pantilt.control import Controller, ControlStep
+from pantilt.detection.base import DetectionResult
+from pantilt.geometry import CameraModel
+
+SEARCHING, ACQUIRING, TRACKING = "SEARCHING", "ACQUIRING", "TRACKING"
+HOLDING, HOMING = "HOLDING", "HOMING"
+
+
+@dataclass
+class StepResult:
+    """Everything that happened on one frame."""
+
+    frame: Frame
+    detection: DetectionResult
+    mode: str
+    armed: bool
+    error_px: tuple[float, float] | None       # (right, up), from the raw detection
+    error_deg: tuple[float, float] | None
+    command: tuple[float, float]               # command units
+    control: ControlStep | None                # None when no step was made
+    link_state: str
+    events: list[str]
+
+
+class Engine:
+    def __init__(self, camera: CameraModel, controller: Controller, link) -> None:
+        self.camera = camera
+        self.controller = controller
+        self.link = link
+        self.detector = None
+        self.armed = False
+        self.homing = False
+        self._seen = 0                  # consecutive frames with a detection
+        self._was_tracking = False
+        self._last_t: float | None = None
+        self._events: list[str] = []
+        self._was_up = False
+
+    # ------------------------------------------------------ operator actions
+    def set_detector(self, detector) -> None:
+        """Switch object: forget the old target, and leave the rig where it is."""
+        self.detector = detector
+        self._forget()
+
+    def arm(self) -> str | None:
+        """Allow motion. Returns the reason if it is refused."""
+        state = self.link.stats.state
+        if state not in ("ready", "dry-run"):
+            return f"the serial link is {state}"
+        if state == "ready" and not self.controller.rig.signs_known:
+            return "the axis signs are not measured: run pantilt.tools.rig_steptest"
+        self._forget()
+        self.homing = False
+        self.armed = True
+        self._events.append("armed")
+        return None
+
+    def disarm(self, reason: str = "operator") -> None:
+        """Stop moving and hold."""
+        if self.armed or self.homing:
+            self._events.append(f"disarmed: {reason}")
+        self.armed = self.homing = False
+        self._forget()
+
+    def home(self) -> None:
+        """Ramp home from here, then disarm."""
+        if self.link.stats.state in ("ready", "dry-run"):
+            self.armed = False
+            self.homing = True
+            self._forget()
+            self._events.append("homing")
+
+    # ------------------------------------------------------------ every frame
+    def step(self, frame: Frame) -> StepResult:
+        dt = 0.0 if self._last_t is None else frame.t - self._last_t
+        self._last_t = frame.t
+        link_state = self._check_link()
+
+        detection = self.detector.detect(frame.image)
+        error_px = error_deg = None
+        if detection.best is not None:
+            x, y = detection.best.cx, detection.best.cy
+            if math.isfinite(x) and math.isfinite(y):
+                error_px = self.camera.pixel_error(x, y)
+                error_deg = self.camera.angle_error(x, y)
+
+        self._seen = self._seen + 1 if error_deg is not None else 0
+        control = None
+        if self.homing:
+            mode = HOMING
+            if self.controller.ramp_home(dt):
+                self.homing = False
+                self._events.append("home")
+            self.link.set_target(*self.controller.command)
+        elif error_deg is None:
+            mode = HOLDING if self._was_tracking else SEARCHING
+            self.controller.rest()
+        elif self._seen < self.controller.cfg.move_after_frames:
+            mode = ACQUIRING
+        else:
+            mode = TRACKING
+            if self.armed:
+                self._was_tracking = True
+                control = self.controller.step(*error_deg, dt)
+                self.link.set_target(*self.controller.command)
+
+        events, self._events = self._events, []
+        return StepResult(frame, detection, mode, self.armed, error_px, error_deg,
+                          self.controller.command, control, link_state, events)
+
+    def idle(self) -> None:
+        """Call when no frame arrived, so that a dropped link is still noticed."""
+        self._check_link()
+        self.controller.rest()
+        self._seen = 0
+
+    def _check_link(self) -> str:
+        """Disarm when the link drops. The board restarts at home on reconnecting."""
+        state = self.link.stats.state
+        up = state in ("ready", "dry-run")
+        if self._was_up and not up:
+            self.disarm(f"serial link {state}")
+            self.controller.at_home()
+            # Replaces the old target, which the link would otherwise resend
+            # (one full-speed jump) as soon as the board is back.
+            self.link.set_target(*self.controller.command)
+        self._was_up = up
+        return state
+
+    def _forget(self) -> None:
+        self._seen = 0
+        self._was_tracking = False
+        self.controller.rest()
+
+    def shutdown(self, period_s: float = 1 / 30, sleep=time.sleep) -> None:
+        """Ramp home (blocking) so that closing the link does not jump there."""
+        self.armed = self.homing = False
+        while self.link.stats.state in ("ready", "dry-run"):
+            done = self.controller.ramp_home(period_s)
+            self.link.set_target(*self.controller.command)
+            if done:
+                return
+            sleep(period_s)
