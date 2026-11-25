@@ -27,7 +27,8 @@ from pantilt.bag import BagWriter
 LOG_DIR = Path(__file__).resolve().parent.parent / "data" / "logs"
 FRAME_FIELDS = [
     "frame", "t_s", "object", "mode", "armed", "x", "y", "confidence",
-    "err_x_px", "err_y_px", "err_x_deg", "err_y_deg", "cmd_pan", "cmd_tilt", "flags",
+    "err_x_px", "err_y_px", "err_x_deg", "err_y_deg", "size", "gain_scale", "cmd_pan", "cmd_tilt",
+    "flags",
     "detect_ms", "loop_ms", "link", "sent", "acked", "timeouts", "errors",
     "rtt_ms", "video_frame",
 ]
@@ -100,6 +101,8 @@ class RunLog:
             "err_x_px": f"{px[0]:.1f}" if px else "", "err_y_px": f"{px[1]:.1f}" if px else "",
             "err_x_deg": f"{deg[0]:.3f}" if deg else "",
             "err_y_deg": f"{deg[1]:.3f}" if deg else "",
+            "size": f"{result.size:.4f}" if result.size else "",
+            "gain_scale": f"{result.control.gain_scale:.3f}" if result.control else "",
             "cmd_pan": f"{result.command[0]:.4f}", "cmd_tilt": f"{result.command[1]:.4f}",
             "flags": result.control.flags if result.control else "",
             "detect_ms": f"{result.detection.elapsed_ms:.2f}", "loop_ms": f"{loop_ms:.2f}",
@@ -137,7 +140,8 @@ class RunLog:
             err_deg=[round(v, 3) for v in result.error_deg] if found else None,
             pan=round(pan, 4), tilt=round(tilt, 4),
             step_deg=[round(c.pan.step_deg, 4), round(c.tilt.step_deg, 4)] if c else None,
-            flags=c.flags if c else "", sent=sent_at is not None,
+            flags=c.flags if c else "", size=round(result.size, 4) if result.size else None,
+            gain_scale=round(c.gain_scale, 3) if c else None, sent=sent_at is not None,
             t_sent=round(sent_at, 5) if sent_at is not None else None)
         return number
 

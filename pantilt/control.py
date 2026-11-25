@@ -21,6 +21,8 @@ On each axis, every frame:
 5. The command is clamped to the soft limits. Clamping the state itself means
    it cannot wind up beyond them.
 
+The gain can follow the object's size in the image (``SizeGain``).
+
 A step is made only for a fresh detection. With no detection the caller does
 not call ``step``, and the command stays exactly where it was.
 """
@@ -55,12 +57,21 @@ class ControlConfig:
     max_rate_deg_s: float = 60.0
     max_speedup_deg: float = 1.3
     move_after_frames: int = 2
+    size_gain: bool = True
+    size_far: float = 0.08
+    size_near: float = 0.20
+    gain_far: float = 1.0
+    gain_near: float = 1.5
+    size_gain_slew_per_s: float = 0.5
     home_rate_deg_s: float = 30.0
 
     def __post_init__(self) -> None:
         _positive(self, "kp_per_s", "alpha_max", "deadband_in_deg", "soft_zone_deg",
                   "max_rate_deg_s", "max_speedup_deg", "move_after_frames",
-                  "home_rate_deg_s")
+                  "home_rate_deg_s", "size_far", "size_near", "gain_far", "gain_near",
+                  "size_gain_slew_per_s")
+        if self.size_far >= self.size_near:
+            raise ValueError("size_far must be smaller than size_near")
         if not 0 <= self.deadband_out_deg <= self.deadband_in_deg:
             raise ValueError("need 0 <= deadband_out_deg <= deadband_in_deg")
         if not 0 < self.soft_min <= 1 or self.alpha_max > 1:
@@ -104,6 +115,61 @@ class RigConfig:
         return _from_dict(cls, data, "rig")
 
 
+def object_size(bbox, width: int, height: int, radius: float | None = None) -> float:
+    """How much of the frame the object fills: the larger of width and height shares.
+
+    For a round object the fitted circle is used, which does not shrink when a
+    finger covers part of the ball.
+    """
+    w, h = (2 * radius, 2 * radius) if radius else bbox[2:]
+    return max(w / width, h / height)
+
+
+class SizeGain:
+    """Scales the gain with the object's size in the image.
+
+    The idea comes from dynamicTrackingGainLocked in the earlier AMDetector
+    gimbal project: interpolate between two gains by fill ratio, and limit how
+    fast the result changes. Two things differ:
+
+    * The direction. There, small objects first got the HIGHER gain, and a
+      field test found that wrong (its app.yaml, V4.6.1.07): small boxes
+      jitter more for their size, so the gimbal overshot. On this rig's first
+      recorded runs, near balls also moved faster in angle and lagged more at
+      a low gain. So near objects get the higher gain here.
+    * The sizes. A ping-pong ball filled 8 to 20% of the frame height in those
+      runs, so the old 10 to 45% would have left it at one end of the scale.
+
+    A near object also allows more overshoot before its centre leaves the
+    middle of its own disc. The delay limits the gain all the same, whatever
+    the size: the largest gain must be one that does not swing.
+    """
+
+    def __init__(self, cfg: ControlConfig) -> None:
+        self.cfg = cfg
+        self.scale = 1.0
+        self._started = False
+
+    def reset(self) -> None:
+        """New object: start from its own size, not the old one's."""
+        self._started = False
+
+    def update(self, size: float | None, dt: float) -> float:
+        cfg = self.cfg
+        if not cfg.size_gain:
+            self.scale, self._started = 1.0, False
+        elif size is not None and math.isfinite(size) and size > 0:
+            share = (size - cfg.size_far) / (cfg.size_near - cfg.size_far)
+            share = min(max(share, 0.0), 1.0)
+            wanted = cfg.gain_far + (cfg.gain_near - cfg.gain_far) * share
+            if self._started:
+                # A bad size on one frame must not kick the rig.
+                most = cfg.size_gain_slew_per_s * min(max(dt, 0.0), DT_MAX_S)
+                wanted = self.scale + max(-most, min(most, wanted - self.scale))
+            self.scale, self._started = wanted, True
+        return self.scale
+
+
 @dataclass
 class AxisStep:
     """What one axis did on one frame (for the overlay and the log)."""
@@ -129,7 +195,8 @@ class AxisController:
         self._active = False
         self._last_step = 0.0
 
-    def step(self, error_deg: float, dt: float) -> AxisStep:
+    def step(self, error_deg: float, dt: float, gain: float = 1.0) -> AxisStep:
+        """One frame. ``gain`` multiplies the proportional gain and its cap."""
         cfg = self.cfg
         if not math.isfinite(error_deg) or not math.isfinite(dt):
             raise ValueError(f"non-finite control input: error {error_deg!r}, dt {dt!r}")
@@ -145,7 +212,7 @@ class AxisController:
             self._last_step = 0.0
             return info
 
-        alpha = min(1 - math.exp(-cfg.kp_per_s * dt), cfg.alpha_max)
+        alpha = min(1 - math.exp(-cfg.kp_per_s * gain * dt), min(cfg.alpha_max * gain, 1.0))
         soft = cfg.soft_min + (1 - cfg.soft_min) * min(size / cfg.soft_zone_deg, 1.0)
         wanted = alpha * soft * size
         # Speeding up starts from the last step, or from rest after a reversal.
@@ -168,6 +235,7 @@ class ControlStep:
 
     pan: AxisStep = field(default_factory=AxisStep)
     tilt: AxisStep = field(default_factory=AxisStep)
+    gain_scale: float = 1.0
 
     @property
     def flags(self) -> str:
@@ -187,14 +255,21 @@ class Controller:
     def __init__(self, cfg: ControlConfig, rig: RigConfig) -> None:
         self.cfg = cfg
         self.rig = rig
+        self.size_gain = SizeGain(cfg)
         self.pan = AxisController(cfg, rig.pan_limit * rig.pan_deg_per_unit)
         self.tilt = AxisController(cfg, rig.tilt_limit * rig.tilt_deg_per_unit)
 
-    def step(self, yaw_deg: float, pitch_deg: float, dt: float) -> ControlStep:
-        """Move towards an object ``yaw_deg`` right of and ``pitch_deg`` above centre."""
+    def step(self, yaw_deg: float, pitch_deg: float, dt: float,
+             size: float | None = None) -> ControlStep:
+        """Move towards an object ``yaw_deg`` right of and ``pitch_deg`` above centre.
+
+        ``size`` is its share of the frame (see ``object_size``), if known.
+        """
         if not (math.isfinite(yaw_deg) and math.isfinite(pitch_deg)):
             raise ValueError("non-finite control error")     # neither axis has moved
-        return ControlStep(self.pan.step(yaw_deg, dt), self.tilt.step(pitch_deg, dt))
+        scale = self.size_gain.update(size, dt)
+        return ControlStep(self.pan.step(yaw_deg, dt, scale),
+                           self.tilt.step(pitch_deg, dt, scale), scale)
 
     def rest(self) -> None:
         """The object is lost, or control is off: hold the command."""

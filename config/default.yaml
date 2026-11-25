@@ -44,6 +44,15 @@ control:
   max_rate_deg_s: 60.0     # speed limit
   max_speedup_deg: 1.3     # largest increase in step per frame
   move_after_frames: 2     # consecutive detections before moving
+  # Gain by the object's size in the image (larger of its width and height
+  # shares). The ping-pong ball filled 8% (far) to 20% (near) of the height on
+  # the first recorded runs. z switches this on and off while tracking.
+  size_gain: true
+  size_far: 0.08           # at this size or smaller, kp is multiplied by ...
+  gain_far: 1.0
+  size_near: 0.20          # ... and at this size or larger, by ...
+  gain_near: 1.5
+  size_gain_slew_per_s: 0.5   # the multiplier changes at most this fast
   home_rate_deg_s: 30.0    # ramp used for homing and on exit
 
 # OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is

@@ -24,7 +24,7 @@ import time
 from dataclasses import dataclass
 
 from pantilt.camera import Frame
-from pantilt.control import Controller, ControlStep
+from pantilt.control import Controller, ControlStep, object_size
 from pantilt.detection.base import DetectionResult
 from pantilt.geometry import CameraModel
 
@@ -46,6 +46,7 @@ class StepResult:
     control: ControlStep | None                # None when no step was made
     link_state: str
     events: list[str]
+    size: float | None = None                  # share of the frame the object fills
     sent_at: float | None = None               # monotonic time of set_target, if called
 
 
@@ -67,6 +68,7 @@ class Engine:
     def set_detector(self, detector) -> None:
         """Switch object: forget the old target, and leave the rig where it is."""
         self.detector = detector
+        self.controller.size_gain.reset()
         self._forget()
 
     def arm(self) -> str | None:
@@ -104,12 +106,14 @@ class Engine:
         link_state = self._check_link()
 
         detection = self.detector.detect(frame.image)
-        error_px = error_deg = None
+        error_px = error_deg = size = None
         if detection.best is not None:
             x, y = detection.best.cx, detection.best.cy
             if math.isfinite(x) and math.isfinite(y):
                 error_px = self.camera.pixel_error(x, y)
                 error_deg = self.camera.angle_error(x, y)
+                size = object_size(detection.best.bbox, self.camera.width,
+                                   self.camera.height, detection.best.radius)
 
         self._seen = self._seen + 1 if error_deg is not None else 0
         control = sent_at = None
@@ -129,13 +133,13 @@ class Engine:
             mode = TRACKING
             if self.armed:
                 self._was_tracking = True
-                control = self.controller.step(*error_deg, dt)
+                control = self.controller.step(*error_deg, dt, size)
                 sent_at = time.monotonic()
                 self.link.set_target(*self.controller.command)
 
         events, self._events = self._events, []
         return StepResult(frame, detection, mode, self.armed, error_px, error_deg,
-                          self.controller.command, control, link_state, events, sent_at)
+                          self.controller.command, control, link_state, events, size, sent_at)
 
     def idle(self) -> None:
         """Call when no frame arrived, so that a dropped link is still noticed."""

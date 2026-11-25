@@ -13,6 +13,7 @@ Keys:
     h         ramp home, then disarm
     1  2      switch between Object A and Object B (3 = C, not built yet)
     -  =      lower / raise the gain
+    z         size-based gain on or off (near objects get more gain)
     w         pause or resume the recording of the camera's video
     m         show or hide the detection mask
     q / Esc   ramp home and quit
@@ -104,11 +105,25 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
         cfg.alpha_max *= cfg.kp_per_s / old
         log.event(f"kp_per_s {old:g} -> {cfg.kp_per_s:g}, alpha_max {cfg.alpha_max:.3f}")
         return f"gain {cfg.kp_per_s:g}"
+    if key == ord("z"):
+        cfg = engine.controller.cfg
+        cfg.size_gain = not cfg.size_gain
+        log.event(f"size gain {'on' if cfg.size_gain else 'off'}")
+        return f"size gain {'on' if cfg.size_gain else 'off'}"
     if key == ord("w"):
         log.recording = not log.recording
         log.event(f"recording {'on' if log.recording else 'off'}")
         return f"recording {'on' if log.recording else 'off'}"
     return None
+
+
+def gain_text(engine: Engine, result) -> str:
+    cfg = engine.controller.cfg
+    size = f"size {100 * result.size:.0f}%" if result.size else "size -"
+    if not cfg.size_gain:
+        return f"gain {cfg.kp_per_s:g} (size gain off)   {size}"
+    scale = engine.controller.size_gain.scale
+    return f"gain {cfg.kp_per_s:g} x {scale:.2f} = {cfg.kp_per_s * scale:.1f}   {size}"
 
 
 def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: RunLog,
@@ -123,7 +138,7 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
             f"cmd  pan {pan:+.3f}  tilt {tilt:+.3f}   {result.mode} {flags}",
             f"link {result.link_state}  sent {stats.sent}  OK {stats.acked}  "
             f"missed {stats.timeouts}  reply {rtt}",
-            f"gain {engine.controller.cfg.kp_per_s:g}",
+            gain_text(engine, result),
         ])
     h, w = view.shape[:2]
     state, colour = ("HOMING", AMBER) if engine.homing else (
@@ -135,7 +150,7 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
         put_text(view, "REC", (w - 190, 48), RED, 0.6)
     if message:
         put_text(view, message, (10, h - 34), AMBER)
-    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  w rec  q quit",
+    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  z size gain  w rec  q quit",
              (10, h - 12), scale=0.45)
     if show_mask and result.detection.mask is not None:
         view = mask_inset(view, result.detection.mask)
@@ -199,6 +214,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--a", default="ping_pong_ball", choices=objects, help="Object A")
     parser.add_argument("--b", default="stress_ball", choices=objects, help="Object B")
     parser.add_argument("--kp", type=float, help="starting gain (default: from config)")
+    parser.add_argument("--no-size-gain", action="store_true",
+                        help="start with the size-based gain off")
     parser.add_argument("--no-tuned", action="store_true",
                         help="ignore tuned colours (the rig's measured signs are kept)")
     parser.add_argument("--no-video", action="store_true", help="do not record the video")
@@ -220,6 +237,9 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"--kp must be between {KP_MIN} and {KP_MAX}")
         control.alpha_max *= args.kp / control.kp_per_s
         control.kp_per_s = args.kp
+
+    if args.no_size_gain:
+        control.size_gain = False
 
     source_name = args.source if args.source is not None else cam_cfg.source
     source = open_source(source_name, cam_cfg.width, cam_cfg.height, cam_cfg.fps,

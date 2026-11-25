@@ -11,7 +11,8 @@ import pytest
 
 from pantilt.camera import Frame
 from pantilt.config import load_config
-from pantilt.control import AxisController, ControlConfig, Controller, RigConfig
+from pantilt.control import (AxisController, ControlConfig, Controller, RigConfig, SizeGain,
+                             object_size)
 from pantilt.detection.base import Detection, DetectionResult
 from pantilt.engine import ACQUIRING, HOLDING, HOMING, SEARCHING, TRACKING, Engine
 from pantilt.geometry import CameraModel
@@ -114,6 +115,7 @@ class TestConfig:
     @pytest.mark.parametrize("cls,bad", [
         (ControlConfig, {"kp": 3}), (ControlConfig, {"kp_per_s": 0}),
         (ControlConfig, {"deadband_out_deg": 2}), (ControlConfig, {"alpha_max": 2}),
+        (ControlConfig, {"size_far": 0.3}), (ControlConfig, {"gain_near": 0}),
         (RigConfig, {"pan_sign": 2}), (RigConfig, {"pan_limit": 1.5})])
     def test_bad_values_are_refused(self, cls, bad):
         with pytest.raises(ValueError):
@@ -126,16 +128,90 @@ class TestConfig:
         assert c.command == pytest.approx((-0.1, 0.2))
 
 
+class TestSizeGain:
+    def settled(self, size, **kw):
+        return SizeGain(ControlConfig(**kw)).update(size, DT)
+
+    @pytest.mark.parametrize("size,expected", [
+        (0.02, 1.0), (0.08, 1.0), (0.14, 1.25), (0.20, 1.5), (0.9, 1.5)])
+    def test_grows_with_size_between_its_limits(self, size, expected):
+        assert self.settled(size) == pytest.approx(expected)
+
+    def test_direction_can_be_reversed(self):
+        assert self.settled(0.2, gain_far=1.5, gain_near=0.8) == pytest.approx(0.8)
+
+    def test_changes_slowly(self):
+        g = SizeGain(ControlConfig())
+        g.update(0.08, DT)
+        assert g.update(0.5, DT) == pytest.approx(1 + 0.5 * DT)      # one bad size
+        assert g.update(0.5, 100) <= 1 + 0.5 * DT + 0.5 * 0.2        # or a long gap
+        for _ in range(60):
+            g.update(0.5, DT)
+        assert g.scale == pytest.approx(1.5)
+        assert g.update(0.02, DT) == pytest.approx(1.5 - 0.5 * DT)   # shrinking too
+
+    @pytest.mark.parametrize("bad", [None, math.nan, 0.0, -1.0])
+    def test_an_unknown_size_keeps_the_last_gain(self, bad):
+        g = SizeGain(ControlConfig())
+        g.update(0.2, DT)
+        assert g.update(bad, DT) == pytest.approx(1.5)
+
+    def test_off_means_exactly_one(self):
+        g = SizeGain(ControlConfig())
+        g.update(0.2, DT)
+        g.cfg.size_gain = False
+        assert g.update(0.2, DT) == 1.0
+
+    def test_reset_starts_from_the_new_size(self):
+        g = SizeGain(ControlConfig())
+        g.update(0.2, DT)
+        g.reset()
+        assert g.update(0.05, DT) == 1.0
+
+    def test_object_size(self):
+        assert object_size((0, 0, 10, 10), 640, 480, 48) == pytest.approx(0.2)
+        assert object_size((5, 5, 320, 48), 640, 480) == pytest.approx(0.5)
+        assert object_size((5, 5, 64, 240), 640, 480) == pytest.approx(0.5)
+
+    def first_step(self, size, kp=2.0):
+        c = Controller(ControlConfig(kp_per_s=kp, alpha_max=0.08), RigConfig(**KNOWN))
+        return c.step(8.0, 8.0, DT, size)
+
+    def test_a_near_object_is_followed_faster_on_both_axes(self):
+        far, near = self.first_step(0.05), self.first_step(0.3)
+        for axis in ("pan", "tilt"):
+            ratio = getattr(near, axis).step_deg / getattr(far, axis).step_deg
+            assert 1.4 < ratio < 1.5
+        assert (far.gain_scale, near.gain_scale) == (1.0, 1.5)
+
+    def test_the_cap_scales_too(self):
+        a = AxisController(ControlConfig(kp_per_s=12, alpha_max=0.05, max_speedup_deg=9), 80)
+        b = AxisController(ControlConfig(kp_per_s=12, alpha_max=0.05, max_speedup_deg=9), 80)
+        assert b.step(8, DT, 1.5).step_deg == pytest.approx(1.5 * a.step(8, DT).step_deg)
+
+    def test_gain_never_exceeds_one_whole_error(self):
+        a = AxisController(ControlConfig(kp_per_s=1000, alpha_max=1.0, max_speedup_deg=99,
+                                         max_rate_deg_s=9999), 80)
+        assert a.step(8, DT, 1.5).step_deg <= 8
+
+    def test_the_largest_default_gain_does_not_swing_at_the_measured_delay(self):
+        # 8 frames is about the 260 ms measured on the rig; kp 2 x 1.5.
+        cfg = ControlConfig(kp_per_s=2 * 1.5, alpha_max=0.08 * 1.5)
+        errors, _, _ = simulate(lambda i: 10.0, cfg=cfg, delay=8, frames=400)
+        assert max(abs(e) for e in errors[-60:]) < 1.0
+
+
 class FakeDetector:
     """Reports the object at ``at`` (pixels), or nothing when it is None."""
 
     def __init__(self, at=(320, 240)):
         self.at = at
+        self.radius = 5.0
 
     def detect(self, image):
         best = None
         if self.at:
-            best = Detection(self.at[0], self.at[1], (0, 0, 5, 5), 20, 0.9, 5.0)
+            best = Detection(self.at[0], self.at[1], (0, 0, 5, 5), 20, 0.9, self.radius)
         return DetectionResult(best, [best] if best else [])
 
 
@@ -184,6 +260,18 @@ class TestEngine:
         rig.engine.arm()
         pan, tilt = rig.step(10).command
         assert pan > 0 and tilt > 0
+
+    def test_the_size_reaches_the_controller_and_a_switch_forgets_it(self):
+        rig = Rig()                              # FakeDetector's radius of 5 px is far
+        rig.engine.arm()
+        result = rig.step(5)
+        assert result.size == pytest.approx(10 / 480) and result.control.gain_scale == 1.0
+        rig.detector.radius = 60
+        assert 1.0 < rig.step(2).control.gain_scale < 1.1
+        near = FakeDetector((420, 140))
+        near.radius = 60
+        rig.engine.set_detector(near)
+        assert rig.step(2).control.gain_scale == 1.5
 
     def test_waits_for_consecutive_detections(self):
         rig = Rig()
@@ -359,6 +447,13 @@ class TestKeys:
         press("1")
         assert rig.engine.detector is first
         assert "not built" in press("3")
+        log.close()
+
+    def test_size_gain_key(self, tmp_path):
+        rig, slots, log = self.make(tmp_path)
+        cfg = rig.engine.controller.cfg
+        assert "off" in track.handle_key(ord("z"), rig.engine, slots, log) and not cfg.size_gain
+        assert "on" in track.handle_key(ord("z"), rig.engine, slots, log) and cfg.size_gain
         log.close()
 
     def test_gain_keys_change_the_response_and_stay_in_range(self, tmp_path):
