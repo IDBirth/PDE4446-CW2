@@ -40,6 +40,8 @@ class TestWriteAndRead:
         w.close()
         got = [(m["frame"], read_number(image)) for m, image in Bag(tmp_path).images()]
         assert got == [(i, i) for i in range(40) if i % 3 != 0]
+        numbers = [m["video"] for m in Bag(tmp_path).topic("/camera") if m["frame"] % 3]
+        assert numbers == list(range(len(got)))
 
     def test_messages_come_back_in_time_order(self, tmp_path):
         w = BagWriter(tmp_path)
