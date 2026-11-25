@@ -46,6 +46,7 @@ class StepResult:
     control: ControlStep | None                # None when no step was made
     link_state: str
     events: list[str]
+    sent_at: float | None = None               # monotonic time of set_target, if called
 
 
 class Engine:
@@ -111,12 +112,13 @@ class Engine:
                 error_deg = self.camera.angle_error(x, y)
 
         self._seen = self._seen + 1 if error_deg is not None else 0
-        control = None
+        control = sent_at = None
         if self.homing:
             mode = HOMING
             if self.controller.ramp_home(dt):
                 self.homing = False
                 self._events.append("home")
+            sent_at = time.monotonic()
             self.link.set_target(*self.controller.command)
         elif error_deg is None:
             mode = HOLDING if self._was_tracking else SEARCHING
@@ -128,11 +130,12 @@ class Engine:
             if self.armed:
                 self._was_tracking = True
                 control = self.controller.step(*error_deg, dt)
+                sent_at = time.monotonic()
                 self.link.set_target(*self.controller.command)
 
         events, self._events = self._events, []
         return StepResult(frame, detection, mode, self.armed, error_px, error_deg,
-                          self.controller.command, control, link_state, events)
+                          self.controller.command, control, link_state, events, sent_at)
 
     def idle(self) -> None:
         """Call when no frame arrived, so that a dropped link is still noticed."""

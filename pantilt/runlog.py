@@ -5,8 +5,10 @@
         frames.csv      one row per processed frame (FRAME_FIELDS)
         events.csv      arming, object switches, link changes
         summary.json    see summarise()
-        video.avi       the raw camera frames, while recording is on
+        messages.jsonl  the bag: every frame, command and reply on one clock
+    video.avi       the raw camera frames, while recording is on
 
+The bag's format is described in pantilt/bag.py.
 The centring error is always taken from the raw detection.
 """
 
@@ -18,8 +20,9 @@ import math
 import time
 from pathlib import Path
 
-import cv2
 import numpy as np
+
+from pantilt.bag import BagWriter
 
 LOG_DIR = Path(__file__).resolve().parent.parent / "data" / "logs"
 FRAME_FIELDS = [
@@ -76,18 +79,19 @@ class RunLog:
         self._events = open(self.folder / "events.csv", "w", newline="")
         self._event_writer = csv.writer(self._events)
         self._event_writer.writerow(["t_s", "event"])
-        self._video: cv2.VideoWriter | None = None
-        self._video_frames = 0
+        self.bag = BagWriter(self.folder)
         self.recording = False
 
-    def write(self, result, obj: str, stats, loop_ms: float) -> None:
+    def write(self, result, obj: str, stats, loop_ms: float,
+              t_done: float | None = None) -> None:
+        """Log one frame. ``t_done`` is when the step finished, on the frame's clock."""
         if self._t0 is None:
             self._t0 = result.frame.t
         t = result.frame.t - self._t0
         best, px, deg = result.detection.best, result.error_px, result.error_deg
-        video_frame = ""
-        if self.recording:
-            video_frame = self._write_video(result.frame.image)
+        t_done = result.frame.t + loop_ms / 1000 if t_done is None else t_done
+        number = self._write_bag(result, obj, t_done)
+        video_frame = "" if number is None else number
         row = {
             "frame": result.frame.index, "t_s": f"{t:.4f}", "object": obj,
             "mode": result.mode, "armed": int(result.armed),
@@ -108,26 +112,39 @@ class RunLog:
         self._writer.writerow(row)
         for event in result.events:
             self._event_writer.writerow([f"{t:.4f}", event])
+            self.bag.write("/event", t_done, text=event)
 
     def event(self, text: str) -> None:
         self._event_writer.writerow([self.rows[-1]["t_s"] if self.rows else "0", text])
+        self.bag.write("/event", time.monotonic(), text=text)
 
-    def _write_video(self, image) -> int:
-        if self._video is None:
-            h, w = image.shape[:2]
-            self._video = cv2.VideoWriter(str(self.folder / "video.avi"),
-                                          cv2.VideoWriter_fourcc(*"MJPG"), 30.0, (w, h))
-            if not self._video.isOpened():
-                raise RuntimeError("could not open the video file for recording")
-        self._video.write(image)
-        self._video_frames += 1
-        return self._video_frames - 1
+    def _write_bag(self, result, obj: str, t_done: float) -> int | None:
+        frame, best = result.frame, result.detection.best
+        number = self.bag.image(frame, video=self.recording)
+        found = result.error_px is not None
+        data = {"frame": frame.index, "object": obj, "found": found,
+                "ms": round(result.detection.elapsed_ms, 3)}
+        if found:
+            data.update(x=round(best.cx, 2), y=round(best.cy, 2),
+                        r=round(best.radius, 2) if best.radius else None,
+                        conf=round(best.confidence, 3))
+        self.bag.write("/detection", frame.t + result.detection.elapsed_ms / 1000, **data)
+        pan, tilt = result.command
+        c = result.control
+        sent_at = result.sent_at
+        self.bag.write(
+            "/control", t_done, frame=frame.index, mode=result.mode, armed=result.armed,
+            err_deg=[round(v, 3) for v in result.error_deg] if found else None,
+            pan=round(pan, 4), tilt=round(tilt, 4),
+            step_deg=[round(c.pan.step_deg, 4), round(c.tilt.step_deg, 4)] if c else None,
+            flags=c.flags if c else "", sent=sent_at is not None,
+            t_sent=round(sent_at, 5) if sent_at is not None else None)
+        return number
 
     def close(self) -> dict:
         summary = summarise(self.rows)
         (self.folder / "summary.json").write_text(json.dumps(summary, indent=2))
         self._frames.close()
         self._events.close()
-        if self._video is not None:
-            self._video.release()
+        self.bag.close()
         return summary
