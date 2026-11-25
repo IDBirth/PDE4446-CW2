@@ -19,6 +19,33 @@ camera:
   hfov_deg: 45.2
   vfov_deg: 34.7
 
+# How commands relate to camera angles. The signs are unknown (0) until
+# pantilt.tools.rig_steptest measures them and saves them to tuned.yaml; the
+# motors will not arm on the real rig before that.
+rig:
+  pan_sign: 0              # +1: a larger pan command turns the camera right
+  tilt_sign: 0             # +1: a larger tilt command turns the camera up
+  pan_deg_per_unit: 85.0   # from the firmware's 0-170 deg range; to be measured
+  tilt_deg_per_unit: 55.0  # from the firmware's 0-110 deg range; to be measured
+  pan_limit: 0.9           # soft limits, in command units
+  tilt_limit: 0.6          # cautious until the travel has been checked on the rig
+  keepalive_s: 0.25        # resend an unchanged target after this long
+  hold_dither: 0.0         # try 0.002 if a held axis sags (see serial_link.py)
+
+# The tracking controller (pantilt/control.py). All are starting values from a
+# simulation with 4 frames of delay, to be replaced by rig measurements.
+control:
+  kp_per_s: 3.0            # fraction of the error corrected per second (roughly)
+  alpha_max: 0.12          # largest fraction corrected in one frame
+  deadband_in_deg: 0.75    # start moving above this error (about 10 px) ...
+  deadband_out_deg: 0.25   # ... and stop below this one (about 3 px)
+  soft_min: 0.3            # share of the gain used for the smallest errors ...
+  soft_zone_deg: 3.0       # ... rising to the full gain at this error
+  max_rate_deg_s: 60.0     # speed limit
+  max_speedup_deg: 1.3     # largest increase in step per frame
+  move_after_frames: 2     # consecutive detections before moving
+  home_rate_deg_s: 30.0    # ramp used for homing and on exit
+
 # OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is
 # greater than its hue_high the range wraps around 180 (needed for red).
 # The first object listed is the default.
