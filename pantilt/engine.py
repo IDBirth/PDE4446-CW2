@@ -74,7 +74,7 @@ class Engine:
         if state not in ("ready", "dry-run"):
             return f"the serial link is {state}"
         if state == "ready" and not self.controller.rig.signs_known:
-            return "the axis signs are not measured: run pantilt.tools.rig_steptest"
+            return "the axis signs are not measured: quit, then run pantilt.tools.rig_steptest --save"
         self._forget()
         self.homing = False
         self.armed = True
