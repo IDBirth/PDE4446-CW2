@@ -85,3 +85,11 @@ def test_command_reads_the_dataset_clips_and_labels(monkeypatch, capsys):
     # C_phone_01-03: 717 + 231 + 206 frames, 677 + 231 + 145 in view.
     assert "Found: 0 of 1053 frames in view (0%)" in text
     assert det.resets == 3
+
+
+def test_a_variant_profile_is_scored_on_another_objects_clips(monkeypatch, capsys):
+    det = ScriptedDetector([])
+    monkeypatch.setattr(evaluate, "make_detector", lambda settings: (None, det))
+    argv = ["--object", "phone_coco", "--clips-of", "phone", "--set", "out_of_lab", "--own-clips"]
+    assert evaluate.main(argv) == 0
+    assert "Found: 0 of 1053 frames in view (0%)" in capsys.readouterr().out
