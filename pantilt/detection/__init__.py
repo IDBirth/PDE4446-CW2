@@ -8,16 +8,19 @@ Each object in config/default.yaml names its detector:
   orange ping-pong ball.
 * ``pattern``: a white ball with black patches (PatternBallDetector), used
   for the football-pattern stress ball.
+* ``yolo``: a COCO-trained YOLO network (YoloDetector), used for the phone.
 """
 
-from pantilt.config import ColourProfile, PatternProfile
+from pantilt.config import ColourProfile, PatternProfile, YoloProfile
 from pantilt.detection.base import Detection, DetectionResult
 from pantilt.detection.colour import ColourBlobDetector
 from pantilt.detection.pattern import PatternBallDetector
+from pantilt.detection.yolo import YoloDetector
 
 DETECTORS = {
     "colour": (ColourProfile, ColourBlobDetector),
     "pattern": (PatternProfile, PatternBallDetector),
+    "yolo": (YoloProfile, YoloDetector),
 }
 
 
@@ -32,4 +35,4 @@ def make_detector(settings: dict):
 
 
 __all__ = ["Detection", "DetectionResult", "ColourBlobDetector", "PatternBallDetector",
-           "DETECTORS", "make_detector"]
+           "YoloDetector", "DETECTORS", "make_detector"]

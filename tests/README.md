@@ -54,6 +54,12 @@ checks.
 | `scenes.py` | Helpers, not tests. They draw the synthetic scenes (background with clutter, shaded ball, hand) and hold the measured ball and skin colours. |
 | `conftest.py` | Shared fixture: the synthetic background. |
 
+### Object C detection
+
+| File | What it checks |
+|---|---|
+| `test_yolo_detector.py` | With a scripted fake network:<ul><li>the letterbox keeps the aspect ratio and pads with grey</li><li>boxes map back to frame pixels, from YOLO26's end-to-end output and from older models' raw output (with NMS removing duplicates)</li><li>the network gets RGB scaled to 0–1</li><li>other classes are ignored, and boxes are clipped to the frame</li><li>hysteresis: a new phone needs 0.40; near the last one 0.15 is enough, for exactly `keep_frames` frames after the latest detection; a weak box far away is not taken, and `reset` forgets the lock</li><li>bad settings and a missing model file fail with a clear message</li></ul>With the real model: the phone is found on the desk in a recorded frame, and nothing on the empty wall. |
+
 ### Test dataset and recording
 
 | File | What it checks |
@@ -61,6 +67,7 @@ checks.
 | `test_dataset.py` | <ul><li>The manifest format: 17 kinds of mistake are rejected.</li><li>Cutting with FFmpeg and with OpenCV is frame-accurate.</li><li>Clip sizes are right, and the contact sheet has the right layout and in-view bars.</li><li>Labels: frame times, or capture times when there is a timestamps file, measured from the clip's first frame.</li><li>Adding to a manifest keeps its comments, and bad entries are rejected without changing the file.</li><li>Take numbers continue from the highest existing one.</li><li>The dataset command:<ul><li>`build`, `check`, `refresh` and `list` work</li><li>a recording with the wrong SHA-256 is refused</li><li>labels left out of date by a manifest edit are caught</li></ul></li></ul> |
 | `test_dataset_files.py` | The committed dataset itself:<ul><li>both sets' manifests are valid</li><li>clip names match their objects</li><li>the out-of-lab set has objects A, B, C and a no-object clip</li><li>every clip and label file matches its manifest (frame count, size, in-view column)</li><li>every clip has a contact sheet</li></ul> |
 | `test_record.py` | The recording tool:<ul><li>Enter, the countdown and the Space marks</li><li>Esc discards only the take in progress</li><li>`--duration`, and the same object twice</li><li>Space marks become the clip's in-view ranges</li><li>the C270 gets OpenCV's camera number, not ffmpeg's</li><li>unique session folders</li><li>an end-to-end run with a bar-coded video as the camera: no frame is lost or repeated between camera and built clip, countdown frames are not recorded, capture times and labels are written, and take numbers continue across sessions</li></ul> |
+| `test_evaluate.py` | The evaluation tool:<ul><li>found and false detections are counted against the labels, and another object's clip counts every detection as false</li><li>the detector's memory is reset before each clip</li><li>a clip with more frames than labels is an error</li><li>the totals and the CSV</li><li>the command reads the real phone clips to the end, with the in-view labels at the clips' own frame offsets</li></ul> |
 | `videos.py` | Helpers, not tests. They write and read the bar-coded videos. |
 
 ## Testing tools
@@ -74,4 +81,5 @@ command-line tools rather than unit tests. Each tool takes `--help`.
 | `python -m pantilt.tools.rig_check` | Runs the USAGE.md test sequence (centre, pan ±0.5, tilt ±0.5) on the rig or the mock board. It reports each `OK` and its round-trip time, and asks you which way each axis moved. |
 | `python -m pantilt.tools.detect` | Shows live detection from the C270 with the overlay. `--tune` adds HSV sliders and click-to-sample, and `--source clip.mp4` runs on a recorded clip. On exit it prints the detection rate and timing. |
 | `python -m pantilt.tools.record --set in_lab` | Records a labelled take of each object into the dataset (see the README's Test dataset section). |
+| `python -m pantilt.tools.evaluate --object phone` | Runs an object's detector over every clip of the test dataset and reports the share of in-view frames found, the false detections and the time per frame. |
 | `python -m pantilt.tools.dataset check` | Lists, checks and rebuilds the dataset's clips, labels and contact sheets. |

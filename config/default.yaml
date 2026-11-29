@@ -96,3 +96,26 @@ objects:
     min_rim_step: 15         # brightness step that counts as the rim
     min_inliers: 0.65        # share of rim points the fitted circle must pass through
     hold_frames: 8           # after a detection, one patch near it is enough this long
+
+  phone:
+    label: "C: phone in a black folio case"
+    detector: yolo
+    # A COCO-trained YOLO26s network finds the "cell phone" class from any
+    # side and in a hand; a "dark rectangle with 85:160 sides" rule found
+    # the phone in only 10-25% of frames and fired on monitors and windows.
+    # See pantilt/detection/yolo.py and models/README.md.
+    model: models/yolo26s_320.onnx
+    input_size: 320          # the model's input; 640 was no better and 2.5x slower
+    classes: ["cell phone"]
+    acquire_conf: 0.40       # a new phone needs this score ...
+    keep_conf: 0.15          # ... but near the last one, this is enough ...
+    keep_frames: 15          # ... for 15 frames (0.5 s) after a detection
+    keep_dist: 1.0           # "near": within the last box's longer side ...
+    keep_margin_px: 30       # ... plus 30 px
+    # The case is black: at least 30% of a box must be darker than V 120.
+    # This rejects the white stress ball, which the network called a phone
+    # in 58 frames of the in-lab take. V 80 fitted the C270 recordings but
+    # rejected most live boxes from a MacBook camera, which shows the black
+    # case grey. Re-check under new lighting (0 = off).
+    dark_v: 120
+    min_dark_frac: 0.30

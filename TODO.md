@@ -144,6 +144,19 @@ detections.
   the method suits a real-time system.
 - [ ] In-lab test and pan-tilt test, as for Object A. Its in-lab take was
   recorded on 2026-11-17.
+- [x] Detector: YOLO26s ("cell phone") with hysteresis and a dark-box
+  check. Found in 68% of in-view frames of the recorded takes (73% in the
+  lab), 12 false detections in 8,343 frames of other clips. A dark-rectangle
+  (85:160) rule was tried first and rejected.
+- [x] In the README, justify choosing a non-spherical object.
+- [ ] Live in-lab test and pan-tilt test, as for Object A. Check the
+  dark-box level (V below 120) under the demonstration lighting. A
+  MacBook-camera test needed 120 (80 rejected half of the phone boxes);
+  on that camera the network itself also missed the phone in 44% of frames.
+- [ ] Detection takes 38 ms a frame (about 25 fps). If the tracker needs
+  30 fps with the phone, try OpenCV 5.1, which ran the same model in 21 ms.
+- [ ] Optional: fine-tune the network on frames of this phone in its case,
+  for the closed-case views it misses in the lab.
 
 ## Tracking and control
 
