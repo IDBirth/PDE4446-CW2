@@ -109,6 +109,9 @@ class RigLink:
         home: position sent when the link is closed.
         home_on_close: send ``home`` before closing the port.
         serial_factory: callable that opens the port (replaced in tests).
+        tap: called as tap(topic, t, **data) for every command written, every
+            byte received and every change of state (see pantilt/bag.py). It
+            runs on the link's thread, so it must return quickly.
     """
 
     def __init__(
@@ -125,6 +128,7 @@ class RigLink:
         home_on_close: bool = True,
         reconnect_backoff_s: tuple[float, float] = (0.5, 2.0),
         serial_factory=serial.Serial,
+        tap=None,
     ) -> None:
         if max_rate_hz <= 0:
             raise ValueError("max_rate_hz must be positive")
@@ -139,6 +143,7 @@ class RigLink:
         self.home_on_close = home_on_close
         self.backoff_s = reconnect_backoff_s
         self._factory = serial_factory
+        self._tap = tap
 
         self._ser = None
         self._rx = b""                       # bytes read but not yet matched
@@ -275,6 +280,7 @@ class RigLink:
         waiting = ser.in_waiting
         if waiting:
             stale = self._rx + ser.read(waiting)
+            self._emit("/serial/rx", data=stale.decode("latin-1"), ack=False, late=True)
             late = stale.count(ACK)
             self._rx = stale[-1:] if stale.endswith(ACK[:1]) else b""
             if late:
@@ -282,6 +288,9 @@ class RigLink:
 
         t0 = time.monotonic()
         ser.write(format_command(pan, tilt))
+        self._emit("/serial/tx", t0, pan=round(pan, 4), tilt=round(tilt, 4),
+                   line=format_command(pan, tilt).decode("ascii").strip(),
+                   keepalive=target_line == self._target_line)
         self._last_send_t = t0
         self._target_line = target_line
         self._bump(sent=1)
@@ -293,9 +302,13 @@ class RigLink:
             buf += ser.read(max(1, len(ACK) - len(buf)))
         if ACK in buf:
             self._rx = buf[buf.index(ACK) + len(ACK):]
+            now = time.monotonic()
+            self._emit("/serial/rx", now, data=buf.decode("latin-1"), ack=True,
+                       rtt_ms=round((now - t0) * 1000, 2))
             self._bump(acked=1)
-            self._set(last_rtt_s=time.monotonic() - t0)
+            self._set(last_rtt_s=now - t0)
         else:
+            self._emit("/serial/rx", data=buf.decode("latin-1"), ack=False, timeout=True)
             self._rx = buf[-1:] if buf.endswith(ACK[:1]) else b""
             self._bump(timeouts=1)
 
@@ -348,7 +361,19 @@ class RigLink:
             self._ser = None
 
     # ------------------------------------------------------------- helpers
+    def _emit(self, topic: str, t: float | None = None, **data) -> None:
+        """Report to the tap. A failing tap must never stop the link."""
+        if self._tap is None:
+            return
+        try:
+            self._tap(topic, time.monotonic() if t is None else t, **data)
+        except Exception:  # noqa: BLE001
+            self._tap = None
+
     def _set(self, **fields) -> None:
+        if "state" in fields:
+            self._emit("/serial/state", state=fields["state"],
+                       error=fields.get("last_error"))
         with self._stats_lock:
             for name, value in fields.items():
                 setattr(self._stats, name, value)
