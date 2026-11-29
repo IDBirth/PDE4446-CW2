@@ -11,8 +11,83 @@
 
 sources:
 
+  # Session 2026-11-17_190925, added by pantilt.tools.record
+  2026-11-17_190925_A:
+    file: data/recordings/in_lab/2026-11-17_190925/A_ping_pong_ball.avi
+    sha256: ef2a0e43204b969257ba468df3bbf4772faa595a420e81558b16f522e366c58d
+    frames: 1314
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-17'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-17_190925_A.csv
+  2026-11-17_190925_B:
+    file: data/recordings/in_lab/2026-11-17_190925/B_stress_ball.avi
+    sha256: 661d2e385cf7010312c3acc6682ca04e6956b9634f4b88693ad0a292d887bf13
+    frames: 2632
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-17'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-17_190925_B.csv
+  2026-11-17_190925_C:
+    file: data/recordings/in_lab/2026-11-17_190925/C_phone.avi
+    sha256: 83434ef12a01d319c5ceba32d61734caa7247200d1965dfc93685064ca0d2a44
+    frames: 542
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-17'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-17_190925_C.csv
+  2026-11-17_190925_N:
+    file: data/recordings/in_lab/2026-11-17_190925/N_no_object.avi
+    sha256: a8fb12b2edf2999a52808b34cc3648dcc2c5d3c35311d0023ba6ce463b15fd19
+    frames: 556
+    fps: 30
+    width: 640
+    height: 480
+    recorded: '2026-11-17'
+    camera: Logitech C270
+    notes: Recorded with pantilt.tools.record; the camera delivered 30.0 fps on average.
+    timestamps: timestamps/2026-11-17_190925_N.csv
+
 output:
   width: 640      # the tracker's working width
   crf: 20         # H.264 quality; 20 is visually lossless for this footage
 
 clips:
+
+  # Session 2026-11-17_190925, added by pantilt.tools.record
+  - name: A_ping_pong_ball_01
+    source: 2026-11-17_190925_A
+    object: ping_pong_ball
+    frames: [0, 1314]
+    object_frames:
+    - [0, 1143]
+    description: 'A: orange ping-pong ball'
+  - name: B_stress_ball_01
+    source: 2026-11-17_190925_B
+    object: stress_ball
+    frames: [0, 2632]
+    object_frames:
+    - [0, 10]
+    - [1959, 2584]
+    description: 'B: football-pattern stress ball'
+  - name: C_phone_01
+    source: 2026-11-17_190925_C
+    object: phone
+    frames: [0, 542]
+    object_frames:
+    - [0, 522]
+    description: 'C: phone'
+  - name: N_no_object_01
+    source: 2026-11-17_190925_N
+    object: null
+    frames: [0, 556]
+    description: 'N: no object (empty background, hands may be in view)'
