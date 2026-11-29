@@ -4,6 +4,9 @@
     python -m pantilt.tools.track                         # the rig, starts disarmed
     python -m pantilt.tools.track --a tennis_ball         # Object A = tennis ball
     python -m pantilt.tools.track --dry-run --source clip.mp4
+    python -m pantilt.tools.track --ab 20      # prediction on and off every 20 s
+
+Compare the two afterwards with: python -m pantilt.tools.compare data/logs/<run>
 
 Measure the axis signs first: python -m pantilt.tools.rig_steptest --save
 
@@ -188,8 +191,31 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
     return view
 
 
+class AbSwitch:
+    """Turns the prediction on and off every ``period_s`` of armed time."""
+
+    def __init__(self, period_s: float) -> None:
+        self.period_s = period_s
+        self._armed_s = 0.0
+        self._last: float | None = None
+
+    def update(self, engine: Engine, t: float, log: RunLog) -> str | None:
+        dt = 0.0 if self._last is None else min(max(t - self._last, 0.0), 0.2)
+        self._last = t
+        if not engine.armed or engine.predictor is None:
+            return None
+        self._armed_s += dt
+        if self._armed_s < self.period_s:
+            return None
+        self._armed_s = 0.0
+        engine.predicting = not engine.predicting
+        text = f"A/B: prediction {'on' if engine.predicting else 'off'}"
+        log.event(text)
+        return text
+
+
 def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
-        max_frames: int | None = None) -> None:
+        max_frames: int | None = None, ab: AbSwitch | None = None) -> None:
     """The main loop: one engine step per frame, then draw and handle keys."""
     fps = FpsMeter()
     show_mask, message, message_until = False, "", 0.0
@@ -211,6 +237,11 @@ def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
         last_frame_at = now
         frames += 1
         start = time.perf_counter()
+        if ab is not None:
+            switched = ab.update(engine, frame.t, log)
+            if switched:
+                print(switched)
+                message, message_until = switched, now + 2.5
         result = engine.step(frame)
         stats = engine.link.stats
         log.write(result, slots.name, stats, (time.perf_counter() - start) * 1000,
@@ -248,6 +279,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--predict-kp", type=float, help="starting gain while predicting")
     parser.add_argument("--no-predict", action="store_true",
                         help="start with the Kalman prediction off (plain P control)")
+    parser.add_argument("--ab", type=float, metavar="SECONDS",
+                        help="switch the prediction on and off every SECONDS of armed time")
     parser.add_argument("--no-size-gain", action="store_true",
                         help="start with the size-based gain off")
     parser.add_argument("--no-tuned", action="store_true",
@@ -329,7 +362,13 @@ def main(argv: list[str] | None = None) -> int:
         if not rig.signs_known:
             print("The axis signs are not measured yet, so the rig cannot be armed. "
                   "Run: python -m pantilt.tools.rig_steptest --save")
-        run(source, engine, slots, log, show=not args.no_window, max_frames=args.frames)
+        ab = None
+        if args.ab is not None:
+            if args.ab < 5:
+                parser.error("--ab needs at least 5 seconds")
+            ab = AbSwitch(args.ab)
+            print(f"A/B test: prediction switches every {args.ab:g} s while armed.")
+        run(source, engine, slots, log, show=not args.no_window, max_frames=args.frames, ab=ab)
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
@@ -344,6 +383,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\nLog: {log.folder}")
                 for name, value in summary.items():
                     print(f"  {name}: {value}")
+                print(f"Compare with and without prediction: "
+                      f"python -m pantilt.tools.compare {log.folder}")
     return 0
 
 

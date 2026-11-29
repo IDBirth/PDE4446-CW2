@@ -382,3 +382,56 @@ class TestPredictEval:
         assert np.median(e["Kalman prediction"]) < 0.3
         assert np.median(e["assume nothing changes"]) > 2.0
 
+
+class TestAbAndCompare:
+    def test_ab_switch_counts_armed_time_only(self, tmp_path):
+        from pantilt.runlog import RunLog
+        loop = Loop(sway)
+        log = RunLog("x", {}, tmp_path)
+        ab = track.AbSwitch(5.0)
+        loop.engine.disarm()
+        for i in range(300):                      # 10 s disarmed: no switch
+            assert ab.update(loop.engine, i * DT, log) is None
+        loop.engine.arm()
+        switched = [i for i in range(300, 900) if ab.update(loop.engine, i * DT, log)]
+        assert len(switched) == 3 and not loop.engine.predicting
+        assert 148 <= switched[1] - switched[0] <= 151
+        log.close()
+        assert "A/B" in (log.folder / "events.csv").read_text()
+
+    def run(self, tmp_path, ab=True):
+        from pantilt.runlog import RunLog
+        loop = Loop(sway)
+        log = RunLog("x", {}, tmp_path)
+        switch = track.AbSwitch(5.0) if ab else None
+        for i in range(600):
+            if switch:
+                switch.update(loop.engine, i * DT, log)
+            result = loop.step()
+            log.write(result, "x", loop.link.stats, 1.0)
+        log.close()
+        return log.folder
+
+    def test_compare_shows_both_sides(self, tmp_path, capsys):
+        from pantilt.tools import compare
+        folder = self.run(tmp_path)
+        assert compare.main([str(folder)]) == 0
+        out = capsys.readouterr().out
+        rows = {line[:22].strip(): line[22:].split() for line in out.splitlines()
+                if line[:22].strip()}
+        off, on = map(float, rows["error RMS (deg)"])
+        assert on < 0.8 * off
+        assert abs(float(rows["armed time (s)"][0]) - float(rows["armed time (s)"][1])) < 2
+        speed = list(map(float, rows["ball speed median"]))
+        assert 0.6 < speed[0] / speed[1] < 1.6           # the same task on both sides
+        assert (folder / "comparison.png").exists()
+
+    def test_compare_with_one_side_only(self, tmp_path, capsys):
+        from pantilt.tools import compare
+        folder = self.run(tmp_path, ab=False)
+        assert compare.main([str(folder)]) == 0
+        assert "under 30 armed frames" in capsys.readouterr().out
+
+    def test_compare_refuses_a_folder_without_frames(self, tmp_path):
+        from pantilt.tools import compare
+        assert compare.main([str(tmp_path)]) == 1
