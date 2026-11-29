@@ -44,7 +44,11 @@ and a classical alternative were compared on the test dataset:
 
 "Found" is the share of frames with the phone in view where a "cell phone"
 box was found at confidence 0.25 or more. "False" counts the other clips'
-frames with a "cell phone" box.
+frames with a "cell phone" box. This comparison kept only each frame's six
+strongest boxes of any class, so a weak phone box behind a "person" box was
+dropped; the false counts are lower than a full count, the same way for
+every model. The chosen model was then measured in full with
+`pantilt.tools.evaluate` (see the main README's Performance section).
 
 | Model | Input | Out 01 | Out 02 | Out 03 | Lab 01 | Found | False | Time |
 |---|---|---|---|---|---|---|---|---|
@@ -77,10 +81,14 @@ What the comparison showed:
 - **"Out 03" is hard for every model.** It is a dim room at 15 fps, looking
   down at a desk; even sharp frames are missed.
 
-The detector adds hysteresis on top: 0.40 to take a new phone, 0.15 to keep
-one near its last position (see `pantilt/detection/yolo.py`). On the same
-clips this found 65% with 6 false detections, against 64% and 9 for a
-fixed 0.25.
+The detector adds two steps on top (see `pantilt/detection/yolo.py`):
+- **Hysteresis:** 0.40 to take a new phone, 0.15 to keep one near its last
+  position. Measured in full, this found the phone in 69% of in-view
+  frames, against 64% for a fixed 0.25.
+- **A dark-box check:** the full measurement showed the network calling the
+  white stress ball a phone in 58 frames of the in-lab take, with or
+  without hysteresis. At least 30% of a box must now be dark (V below 80),
+  as the black case is; that removed 53 of them for 2 points of finding.
 
 OpenCV 5.1 runs the same file about 1.7 times faster (21 ms for YOLO26s at
 320), if the project moves to it.

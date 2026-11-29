@@ -15,7 +15,7 @@ tilt positions over serial.
 | Serial link to the rig, mock board, rig check | Built and tested against the mock board; not yet run on the rig |
 | Object A, orange ping-pong ball | Detection, lighting calibration and local leniency built; measured out of the lab |
 | Object B, football-pattern stress ball | Detection built; measured out of the lab and live |
-| Object C, phone | Not started |
+| Object C, phone | Detection built (YOLO26s network and a dark-box check); measured on the recorded takes |
 | Test dataset and recording tool | Built; out-of-lab set recorded, in-lab set still to record |
 | Control loop, rig calibration, Kalman filter, UI | Not started |
 
@@ -28,7 +28,7 @@ pan-tilt tests for each object.
 |---|---|---|
 | A | Orange ping-pong ball (40 mm) | Colour threshold in HSV, then a roundness check ([details](#object-a-orange-ping-pong-ball)) |
 | B | Ping-pong-sized football-pattern stress ball | Black patches ringed by white, grouped, on a round outline ([details](#object-b-football-pattern-stress-ball)) |
-| C | Mobile phone in a black folio case (non-spherical, own choice) | Not started |
+| C | Mobile phone in a black folio case (non-spherical, own choice) | A YOLO26s network's "cell phone" class on the CPU, then a check that the box is mostly dark ([details](#object-c-phone-in-a-black-folio-case)) |
 
 ## Hardware
 
@@ -49,6 +49,7 @@ pan-tilt tests for each object.
 | `pantilt/` | The Python package ([modules](#modules)) |
 | `pantilt/tools/` | Command-line tools ([list](#development-and-testing-tools)) |
 | `config/` | `default.yaml` (documented defaults) and `tuned.yaml` (values saved by the tuning and calibration tools) |
+| `models/` | The phone's YOLO network as ONNX, with how it was made and why it was chosen ([models/README.md](models/README.md)) |
 | `tests/` | Unit tests (`pytest`); [tests/README.md](tests/README.md) explains each file |
 | `firmware/PanTiltSerial/` | The provided firmware and its protocol guide, kept for reference only |
 | `data/dataset/` | Labelled test clips of each object, in two sets by lighting: `in_lab/` and `out_of_lab/` ([details](#test-dataset)) |
@@ -200,8 +201,10 @@ flowchart LR
     CALT["calibrate tool"] --> CFG
     DET -->|"A: colour"| COL["colour.py<br/>strict range + local leniency"]
     DET -->|"B: pattern"| PAT["pattern.py<br/>patches + round outline"]
-    COL --> D["Detection<br/>centre, radius, confidence"]
+    DET -->|"C: yolo"| YOL["yolo.py<br/>YOLO26s + dark-box check"]
+    COL --> D["Detection<br/>centre, radius or box, confidence"]
     PAT --> D
+    YOL --> D
     D --> GEO["geometry.py<br/>pixel error → angle"]
     D --> OVL["Overlay and viewer"]
     GEO -.-> KF["Kalman filter<br/>(planned)"]
@@ -235,6 +238,7 @@ The dashed parts in the diagram are not built yet.
 | `camera.py` | Frame sources. The C270 is found by name and read on a background thread that keeps the newest frame; a video file can stand in for it |
 | `detection/colour.py` | Object A: colour blob detector with local leniency |
 | `detection/pattern.py` | Object B: pattern-ball detector |
+| `detection/yolo.py` | Object C: YOLO network run by OpenCV's DNN module, with hysteresis and a dark-box check |
 | `detection/__init__.py` | Builds the detector named in an object's settings |
 | `calibration.py` | Fits Object A's colour range to the current lighting |
 | `geometry.py` | Pinhole camera model: pixel position to angle |
@@ -578,6 +582,69 @@ frames of black cables on a white desk.
 - More light helps: the live run at 30 fps found the far ball far more often
   than the recorded take at 15 fps.
 
+### Object C: phone in a black folio case
+
+`pantilt/detection/yolo.py` finds the phone with a YOLO26s network trained
+on COCO, whose classes include "cell phone". It runs on the CPU through
+OpenCV's DNN module, in about 38 ms a frame, with no extra library.
+
+**Why a phone.** The brief asks for a non-spherical third object. A phone
+is one: it is flat and rectangular, so unlike a ball it looks different from
+every side (front, back with the camera bump, edge-on), and its outline
+changes as it turns. That makes it a harder test of the detector and of the
+tracker, whose target point moves as the phone turns. It is also always at
+hand for the demonstration, and a common object that pretrained networks
+know. The black folio case makes it harder still: closed, it looks like a
+dark wallet.
+
+**First approach: a dark rectangle with the phone's shape.** The phone with
+its case is 85 × 160 mm, a ratio of 1.88. A classical detector looked for
+dark regions whose fitted rectangle has that ratio (±10%), also with a
+perspective correction from the four corners. Measured on the test clips,
+it found the phone in only 10–25% of the frames with it in view, and fired
+in 23–48% of the frames without it:
+- The ratio only holds when the phone faces the camera squarely and nothing
+  covers it. Tilted away, it measured 2.4; with a hand over one end, 1.5.
+  The frame edge cuts it to anything.
+- Other dark rectangles pass the same test: in the lab, a dark window panel
+  and the monitors (16:9 = 1.78, within 6% of 1.88).
+
+**The network.** Eight YOLO variants (YOLO11 and YOLO26, nano and small,
+320 and 640 input) were compared on the same clips; the comparison is in
+[models/README.md](models/README.md). YOLO26s at 320 was chosen:
+- The small models found the closed case in front of the lab shelves about
+  twice as often as the nano ones.
+- A 640 input was no better and took 2.5 times as long.
+- YOLO11s found slightly more, but most of its false detections were the
+  stress ball called a phone.
+
+**Pipeline:**
+
+1. **Letterbox:** the frame is scaled to 320 px on its longer side and
+   padded to a square, so it is not stretched.
+2. **Network:** YOLO26 is end-to-end, so it outputs one box per object with
+   a class and a score; no separate overlap removal is needed.
+3. **Dark-box check:** a "cell phone" box is kept only if at least 30% of
+   its pixels are dark (HSV value below 80). The case is black; the white
+   stress ball, which the network sometimes calls a phone, is not. In the
+   in-lab stress-ball take this cut the false detections from 58 to 5, and
+   the phone was found in 67% of in-view frames instead of 69%.
+4. **Hysteresis:** a new phone needs a score of 0.40. For 15 frames
+   (0.5 s) after a detection, 0.15 is enough near the last position. In
+   the lab the closed case often scores only 0.15–0.4; this found it in
+   72% of the in-lab frames, against 61% for one fixed threshold of 0.25.
+   The tracker centres on the box's centre.
+
+**Known limits:**
+- A plain dark slab (the closed case seen front-on) against a cluttered
+  background is the hardest view: most in-lab misses are of this kind.
+- A dim room is much worse: the 15 fps take on a desk (out of lab, 03) was
+  found in 9% of frames, even in sharp ones.
+- The dark-box level (V below 80) depends on the lighting and exposure;
+  check it under the demonstration lighting.
+- At 38 ms a frame, detection limits the tracker to about 25 fps with the
+  phone, against the camera's 30.
+
 ## Performance
 
 These are the measurements so far. Tracking itself (centring error, latency)
@@ -610,12 +677,26 @@ a limited memory fallback) were made from what it showed; see
 [Object B](#object-b-football-pattern-stress-ball). The recorded takes were
 measured with the final settings.
 
+### Object C detection
+
+Measured with `python -m pantilt.tools.evaluate --object phone` on every
+frame of every clip, with the final settings.
+
+| Recording | Phone found (frames in view) | False detections | Notes |
+|---|---|---|---|
+| In the lab: turned through every view in front of the shelves and monitors | 72% of 436 | 0 in 106 with it out of view | Misses: mostly the closed case front-on against dark shelves |
+| First video: turned through every view against the wall, often at the frame edge | 72% of 677 | 0 in 40 | |
+| Desk session: lying on a white desk among cables | 80% of 231 | – | |
+| Dim room, 15 fps, looking down at a desk | 9% of 145 | 0 in 61 | Fails even on sharp frames |
+| All clips of the other objects and of no object | – | 8 in 8,343 | 5 of them the stress ball held up in the lab |
+
 ### Speed and frame rate
 
 | Item | Measured |
 |---|---|
 | Object A detection | about 1–2 ms per 640×480 frame |
 | Object B detection | 4.4 ms median, 10 ms at the 95th percentile |
+| Object C detection | 38 ms median, 50 ms at the 95th percentile (YOLO26s at 320 on an M1 Pro CPU, OpenCV 4.14) |
 | Camera frame rate | 30.1 fps in daylight; 15 fps in a dim room, where the C270 lengthens its exposure |
 | Serial round trip (command to `OK`) | about 0.5 ms to the mock board; not yet measured on the rig |
 
@@ -625,6 +706,9 @@ measured with the final settings.
   The detector runs through the clip in order, as it would live, and every
   frame is counted. A false detection is a detection in a frame labelled
   out of view, or in a clip of another object or of no object.
+  `python -m pantilt.tools.evaluate --object NAME` does this for any object
+  (used for Object C). The labels say only whether the object is in view,
+  not where, so the overlay on the clips was also checked by eye.
 - **Live runs:** measured from a screen recording of the detection viewer,
   with the frames read in order. A frame counts as a detection when the
   viewer drew its green circle and did not show "NO TARGET".
@@ -758,6 +842,7 @@ without it. Each tool takes `--help`.
 | Rig check | `python -m pantilt.tools.rig_check [--port PORT]` | Runs the USAGE.md test sequence (centre, pan ±0.5, tilt ±0.5) on the rig or the mock board. It reports each `OK` and its round-trip time, and asks you to record which way each axis moves. `--list` shows the serial ports. |
 | Detection viewer | `python -m pantilt.tools.detect [--object NAME] [--source FILE]` | Live detection from the C270 or a video, with the overlay, a debug view (`v`) and, for colour objects, HSV sliders with click-to-sample. Prints the detection rate and timing on exit. |
 | Calibration | `python -m pantilt.tools.calibrate` | Fits the ping-pong ball's colour range to the current lighting, from a sample of the ball and one of the scene without it. |
+| Evaluation | `python -m pantilt.tools.evaluate --object NAME [--set SET] [--csv FILE]` | Runs an object's detector over every clip of the test dataset and reports the share of in-view frames found, the false detections and the time per frame. |
 | Recorder | `python -m pantilt.tools.record --set in_lab` | Records a labelled take of each object into the test dataset. |
 | Dataset | `python -m pantilt.tools.dataset list\|check\|build\|refresh` | Lists, checks and rebuilds the dataset's clips, labels and contact sheets. |
 | Environment | `./scripts/setup_env.sh` | Creates or updates `.venv` and runs the tests. |
@@ -778,6 +863,7 @@ what each test file checks.
 | pySerial | Serial communication with the Arduino |
 | PyYAML | Reading the configuration file |
 | pytest | Unit tests |
+| YOLO26s weights (Ultralytics, AGPL-3.0) | The phone detector's network, trained on COCO; used unmodified as ONNX. The `ultralytics` package was used once, outside the project, to export it ([models/README.md](models/README.md)) |
 | FFmpeg (optional, command line) | Cutting the test clips as H.264 |
 
 ## Use of AI assistance
