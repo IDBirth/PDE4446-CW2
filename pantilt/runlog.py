@@ -31,7 +31,7 @@ FRAME_FIELDS = [
     "pose_x_deg", "pose_y_deg", "cmd_pan", "cmd_tilt",
     "flags",
     "detect_ms", "loop_ms", "link", "sent", "acked", "timeouts", "errors",
-    "rtt_ms", "video_frame",
+    "rtt_ms", "video_frame", "estimator",
 ]
 
 
@@ -115,7 +115,7 @@ class RunLog:
             "link": result.link_state, "sent": stats.sent, "acked": stats.acked,
             "timeouts": stats.timeouts, "errors": stats.errors,
             "rtt_ms": f"{stats.last_rtt_s * 1000:.2f}" if stats.last_rtt_s else "",
-            "video_frame": video_frame,
+            "video_frame": video_frame, "estimator": result.estimator,
         }
         self.rows.append(row)
         self._writer.writerow(row)
@@ -153,7 +153,7 @@ class RunLog:
             aim = result.aim
             two = lambda v: [round(v[0], 3), round(v[1], 3)]
             self.bag.write("/prediction", t_done, frame=frame.index, pose=two(result.pose),
-                           steering=result.predicting,
+                           steering=result.predicting, estimator=result.estimator or None,
                            angle=two(aim.angle) if aim else None,
                            velocity=two(aim.velocity) if aim else None,
                            target=two(aim.target) if aim else None,

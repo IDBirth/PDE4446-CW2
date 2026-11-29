@@ -1,5 +1,6 @@
 """Tests for the swappable estimators and for testing them against each other on the rig."""
 
+import csv
 import math
 
 import numpy as np
@@ -9,8 +10,8 @@ from pantilt.config import load_config
 from pantilt.control import RigConfig
 from pantilt.estimators import CLASSES, LABELS, NAMES, factory
 from pantilt.prediction import ESTIMATOR_SETTINGS, AxisFilter, PredictionConfig, Predictor
-from pantilt.tools import predict_eval
-from tests.test_prediction import DELAYS, LAGS, TestPredictEval
+from pantilt.tools import compare, predict_eval, track
+from tests.test_prediction import DELAYS, LAGS, Loop, TestPredictEval, sway
 
 DT = 1 / 30
 
@@ -109,6 +110,23 @@ class TestEachEstimator:
                                      make_filter=factory(name))
         assert k["rms"] < 0.8 * p["rms"] and k["lost_pct"] == 0
 
+    def test_the_engine_runs_it_and_logs_its_name(self, name, tmp_path):
+        from pantilt.runlog import RunLog
+        loop = Loop(sway, estimator=name)
+        log = RunLog("x", {}, tmp_path)
+        for _ in range(240):
+            result = loop.step()
+            log.write(result, "x", loop.link.stats, 1.0)
+        log.close()
+        assert result.estimator == name and result.mode == "TRACKING"
+        plain = Loop(sway, predicting=False)
+        plain.step(240)
+        rms = [np.sqrt(np.mean(np.square(x.errors[90:]))) for x in (loop, plain)]
+        assert rms[0] < 0.7 * rms[1]
+        assert log.rows[-1]["estimator"] == name
+        loop.engine.predicting = False
+        assert loop.step().estimator == ""
+
 
 class TestPredictor:
     def test_use_switches_and_forgets(self):
@@ -145,3 +163,142 @@ class TestPredictor:
                 aim = p.update(i * DT, (20 * i * DT, 0.0))
             return aim.target[0] - aim.angle[0]
         assert lead(0.5) == pytest.approx(0.5 * lead(1.0), rel=0.05)
+
+
+class TestTracker:
+    def test_e_key_cycles_through_every_estimator(self, tmp_path):
+        from pantilt.runlog import RunLog
+        loop = Loop(sway)
+        log = RunLog("x", {}, tmp_path)
+        slots = track.Slots(load_config(tuned_path=None), "ping_pong_ball", "stress_ball")
+        seen = []
+        for _ in NAMES:
+            reply = track.handle_key(ord("e"), loop.engine, slots, log)
+            seen.append(loop.engine.predictor.estimator)
+            assert LABELS[seen[-1]] in reply and "off" not in reply
+        assert seen == [*NAMES[1:], NAMES[0]]
+        track.handle_key(ord("k"), loop.engine, slots, log)
+        assert "prediction is off" in track.handle_key(ord("e"), loop.engine, slots, log)
+        log.close()
+        assert "estimator singer" in (log.folder / "events.csv").read_text()
+
+    def test_gain_text_names_the_estimator(self):
+        loop = Loop(sway, estimator="holt")
+        result = loop.step(5)
+        assert track.gain_text(loop.engine, result).startswith("holt gain 6")
+        loop.engine.predicting = False
+        assert track.gain_text(loop.engine, result).startswith("P gain")
+
+    def test_parse_conditions(self):
+        assert track.parse_conditions("all") == ["off", *NAMES]
+        assert track.parse_conditions(" off, singer ,cv") == ["off", "singer", "cv"]
+        assert track.parse_conditions("singer,ca") == ["singer", "ca"]
+        for bad in ("off", "cv,cv", "off,ukf", ""):
+            with pytest.raises(ValueError):
+                track.parse_conditions(bad)
+
+    def test_the_command_line_checks_the_list(self, capsys):
+        with pytest.raises(SystemExit):
+            track.main(["--dry-run", "--estimators", "all"])
+        assert "needs --ab" in capsys.readouterr().err
+        with pytest.raises(SystemExit):
+            track.main(["--dry-run", "--ab", "10", "--estimators", "off,ukf"])
+        assert "ukf" in capsys.readouterr().err
+
+    def test_rotation_visits_each_condition_for_the_same_armed_time(self, tmp_path):
+        from pantilt.runlog import RunLog
+        loop = Loop(sway)
+        log = RunLog("x", {}, tmp_path)
+        ab = track.AbSwitch(5.0, ["off", "singer", "imm"])
+        assert ab.start(loop.engine, log) == "A/B: prediction off"
+        assert not loop.engine.predicting
+        loop.engine.disarm()
+        for i in range(300):                            # disarmed time does not count
+            assert ab.update(loop.engine, i * DT, log) is None
+        loop.engine.arm()
+        order, at = [], []
+        for i in range(300, 1300):
+            if ab.update(loop.engine, i * DT, log):
+                order.append(loop.engine.predictor.estimator if loop.engine.predicting else "off")
+                at.append(i)
+        assert order == ["singer", "imm", "off", "singer", "imm", "off"]
+        assert all(148 <= b - a <= 151 for a, b in zip(at, at[1:]))
+        log.close()
+        events = (log.folder / "events.csv").read_text()
+        assert "A/B: singer (Singer model)" in events and "A/B: imm" in events
+
+    def test_rotation_keeps_the_estimator_when_it_does_not_change(self):
+        loop = Loop(sway)
+        ab = track.AbSwitch(5.0, ["cv", "off"])
+        ab.start(loop.engine)
+        before = loop.engine.predictor.filters
+        loop.step(30)
+        ab._index = 1
+        ab._apply(loop.engine, None)
+        ab._index = 0
+        ab._apply(loop.engine, None)
+        assert loop.engine.predictor.filters is before and loop.engine.predicting
+
+
+class TestCompare:
+    def run(self, tmp_path, conditions, period=5.0, frames=1500):
+        from pantilt.runlog import RunLog
+        loop = Loop(sway)
+        log = RunLog("x", {}, tmp_path)
+        ab = track.AbSwitch(period, conditions)
+        ab.start(loop.engine, log)
+        for i in range(frames):
+            ab.update(loop.engine, i * DT, log)
+            result = loop.step()
+            log.write(result, "x", loop.link.stats, 1.0)
+        log.close()
+        return log.folder
+
+    def table(self, out):
+        lines = [line for line in out.splitlines() if line.strip()]
+        names = lines[0].split()
+        rows = {line[:22].strip(): line[22:].split() for line in lines[1:] if line[:22].strip()}
+        return names, rows
+
+    def test_one_column_per_condition(self, tmp_path, capsys):
+        folder = self.run(tmp_path, ["off", "singer", "holt"], frames=1350)
+        assert compare.main([str(folder)]) == 0
+        names, rows = self.table(capsys.readouterr().out)
+        assert names == ["without", "singer", "holt"]
+        time = list(map(float, rows["armed time (s)"]))
+        # 45 s: three 5 s blocks each, the first 0.5 s of each left out.
+        assert all(13 <= t <= 14 for t in time)
+        rms = list(map(float, rows["error RMS (deg)"]))
+        assert rms[1] < 0.8 * rms[0] and rms[2] < 0.8 * rms[0]
+        assert (folder / "comparison.png").exists()
+
+    def test_the_first_moments_after_a_switch_are_left_out(self):
+        def row(t, on, name="", armed="1"):
+            return {"t_s": f"{t:.3f}", "armed": armed, "predicting": "1" if on else "0",
+                    "estimator": name}
+        rows = [row(i * DT, i >= 30, "ca" if i >= 30 else "") for i in range(60)]
+        sides = compare.side_rows(rows)
+        assert len(sides["without"]) == 15 and len(sides["ca"]) == 15
+        rows = ([row(i * DT, False) for i in range(30)]
+                + [row(1 + i * DT, False, armed="0") for i in range(10)]
+                + [row(2 + i * DT, False) for i in range(30)])
+        assert len(compare.side_rows(rows)["without"]) == 30     # arming counts as a switch
+
+    def test_older_logs_without_the_column_count_as_cv(self):
+        assert compare.side_of({"predicting": "1"}) == "cv"
+        assert compare.side_of({"predicting": "1", "estimator": ""}) == "cv"
+        assert compare.side_of({"predicting": "0", "estimator": ""}) == "without"
+        assert compare.ordered({"imm", "without", "zz", "cv"}) == ["without", "cv", "imm", "zz"]
+
+    def test_an_older_log_still_compares(self, tmp_path, capsys):
+        folder = self.run(tmp_path, ["off", "cv"], frames=600)
+        path = folder / "frames.csv"
+        with open(path, newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        with open(path, "w", newline="") as fh:
+            fields = [f for f in rows[0] if f != "estimator"]
+            writer = csv.DictWriter(fh, fields, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
+        assert compare.main([str(folder)]) == 0
+        assert self.table(capsys.readouterr().out)[0] == ["without", "cv"]

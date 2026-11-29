@@ -5,8 +5,11 @@
     python -m pantilt.tools.track --a tennis_ball         # Object A = tennis ball
     python -m pantilt.tools.track --dry-run --source clip.mp4
     python -m pantilt.tools.track --ab 20      # prediction on and off every 20 s
+    python -m pantilt.tools.track --estimator singer
+    python -m pantilt.tools.track --ab 15 --estimators all   # off, then each estimator
 
-Compare the two afterwards with: python -m pantilt.tools.compare data/logs/<run>
+Compare them afterwards with: python -m pantilt.tools.compare data/logs/<run>
+The estimators are listed in pantilt/estimators.py.
 
 Measure the axis signs first: python -m pantilt.tools.rig_steptest --save
 
@@ -16,7 +19,8 @@ Keys:
     h         ramp home, then disarm
     1  2      switch between Object A and Object B (3 = C, not built yet)
     -  =      lower / raise the gain
-    k         Kalman prediction on or off
+    k         prediction on or off
+    e         next estimator (cv, singer, ca, alpha_beta, holt, line, imm)
     z         size-based gain on or off (near objects get more gain)
     w         pause or resume the recording of the camera's video
     m         show or hide the detection mask
@@ -45,6 +49,7 @@ from pantilt.config import CameraConfig, load_config
 from pantilt.control import ControlConfig, Controller, RigConfig
 from pantilt.detection import make_detector
 from pantilt.engine import Engine
+from pantilt.estimators import LABELS, NAMES
 from pantilt.geometry import CameraModel
 from pantilt.metrics import FpsMeter
 from pantilt.overlay import draw_overlay, mask_inset, put_text
@@ -124,6 +129,15 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
         engine.predicting = not engine.predicting
         log.event(f"prediction {'on' if engine.predicting else 'off'}")
         return f"prediction {'on' if engine.predicting else 'off'}"
+    if key == ord("e"):
+        if engine.predictor is None:
+            return "no predictor"
+        name = NAMES[(NAMES.index(engine.predictor.estimator) + 1) % len(NAMES)] \
+            if engine.predictor.estimator in NAMES else NAMES[0]
+        engine.predictor.use(name)
+        log.event(f"estimator {name}")
+        off = "" if engine.predicting else " (prediction is off: k)"
+        return f"estimator {name}: {LABELS[name]}{off}"
     if key == ord("z"):
         cfg = engine.controller.cfg
         cfg.size_gain = not cfg.size_gain
@@ -139,7 +153,7 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
 def gain_text(engine: Engine, result) -> str:
     cfg = engine.controller.cfg
     kp = engine.predictor.cfg.kp_per_s if engine.predicting else cfg.kp_per_s
-    mode = "Kalman" if engine.predicting else "P"
+    mode = engine.predictor.estimator if engine.predicting else "P"
     size = f"size {100 * result.size:.0f}%" if result.size else "size -"
     if not cfg.size_gain:
         return f"{mode} gain {kp:g} (size gain off)   {size}"
@@ -184,20 +198,48 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
         put_text(view, "REC", (w - 190, 48), RED, 0.6)
     if message:
         put_text(view, message, (10, h - 34), AMBER)
-    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  k Kalman  z size  w rec  q quit",
-             (10, h - 12), scale=0.45)
+    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  k predict  e estimator  "
+             "z size  w rec  q quit", (10, h - 12), scale=0.42)
     if show_mask and result.detection.mask is not None:
         view = mask_inset(view, result.detection.mask)
     return view
 
 
-class AbSwitch:
-    """Turns the prediction on and off every ``period_s`` of armed time."""
+OFF = "off"
 
-    def __init__(self, period_s: float) -> None:
+
+def parse_conditions(text: str) -> list[str]:
+    """``all`` or a comma list of ``off`` and estimator names, for --estimators."""
+    names = [OFF, *NAMES] if text.strip() == "all" else [
+        n.strip() for n in text.split(",") if n.strip()]
+    bad = [n for n in names if n != OFF and n not in NAMES]
+    if bad:
+        raise ValueError(f"unknown: {', '.join(bad)} (use off, all or {', '.join(NAMES)})")
+    if len(names) < 2 or len(set(names)) != len(names):
+        raise ValueError("give at least two different conditions")
+    return names
+
+
+class AbSwitch:
+    """Moves to the next condition every ``period_s`` of armed time.
+
+    A condition is ``off`` (plain P control) or an estimator's name. Without
+    a list it switches the prediction on and off.
+    """
+
+    def __init__(self, period_s: float, conditions: list[str] | None = None) -> None:
         self.period_s = period_s
+        self.conditions = conditions
+        self._index = 0
         self._armed_s = 0.0
         self._last: float | None = None
+
+    def start(self, engine: Engine, log: RunLog | None = None) -> str | None:
+        """Apply the first condition."""
+        if not self.conditions or engine.predictor is None:
+            return None
+        self._index = 0
+        return self._apply(engine, log)
 
     def update(self, engine: Engine, t: float, log: RunLog) -> str | None:
         dt = 0.0 if self._last is None else min(max(t - self._last, 0.0), 0.2)
@@ -208,9 +250,26 @@ class AbSwitch:
         if self._armed_s < self.period_s:
             return None
         self._armed_s = 0.0
-        engine.predicting = not engine.predicting
-        text = f"A/B: prediction {'on' if engine.predicting else 'off'}"
-        log.event(text)
+        if not self.conditions:
+            engine.predicting = not engine.predicting
+            text = f"A/B: prediction {'on' if engine.predicting else 'off'}"
+            log.event(text)
+            return text
+        self._index = (self._index + 1) % len(self.conditions)
+        return self._apply(engine, log)
+
+    def _apply(self, engine: Engine, log: RunLog | None) -> str:
+        name = self.conditions[self._index]
+        if name == OFF:
+            engine.predicting = False
+            text = "A/B: prediction off"
+        else:
+            if engine.predictor.estimator != name:
+                engine.predictor.use(name)
+            engine.predicting = True
+            text = f"A/B: {name} ({LABELS[name]})"
+        if log is not None:
+            log.event(text)
         return text
 
 
@@ -279,8 +338,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--predict-kp", type=float, help="starting gain while predicting")
     parser.add_argument("--no-predict", action="store_true",
                         help="start with the Kalman prediction off (plain P control)")
+    parser.add_argument("--estimator", choices=NAMES,
+                        help="estimator that predicts (default: from config, cv)")
     parser.add_argument("--ab", type=float, metavar="SECONDS",
                         help="switch the prediction on and off every SECONDS of armed time")
+    parser.add_argument("--estimators", metavar="LIST",
+                        help="with --ab: rotate through these instead, e.g. 'all' or "
+                             "'off,cv,singer' (off is plain P control)")
     parser.add_argument("--no-size-gain", action="store_true",
                         help="start with the size-based gain off")
     parser.add_argument("--no-tuned", action="store_true",
@@ -312,6 +376,16 @@ def main(argv: list[str] | None = None) -> int:
         prediction.kp_per_s = args.predict_kp
     if args.no_predict:
         prediction.enabled = False
+    if args.estimator:
+        prediction.estimator = args.estimator
+    conditions = None
+    if args.estimators is not None:
+        if args.ab is None:
+            parser.error("--estimators needs --ab SECONDS")
+        try:
+            conditions = parse_conditions(args.estimators)
+        except ValueError as exc:
+            parser.error(f"--estimators: {exc}")
     if args.no_size_gain:
         control.size_gain = False
 
@@ -356,18 +430,24 @@ def main(argv: list[str] | None = None) -> int:
             "objects": {s: config["objects"][n] for s, n in slots.names.items()},
             "tuned_colours": not args.no_tuned})
         log.recording = source.live and not args.no_video
-        print(f"Kalman prediction {'on, gain' if engine.predicting else 'off; P gain'} "
-              f"{prediction.kp_per_s if engine.predicting else control.kp_per_s:g} "
-              "(k switches it)")
-        if not rig.signs_known:
-            print("The axis signs are not measured yet, so the rig cannot be armed. "
-                  "Run: python -m pantilt.tools.rig_steptest --save")
         ab = None
         if args.ab is not None:
             if args.ab < 5:
                 parser.error("--ab needs at least 5 seconds")
-            ab = AbSwitch(args.ab)
-            print(f"A/B test: prediction switches every {args.ab:g} s while armed.")
+            ab = AbSwitch(args.ab, conditions)
+            if conditions:
+                ab.start(engine, log)
+                print(f"A/B test: {', '.join(conditions)}, the next every {args.ab:g} s "
+                      "while armed.")
+            else:
+                print(f"A/B test: prediction switches every {args.ab:g} s while armed.")
+        print(f"Prediction ({predictor.estimator}: {LABELS[predictor.estimator]}) "
+              f"{'on, gain' if engine.predicting else 'off; P gain'} "
+              f"{prediction.kp_per_s if engine.predicting else control.kp_per_s:g} "
+              "(k switches it, e changes the estimator)")
+        if not rig.signs_known:
+            print("The axis signs are not measured yet, so the rig cannot be armed. "
+                  "Run: python -m pantilt.tools.rig_steptest --save")
         run(source, engine, slots, log, show=not args.no_window, max_frames=args.frames, ab=ab)
     except KeyboardInterrupt:
         print("\nStopped.")
@@ -383,7 +463,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\nLog: {log.folder}")
                 for name, value in summary.items():
                     print(f"  {name}: {value}")
-                print(f"Compare with and without prediction: "
+                print(f"Compare the conditions: "
                       f"python -m pantilt.tools.compare {log.folder}")
     return 0
 

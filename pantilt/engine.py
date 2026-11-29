@@ -55,6 +55,7 @@ class StepResult:
     pose: tuple[float, float] | None = None    # where the model says the camera points
     predicting: bool = False                   # whether the prediction steers
     sent_at: float | None = None               # monotonic time of set_target, if called
+    estimator: str = ""                        # the estimator steering, if predicting
 
 
 class Engine:
@@ -161,7 +162,8 @@ class Engine:
         events, self._events = self._events, []
         return StepResult(frame, detection, mode, self.armed, error_px, error_deg,
                           self.controller.command, control, link_state, events, size, aim, pose,
-                          self.predicting, sent_at)
+                          self.predicting, sent_at,
+                          self.predictor.estimator if self.predicting else "")
 
     def _steer(self, aim: Aim | None, error_deg, dt: float, size, frame: Frame, started: float):
         """Make one control step and send it: towards the prediction, or the raw error."""

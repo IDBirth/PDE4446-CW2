@@ -32,18 +32,18 @@ Scores:
 | Constant-velocity Kalman, tuned for error only | 3.76 / 1.75 / 8.4 | 4.43 / 1.93 / 9.9 | **1.19** | 2.2 | 15 |
 | Alpha-beta filter | 4.03 / 1.81 / 9.0 | 4.99 / 2.49 / 10.7 | 0.00 | 3.4 | 2 |
 | Constant-acceleration Kalman | 3.95 / 2.13 / 8.6 | 4.87 / 2.98 / 10.0 | 0.00 | 0.0 | 17 |
-| Singer model | 3.51 / 1.65 / 7.9 | 4.96 / 2.53 / 10.7 | 0.00 | 2.6 | 18 |
+| Singer model | 3.51 / 1.65 / 7.9 | 5.01 / 2.53 / 10.6 | 0.00 | 2.6 | 18 |
 | IMM (still and moving models) | 4.03 / 1.81 / 9.1 | 4.83 / 2.37 / 10.5 | 0.00 | 2.3 | 88 |
 | Holt's double exponential smoothing | 4.00 / 1.82 / 9.0 | 4.88 / 2.33 / 10.5 | 0.00 | 3.0 | 2 |
 | Straight line through the last 4 points | 4.04 / 1.84 / 9.1 | 4.92 / 2.34 / 10.5 | 0.00 | 3.3 | 38 |
 | Rig model only, no prediction of the object | 5.69 / 3.05 / 12.3 | 5.86 / 2.77 / 12.8 | 0.00 | 0.0 | 15 |
-| Kalman without the rig model | **15.3 / 10.2 / 27.7**, out of view 19% | 15.0 / 11.8 / 26.3, out of view 20% | 1.19 | 2.2 | 16 |
+| Kalman without the rig model | **14.7 / 10.2 / 28.1**, out of view 17% | 16.1 / 10.7 / 33.1, out of view 18% | 0.89 | 2.3 | 16 |
 
 For comparison, plain P control at kp 5 (no prediction) scored 5.5 RMS as modelled and 13.2 with the rig slower and moving further, out of view 12.7% of the time, on all four runs (`python -m pantilt.tools.predict_eval`).
 
 What the table shows:
 
-- **The rig model matters most.** Without it the filter sees the rig's own turning as the object moving, and loses the object a fifth of the time.
+- **The rig model matters most.** Without it the filter sees the rig's own turning as the object moving, and loses the object about a sixth of the time.
 - **Predicting the object adds about 1.5 deg RMS** over the rig model alone (5.69 to 4.16).
 - **The estimators that predict are close to each other.** The good ones are within about 0.5 deg RMS, on 84 s of one person moving one ball, so the order between them is not reliable. The Singer model scored best as modelled but worse when the rig was mismodelled.
 - **The constant-velocity filter tuned purely for error leads a still ball by 1.19 deg.** That is above the 0.75 deg deadband, so the rig would twitch while the ball is still. The settings in use (acceleration noise 100, measurement noise 0.6 deg) give up 0.4 deg RMS to keep a still ball still.
@@ -82,7 +82,24 @@ The recorded runs had seven losses in the middle of the view (median 0.3 s, miss
 ## Showing the effect on the rig
 
 - `python -m pantilt.tools.track --ab 20` switches the prediction on and off every 20 s of armed time in one run, so both sides get the same light, ball and hand. The k key switches it by hand.
-- `python -m pantilt.tools.compare data/logs/<run>` splits the run's frames by whether the prediction was steering. It prints the centring error, the share of frames with the object found, the ball's speed (to check both sides were given the same task), and how often the command reversed. It also writes `comparison.png`.
+- `python -m pantilt.tools.compare data/logs/<run>` splits the run's frames by the condition that was steering. It prints the centring error, the share of frames with the object found, the ball's speed (to check every side was given the same task), and how often the command reversed. It also writes `comparison.png`.
+
+## Testing the other estimators on the rig
+
+On the recordings, six estimators scored within about 0.5 deg RMS of the filter in use: Singer, constant acceleration, alpha-beta, Holt, line fit and IMM. That is too close to choose from 84 s of recordings, so all of them can run on the rig (`pantilt/estimators.py`, the same code as the study):
+
+- `python -m pantilt.tools.track --estimator singer` starts with one of them. The names are `cv` (in use), `singer`, `ca`, `alpha_beta`, `holt`, `line` and `imm`.
+- The e key moves to the next estimator while running. The overlay shows which one steers.
+- `python -m pantilt.tools.track --ab 15 --estimators all` rotates through plain P control and all seven, 15 s of armed time each. `--estimators off,cv,singer,ca` picks some.
+- `python -m pantilt.tools.compare data/logs/<run>` then gives one column per estimator. Every frame logs the estimator that steered it (`estimator` in `frames.csv`, and `/prediction` in the bag).
+
+Each estimator uses the settings it was tuned to in the study (`prediction.estimators` in `config/default.yaml`). Switching starts the new estimator afresh, at zero velocity, so `compare` leaves out the first 0.5 s after every switch, on every side.
+
+For a fair comparison:
+
+- **Repeat the same moves in every block:** a still ball, slow sweeps, normal hand speed and sudden stops. `compare` warns when the ball's speed differs much between sides.
+- **Run at least two full rotations,** so that no estimator gets only the start or only the end of the session.
+- **Watch for twitching while the ball is still.** In simulation none of the six leads a still ball by more than 0.75 deg, but the rig's noise may differ.
 
 ## References
 

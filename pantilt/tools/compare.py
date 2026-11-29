@@ -1,13 +1,16 @@
-"""Compare tracking with and without the Kalman prediction, from run logs.
+"""Compare tracking with and without prediction, and between estimators, from run logs.
 
     python -m pantilt.tools.compare data/logs/<run> [data/logs/<run> ...]
 
-Frames are split by whether the prediction was steering (the ``predicting``
-column of frames.csv), so a run made with ``track --ab 20``, which switches
-every 20 s, or with the k key, gives both sides from the same session. Runs
-made with and without --no-predict can be given together as well.
+Frames are split by the condition that was steering: "without" (plain P
+control) or the estimator's name (the ``predicting`` and ``estimator``
+columns of frames.csv; older runs without the second count as cv). So a run
+made with ``track --ab 20``, or ``track --ab 15 --estimators all``, or with
+the k and e keys, gives every condition from the same session. Several runs
+can be given together as well.
 
-Only armed frames count. For each side it reports:
+Only armed frames count, and the first SETTLE_S after each switch is left out
+on every side: a new estimator starts from zero velocity. For each side:
 
   centring error   raw detection to frame centre, on frames with the object
                    found: median, p95 and RMS (deg)
@@ -21,7 +24,7 @@ Only armed frames count. For each side it reports:
                    than 3 deg/s
 
 It writes comparison.png next to the first run: the error over time, shaded
-where the prediction was on, and the medians side by side.
+where a prediction was on, and the figures side by side.
 """
 
 from __future__ import annotations
@@ -34,9 +37,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-ON, OFF = "with prediction", "without"
-COLOURS = {ON: (60, 160, 60), OFF: (40, 110, 230)}
+OFF = "without"
+ORDER = (OFF, "cv", "singer", "ca", "alpha_beta", "holt", "line", "imm")
+PALETTE = [(40, 110, 230), (60, 160, 60), (180, 90, 40), (40, 40, 200), (150, 60, 160),
+           (20, 160, 200), (120, 120, 0), (90, 90, 90)]          # BGR
 STILL_DEG_S = 3.0
+SETTLE_S = 0.5
 
 
 def read(folder: Path) -> list[dict]:
@@ -48,12 +54,35 @@ def number(value: str) -> float:
     return float(value) if value not in ("", None) else math.nan
 
 
+def side_of(row: dict) -> str:
+    if row.get("predicting") != "1":
+        return OFF
+    return row.get("estimator") or "cv"
+
+
 def side_rows(rows: list[dict]) -> dict[str, list[dict]]:
-    out = {ON: [], OFF: []}
+    """Armed rows by condition, without the first SETTLE_S after each switch."""
+    out: dict[str, list[dict]] = {}
+    side, since = None, -math.inf
     for r in rows:
-        if r["armed"] == "1":
-            out[ON if r.get("predicting") == "1" else OFF].append(r)
+        if r["armed"] != "1":
+            side = None
+            continue
+        t, now = number(r["t_s"]), side_of(r)
+        if now != side:
+            side, since = now, t
+        if t - since >= SETTLE_S:
+            out.setdefault(now, []).append(r)
     return out
+
+
+def ordered(sides) -> list[str]:
+    known = [s for s in ORDER if s in sides]
+    return known + sorted(s for s in sides if s not in ORDER)
+
+
+def colour(side: str) -> tuple[int, int, int]:
+    return PALETTE[ORDER.index(side) % len(PALETTE)] if side in ORDER else (0, 0, 0)
 
 
 def speeds(rows: list[dict]) -> np.ndarray:
@@ -100,7 +129,10 @@ def summarise(rows: list[dict]) -> dict | None:
 
 
 def chart(runs: list[tuple[Path, list[dict]]], results: dict, path: Path) -> None:
-    w, h = 1200, 560
+    sides = [s for s in ordered(results) if results[s]]
+    bar = 60 if len(sides) <= 2 else max(18, 300 // len(sides))
+    group_w = max(220, len(sides) * (bar + 6) + 40)
+    w, h = max(1200, 60 + 5 * group_w), 560
     img = np.full((h, w, 3), 255, np.uint8)
     put = lambda text, org, scale=0.5, colour=(40, 40, 40): cv2.putText(
         img, text, org, cv2.FONT_HERSHEY_SIMPLEX, scale, colour, 1, cv2.LINE_AA)
@@ -115,25 +147,24 @@ def chart(runs: list[tuple[Path, list[dict]]], results: dict, path: Path) -> Non
         for r in armed:
             e = (math.hypot(number(r["err_x_deg"]), number(r["err_y_deg"]))
                  if r["x"] != "" else math.nan)
-            series.append((offset + number(r["t_s"]) - start, e, r.get("predicting") == "1"))
+            series.append((offset + number(r["t_s"]) - start, e, side_of(r)))
         offset = series[-1][0] + 2.0
     if not series:
         return
     span = series[-1][0] or 1.0
     px = lambda t: int(x0 + t / span * pw)
     py = lambda e: int(y0 + ph - min(e, top) / top * ph)
-    for (t, _, on), (t2, _, _) in zip(series, series[1:]):
-        if on:
+    for (t, _, side), (t2, _, _) in zip(series, series[1:]):
+        if side != OFF:
             cv2.rectangle(img, (px(t), y0), (px(t2) + 1, y0 + ph), (225, 245, 225), -1)
     for deg in range(0, int(top) + 1, 5):
         cv2.line(img, (x0, py(deg)), (x0 + pw, py(deg)), (225, 225, 225), 1)
         put(f"{deg}", (x0 - 30, py(deg) + 5), 0.45)
-    for (t, e, on), (t2, e2, _) in zip(series, series[1:]):
+    for (t, e, side), (t2, e2, _) in zip(series, series[1:]):
         if not (math.isnan(e) or math.isnan(e2)) and t2 - t < 0.2:
-            cv2.line(img, (px(t), py(e)), (px(t2), py(e2)), COLOURS[ON if on else OFF], 1,
-                     cv2.LINE_AA)
+            cv2.line(img, (px(t), py(e)), (px(t2), py(e2)), colour(side), 1, cv2.LINE_AA)
     cv2.rectangle(img, (x0, y0), (x0 + pw, y0 + ph), (120, 120, 120), 1)
-    put("centring error (deg) over time; green background: prediction on", (x0, y0 - 10))
+    put("centring error (deg) over time; green background: a prediction on", (x0, y0 - 10))
     put(f"{span:.0f} s", (x0 + pw - 40, y0 + ph + 18), 0.45)
     # Bottom: bars.
     names = [("median", "median error"), ("p95", "p95 error"), ("rms", "RMS error"),
@@ -143,22 +174,23 @@ def chart(runs: list[tuple[Path, list[dict]]], results: dict, path: Path) -> Non
     errors = [results[s].get(k, 0) for s in results if results[s]
               for k in ("median", "p95", "rms")]
     for i, (key, label) in enumerate(names):
-        cx = bx + i * 220
-        for j, side in enumerate((OFF, ON)):
-            r = results.get(side)
-            if not r or key not in r:
+        cx = bx + i * group_w
+        for j, side in enumerate(sides):
+            r = results[side]
+            if key not in r or math.isnan(r[key]):
                 continue
             group = errors if key in ("median", "p95", "rms") else [
-                results[s].get(key, 0) for s in results if results[s]]
-            peak = max(group + [1e-9])
+                results[s].get(key, 0) for s in sides]
+            peak = max([g for g in group if not math.isnan(g)] + [1e-9])
             top_y = int(by + bh - r[key] / peak * bh)
-            cv2.rectangle(img, (cx + j * 70, top_y), (cx + j * 70 + 60, by + bh),
-                          COLOURS[side], -1)
-            put(f"{r[key]:.1f}", (cx + j * 70 + 8, top_y - 6), 0.45)
+            x = cx + j * (bar + 6)
+            cv2.rectangle(img, (x, top_y), (x + bar, by + bh), colour(side), -1)
+            put(f"{r[key]:.1f}", (x, top_y - 6), 0.4 if bar >= 30 else 0.3)
         put(label, (cx, by + bh + 22))
-    for j, side in enumerate((OFF, ON)):
-        cv2.rectangle(img, (w - 250, 375 + j * 22), (w - 236, 389 + j * 22), COLOURS[side], -1)
-        put(side, (w - 228, 388 + j * 22))
+    for j, side in enumerate(sides):
+        lx, ly = w - 160 - 140 * (j // 4), 20 + (j % 4) * 20
+        cv2.rectangle(img, (lx, ly - 11), (lx + 14, ly + 3), colour(side), -1)
+        put(side, (lx + 20, ly + 2), 0.45)
     cv2.imwrite(str(path), img)
 
 
@@ -172,12 +204,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{folder}: no frames.csv")
             return 1
         runs.append((folder, read(folder)))
-    sides = {ON: [], OFF: []}
+    sides: dict[str, list[dict]] = {}
     for _, rows in runs:
         for side, part in side_rows(rows).items():
-            sides[side].extend(part)
-    results = {side: summarise(rows) for side, rows in sides.items()}
-    print(f"{'':22}{OFF:>18}{ON:>18}")
+            sides.setdefault(side, []).extend(part)
+    if len(sides) < 2:
+        sides.setdefault(OFF if "cv" in sides or not sides else "cv", [])
+    names = ordered(sides)
+    results = {side: summarise(sides[side]) for side in names}
+    width = 18 if len(names) <= 2 else 12
+    print(f"{'':22}" + "".join(f"{n:>{width}}" for n in names))
     lines = [("armed time (s)", "seconds", "{:.0f}"), ("object found (%)", "found_pct", "{:.1f}"),
              ("error median (deg)", "median", "{:.2f}"), ("error p95 (deg)", "p95", "{:.1f}"),
              ("error RMS (deg)", "rms", "{:.2f}"), ("ball speed median", "speed_median", "{:.1f}"),
@@ -186,18 +222,20 @@ def main(argv: list[str] | None = None) -> int:
              ("still: changes per s", "still_changes_per_s", "{:.2f}")]
     for label, key, fmt in lines:
         cells = []
-        for side in (OFF, ON):
+        for side in names:
             r = results[side]
             value = r.get(key) if r else None
             cells.append("-" if value is None or (isinstance(value, float) and math.isnan(value))
                          else fmt.format(value))
-        print(f"{label:<22}{cells[0]:>18}{cells[1]:>18}")
-    if not all(results.values()):
-        print("\nOne side has under 30 armed frames: use track --ab 20, or press k.")
-    else:
-        a, b = results[OFF].get("speed_median"), results[ON].get("speed_median")
-        if a and b and max(a, b) > 1.5 * min(a, b):
-            print("\nThe ball moved at different speeds on the two sides: compare with care.")
+        print(f"{label:<22}" + "".join(f"{c:>{width}}" for c in cells))
+    short = [n for n in names if not results[n]]
+    if short:
+        print(f"\n{', '.join(short)}: under 30 armed frames. "
+              "Use track --ab 20 (with --estimators), or the k and e keys.")
+    speed = [results[n]["speed_median"] for n in names
+             if results[n] and results[n].get("speed_median")]
+    if len(speed) >= 2 and max(speed) > 1.5 * min(speed):
+        print("\nThe ball moved at different speeds on different sides: compare with care.")
     path = runs[0][0] / "comparison.png"
     chart(runs, results, path)
     print(f"\nChart: {path}")
