@@ -85,6 +85,19 @@ prediction:
   follow_s: 0.6
   follow_decay_s: 0.3
   edge_deg: [15.8, 12.1]   # 70% of the half field of view
+  # The estimator that predicts: cv (the Kalman filter above), singer, ca,
+  # alpha_beta, holt, line or imm (pantilt/estimators.py). Switch while
+  # running with the e key, or compare them on the rig with
+  # track --ab 15 --estimators all. The settings below were tuned on the
+  # 25 Nov runs (docs/estimators.md); lead_share overrides the one above.
+  estimator: cv
+  estimators:
+    singer: {tau: 0.3, sigma: 100.0, r: 0.3, lead_share: 1.0}
+    ca: {q: 300.0, r: 0.6, lead_share: 0.6}
+    alpha_beta: {alpha: 0.5, beta: 0.3, lead_share: 1.0}
+    holt: {alpha: 0.9, beta: 0.5, lead_share: 1.0}
+    line: {n: 4, lead_share: 1.0}
+    imm: {q_still: 10.0, q_move: 250.0, switch: 0.1, r: 0.3, lead_share: 1.0}
 
 # OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is
 # greater than its hue_high the range wraps around 180 (needed for red).

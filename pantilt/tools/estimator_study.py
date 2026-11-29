@@ -2,7 +2,7 @@
 
     python -m pantilt.tools.estimator_study data/logs/<run> ... [--held-out N]
 
-Every estimator replaces the Kalman filter in pantilt/prediction.py and runs
+Every estimator (pantilt/estimators.py) replaces the Kalman filter and runs
 inside the same Predictor (rig model, gating, coasting) and the same
 controller, so only the estimator differs. Each one's settings are tuned on
 all runs but the held-out one (the last by default), which then scores it.
@@ -43,195 +43,9 @@ import numpy as np
 from pantilt.bag import Bag
 from pantilt.config import load_config
 from pantilt.control import ControlConfig, Controller, RigConfig
+from pantilt.estimators import CA, CV, IMM, AlphaBeta, Holt, Line, Singer
 from pantilt.prediction import AxisFilter, AxisModel, PredictionConfig, Predictor
 from pantilt.tools import predict_eval as pe
-
-
-class Base:
-    """Shared members: a state vector whose first entries are angle and velocity."""
-
-    def __init__(self, cfg: PredictionConfig, **params) -> None:
-        self.cfg = cfg
-        self.params = params
-
-    def damp(self, share: float) -> None:
-        self.x[1] *= share
-        if len(self.x) > 2:
-            self.x[2:] *= share
-
-    def lead(self, seconds: float) -> float:
-        return float(self.x[1] * seconds)
-
-    @property
-    def angle(self) -> float:
-        return float(self.x[0])
-
-    @property
-    def velocity(self) -> float:
-        return float(self.x[1])
-
-
-class Kalman(Base):
-    """A linear Kalman filter with angle measured; subclasses give F and Q."""
-
-    size = 2
-
-    def start(self, angle: float) -> None:
-        r = self.params["r"]
-        self.x = np.zeros(self.size)
-        self.x[0] = angle
-        self.p = np.diag([r * r, 30.0 ** 2] + [100.0 ** 2] * (self.size - 2))
-
-    def model(self, dt: float):
-        raise NotImplementedError
-
-    def advance(self, dt: float) -> None:
-        f, q = self.model(dt)
-        self.x = f @ self.x
-        self.p = f @ self.p @ f.T + q
-
-    def correct(self, angle: float) -> None:
-        s = self.p[0, 0] + self.params["r"] ** 2
-        k = self.p[:, 0] / s
-        self.x = self.x + k * (angle - self.x[0])
-        self.p = self.p - np.outer(k, self.p[0])
-
-
-class CV(Kalman):
-    def model(self, dt):
-        q = self.params["q"] ** 2
-        return (np.array([[1, dt], [0, 1]]),
-                q * np.array([[dt ** 3 / 3, dt ** 2 / 2], [dt ** 2 / 2, dt]]))
-
-
-class CA(Kalman):
-    size = 3
-
-    def model(self, dt):
-        f = np.array([[1, dt, dt * dt / 2], [0, 1, dt], [0, 0, 1]])
-        q = self.params["q"] ** 2 * np.array([
-            [dt ** 5 / 20, dt ** 4 / 8, dt ** 3 / 6],
-            [dt ** 4 / 8, dt ** 3 / 3, dt ** 2 / 2],
-            [dt ** 3 / 6, dt ** 2 / 2, dt]])
-        return f, q
-
-    def lead(self, seconds):
-        return float(self.x[1] * seconds + self.x[2] * seconds ** 2 / 2)
-
-
-class Singer(Kalman):
-    """Singer (1970): acceleration is random but fades with time constant tau."""
-
-    size = 3
-
-    def model(self, dt):
-        a = 1 / self.params["tau"]
-        e = math.exp(-a * dt)
-        f = np.array([[1, dt, (a * dt - 1 + e) / a ** 2], [0, 1, (1 - e) / a], [0, 0, e]])
-        # Simple discretisation of the process noise (accurate for small dt).
-        g = np.array([[dt * dt / 2], [dt], [1.0]])
-        q = 2 * a * self.params["sigma"] ** 2 * dt * (g @ g.T)
-        return f, q
-
-    def lead(self, seconds):
-        a = 1 / self.params["tau"]
-        return float(self.x[1] * seconds + self.x[2] * (a * seconds - 1 + math.exp(-a * seconds))
-                     / a ** 2)
-
-
-class AlphaBeta(Base):
-    def start(self, angle):
-        self.x = np.array([angle, 0.0])
-
-    def advance(self, dt):
-        self.dt = max(dt, 1e-3)
-        self.x[0] += self.x[1] * dt
-
-    def correct(self, angle):
-        r = angle - self.x[0]
-        self.x[0] += self.params["alpha"] * r
-        self.x[1] += self.params["beta"] * r / self.dt
-
-
-class Holt(AlphaBeta):
-    """Holt's linear trend: smooth the level, then the trend of the level."""
-
-    def correct(self, angle):
-        a, b = self.params["alpha"], self.params["beta"]
-        level = self.x[0] + a * (angle - self.x[0])          # x[0] already advanced
-        trend = (level - (self.x[0] - self.x[1] * self.dt)) / self.dt
-        self.x[1] += b * (trend - self.x[1])
-        self.x[0] = level
-
-
-class Regression(Base):
-    """Least-squares straight line through the last n measurements."""
-
-    def start(self, angle):
-        self.t = 0.0
-        self.points = [(0.0, angle)]
-        self.x = np.array([angle, 0.0])
-
-    def advance(self, dt):
-        self.t += dt
-        self.x[0] += self.x[1] * dt
-
-    def correct(self, angle):
-        self.points = (self.points + [(self.t, angle)])[-self.params["n"]:]
-        if len(self.points) < 3:
-            self.x = np.array([angle, 0.0])
-            return
-        t, y = np.array(self.points).T
-        slope, intercept = np.polyfit(t - self.t, y, 1)
-        self.x = np.array([intercept, slope])
-
-
-class IMM(Base):
-    """Interacting multiple models (Blom and Bar-Shalom 1988): still and moving."""
-
-    def __init__(self, cfg, **params):
-        super().__init__(cfg, **params)
-        p = params["switch"]
-        self.trans = np.array([[1 - p, p], [p, 1 - p]])
-        self.models = [CV(cfg, q=params["q_still"], r=params["r"]),
-                       CV(cfg, q=params["q_move"], r=params["r"])]
-
-    def start(self, angle):
-        for m in self.models:
-            m.start(angle)
-        self.mu = np.array([0.5, 0.5])
-        self._mix()
-
-    def _mix(self):
-        self.x = sum(w * m.x for w, m in zip(self.mu, self.models))
-
-    def advance(self, dt):
-        c = self.trans.T @ self.mu
-        w = (self.trans * self.mu[:, None]) / c[None, :]       # w[i, j]: from i into j
-        xs = [m.x.copy() for m in self.models]
-        ps = [m.p.copy() for m in self.models]
-        for j, m in enumerate(self.models):
-            x = sum(w[i, j] * xs[i] for i in range(2))
-            m.p = sum(w[i, j] * (ps[i] + np.outer(xs[i] - x, xs[i] - x)) for i in range(2))
-            m.x = x
-            m.advance(dt)
-        self.mu = c
-        self._mix()
-
-    def correct(self, angle):
-        like = []
-        for m in self.models:
-            s = m.p[0, 0] + self.params["r"] ** 2
-            like.append(math.exp(-0.5 * (angle - m.x[0]) ** 2 / s) / math.sqrt(2 * math.pi * s))
-            m.correct(angle)
-        mu = self.mu * np.array(like)
-        self.mu = mu / mu.sum() if mu.sum() > 0 else np.array([0.5, 0.5])
-        self._mix()
-
-    def damp(self, share):
-        for m in self.models:
-            m.x[1] *= share
-        self._mix()
 
 
 class NoLead(CV):
@@ -262,7 +76,7 @@ GRIDS = {
     "imm": (IMM, {"q_still": [2, 10], "q_move": [250, 1000], "switch": [0.02, 0.1],
                   "r": [0.3, 0.6]}),
     "holt": (Holt, {"alpha": [0.5, 0.7, 0.9], "beta": [0.1, 0.3, 0.5]}),
-    "regression": (Regression, {"n": [4, 6, 9, 12]}),
+    "regression": (Line, {"n": [4, 6, 9, 12]}),
     "smith_only": (NoLead, {"q": [100], "r": [0.6]}),
     "no_rig_model": (CV, {"q": [60, 100, 250, 500], "r": [0.3, 0.6]}),
 }

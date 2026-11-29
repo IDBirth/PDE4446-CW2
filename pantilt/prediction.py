@@ -31,17 +31,37 @@ rig.
 A detection far from the prediction is ignored once (a false detection), and
 believed when the next frame agrees with it. Missed frames are bridged with
 the prediction for at most ``coast_s``, then the rig holds.
+
+Other estimators (Singer, constant acceleration, alpha-beta, Holt, line fit,
+IMM) can replace the filter: ``estimator`` in the config, or Predictor.use.
+They are in pantilt/estimators.py.
 """
 
 from __future__ import annotations
 
 import math
 from collections import deque
-from dataclasses import dataclass
+import copy
+from dataclasses import dataclass, field
 
 import numpy as np
 
 from pantilt.config import _from_dict
+
+
+# Settings of the other estimators, tuned on the recorded runs of 25 Nov by
+# pantilt/tools/estimator_study.py (docs/estimators.md). "cv" uses
+# accel_noise, measure_deg and lead_share of the config itself.
+ESTIMATOR_SETTINGS = {
+    "cv": {},
+    "singer": {"tau": 0.3, "sigma": 100.0, "r": 0.3, "lead_share": 1.0},
+    "ca": {"q": 300.0, "r": 0.6, "lead_share": 0.6},
+    "alpha_beta": {"alpha": 0.5, "beta": 0.3, "lead_share": 1.0},
+    "holt": {"alpha": 0.9, "beta": 0.5, "lead_share": 1.0},
+    "line": {"n": 4, "lead_share": 1.0},
+    "imm": {"q_still": 10.0, "q_move": 250.0, "switch": 0.1, "r": 0.3, "lead_share": 1.0},
+}
+AT_MOST_ONE = {"lead_share", "alpha", "beta", "switch"}
 
 
 @dataclass
@@ -67,8 +87,29 @@ class PredictionConfig:
     follow_s: float = 0.6
     follow_decay_s: float = 0.3
     edge_deg: tuple[float, float] = (15.8, 12.1)
+    # Which estimator predicts, and the settings of each (merged over
+    # ESTIMATOR_SETTINGS, so the file need only list what it changes).
+    estimator: str = "cv"
+    estimators: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        if self.estimator not in ESTIMATOR_SETTINGS:
+            raise ValueError(f"estimator must be one of {', '.join(ESTIMATOR_SETTINGS)}, "
+                             f"got {self.estimator!r}")
+        merged = copy.deepcopy(ESTIMATOR_SETTINGS)
+        for name, given in (self.estimators or {}).items():
+            if name not in merged:
+                raise ValueError(f"unknown estimator in estimators: {name!r}")
+            unknown = set(given or {}) - set(merged[name])
+            if unknown:
+                raise ValueError(f"unknown setting(s) for {name}: {', '.join(sorted(unknown))}")
+            for key, value in (given or {}).items():
+                ok = isinstance(value, (int, float)) and math.isfinite(value) and value > 0
+                ok = ok and (key not in AT_MOST_ONE or value <= 1) and (key != "n" or value >= 3)
+                if not ok and not (key == "lead_share" and value == 0):
+                    raise ValueError(f"bad {name}.{key}: {value!r}")
+                merged[name][key] = int(value) if key == "n" else float(value)
+        self.estimators = merged
         for name in ("kp_per_s", "accel_noise", "measure_deg", "gate_deg", "reset_gap_s"):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0):
@@ -137,6 +178,8 @@ class AxisFilter:
     several.
     """
 
+    name = "cv"
+
     def __init__(self, cfg: PredictionConfig) -> None:
         self.cfg = cfg
         self.x = np.zeros(2)                # angle, angular velocity
@@ -193,10 +236,22 @@ class Predictor:
     """The rig model and the filter for both axes."""
 
     def __init__(self, cfg: PredictionConfig, delays: tuple[float, float],
-                 lags: tuple[float, float], make_filter=AxisFilter) -> None:
+                 lags: tuple[float, float], make_filter=None) -> None:
         self.cfg = cfg
         self.axes = tuple(AxisModel(d, l) for d, l in zip(delays, lags))
-        self.filters = (make_filter(cfg), make_filter(cfg))
+        if make_filter is None:
+            self.use(cfg.estimator)
+        else:
+            self._use(make_filter, getattr(make_filter, "name", "custom"))
+
+    def use(self, name: str) -> None:
+        """Switch to estimator ``name`` (pantilt/estimators.py). The object is forgotten."""
+        from pantilt.estimators import factory      # it imports this module
+        self._use(factory(name), name)
+
+    def _use(self, make_filter, name: str) -> None:
+        self.estimator = name
+        self.filters = (make_filter(self.cfg), make_filter(self.cfg))
         self.forget()
 
     # ------------------------------------------------------------- the rig
@@ -286,6 +341,6 @@ class Predictor:
             move = f.lead(ahead)
             # Movement slower than still_deg_s counts as standing still.
             move = math.copysign(max(abs(move) - self.cfg.still_deg_s * ahead, 0.0), move)
-            target.append(f.angle + move * self.cfg.lead_share)
+            target.append(f.angle + move * getattr(f, "lead_share", self.cfg.lead_share))
         return Aim(tuple(f.angle for f in self.filters), tuple(f.velocity for f in self.filters),
                    tuple(target), fresh, rejected, following)
