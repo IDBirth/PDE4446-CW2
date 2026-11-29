@@ -205,7 +205,7 @@ class YoloProfile:
     # than ``dark_v`` (HSV value). The phone's case is black; the white
     # stress ball, which the network sometimes calls a phone, is not.
     # 0 turns the check off.
-    dark_v: int = 80
+    dark_v: int = 120
     min_dark_frac: float = 0.30
 
     def __post_init__(self) -> None:

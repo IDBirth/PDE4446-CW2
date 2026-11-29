@@ -49,12 +49,14 @@ in view, from 0.3 m to 2.0 m, with no false detections.
 ## Object C: phone in a black folio case
 
 - [x] Detector: YOLO26s ("cell phone") with hysteresis and a dark-box
-  check. Found in 67% of in-view frames of the recorded takes (72% in the
-  lab), 8 false detections in 8,343 frames of other clips. A dark-rectangle
+  check. Found in 68% of in-view frames of the recorded takes (73% in the
+  lab), 12 false detections in 8,343 frames of other clips. A dark-rectangle
   (85:160) rule was tried first and rejected.
 - [x] In the README, justify choosing a non-spherical object.
 - [ ] Live in-lab test and pan-tilt test, as for Object A. Check the
-  dark-box level (V below 80) under the demonstration lighting.
+  dark-box level (V below 120) under the demonstration lighting. A
+  MacBook-camera test needed 120 (80 rejected half of the phone boxes);
+  on that camera the network itself also missed the phone in 44% of frames.
 - [ ] Detection takes 38 ms a frame (about 25 fps). If the tracker needs
   30 fps with the phone, try OpenCV 5.1, which ran the same model in 21 ms.
 - [ ] Optional: fine-tune the network on frames of this phone in its case,

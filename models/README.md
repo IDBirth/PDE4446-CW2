@@ -87,8 +87,8 @@ The detector adds two steps on top (see `pantilt/detection/yolo.py`):
   frames, against 64% for a fixed 0.25.
 - **A dark-box check:** the full measurement showed the network calling the
   white stress ball a phone in 58 frames of the in-lab take, with or
-  without hysteresis. At least 30% of a box must now be dark (V below 80),
-  as the black case is; that removed 53 of them for 2 points of finding.
+  without hysteresis. At least 30% of a box must now be dark (V below 120),
+  as the black case is; that removed 50 of them for 1 point of finding.
 
 OpenCV 5.1 runs the same file about 1.7 times faster (21 ms for YOLO26s at
 320), if the project moves to it.

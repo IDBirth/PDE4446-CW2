@@ -625,23 +625,28 @@ in 23–48% of the frames without it:
 2. **Network:** YOLO26 is end-to-end, so it outputs one box per object with
    a class and a score; no separate overlap removal is needed.
 3. **Dark-box check:** a "cell phone" box is kept only if at least 30% of
-   its pixels are dark (HSV value below 80). The case is black; the white
+   its pixels are dark (HSV value below 120). The case is black; the white
    stress ball, which the network sometimes calls a phone, is not. In the
-   in-lab stress-ball take this cut the false detections from 58 to 5, and
-   the phone was found in 67% of in-view frames instead of 69%.
+   in-lab stress-ball take this cut the false detections from 58 to 8, and
+   the phone was found in 68% of in-view frames instead of 69%. The level
+   was first 80, fitted to the C270 recordings. A live test on a MacBook
+   camera showed the black case grey (its darkest quarter at V 60, against
+   V 16 on the C270), and V 80 rejected half of the phone boxes the
+   network found; at 120 nearly all pass, for 4 more false detections on
+   the dataset.
 4. **Hysteresis:** a new phone needs a score of 0.40. For 15 frames
    (0.5 s) after a detection, 0.15 is enough near the last position. In
    the lab the closed case often scores only 0.15–0.4; this found it in
-   72% of the in-lab frames, against 61% for one fixed threshold of 0.25.
+   73% of the in-lab frames, against 61% for one fixed threshold of 0.25.
    The tracker centres on the box's centre.
 
 **Known limits:**
 - A plain dark slab (the closed case seen front-on) against a cluttered
   background is the hardest view: most in-lab misses are of this kind.
 - A dim room is much worse: the 15 fps take on a desk (out of lab, 03) was
-  found in 9% of frames, even in sharp ones.
-- The dark-box level (V below 80) depends on the lighting and exposure;
-  check it under the demonstration lighting.
+  found in 12% of frames, even in sharp ones.
+- The dark-box level (V below 120) depends on the camera, the lighting
+  and the exposure; check it under the demonstration lighting.
 - At 38 ms a frame, detection limits the tracker to about 25 fps with the
   phone, against the camera's 30.
 
@@ -684,11 +689,11 @@ frame of every clip, with the final settings.
 
 | Recording | Phone found (frames in view) | False detections | Notes |
 |---|---|---|---|
-| In the lab: turned through every view in front of the shelves and monitors | 72% of 436 | 0 in 106 with it out of view | Misses: mostly the closed case front-on against dark shelves |
-| First video: turned through every view against the wall, often at the frame edge | 72% of 677 | 0 in 40 | |
+| In the lab: turned through every view in front of the shelves and monitors | 73% of 436 | 0 in 106 with it out of view | Misses: mostly the closed case front-on against dark shelves |
+| First video: turned through every view against the wall, often at the frame edge | 73% of 677 | 0 in 40 | |
 | Desk session: lying on a white desk among cables | 80% of 231 | – | |
-| Dim room, 15 fps, looking down at a desk | 9% of 145 | 0 in 61 | Fails even on sharp frames |
-| All clips of the other objects and of no object | – | 8 in 8,343 | 5 of them the stress ball held up in the lab |
+| Dim room, 15 fps, looking down at a desk | 12% of 145 | 0 in 61 | Fails even on sharp frames |
+| All clips of the other objects and of no object | – | 12 in 8,343 | 8 of them the stress ball held up in the lab |
 
 ### Speed and frame rate
 

@@ -145,6 +145,14 @@ def test_dark_level_is_configurable_and_strict():
     assert detector([end2end(phone(200, 100, 0.9))], dark_v=101).detect(frame).best is not None
 
 
+def test_a_case_shown_dark_grey_still_counts_as_dark():
+    # Live on a MacBook camera the black case showed grey (its darkest
+    # quarter about V 60-100); the default level must still accept it.
+    frame = np.full((480, 640, 3), 230, np.uint8)
+    frame[100:280, 200:300] = 100
+    assert detector([end2end(phone(200, 100, 0.9))]).detect(frame).best is not None
+
+
 def test_a_saturated_colour_is_not_dark():
     # HSV value is the brightest channel: deep blue (B 200) is bright, even
     # though its red and green are low.

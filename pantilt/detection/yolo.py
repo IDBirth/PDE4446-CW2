@@ -27,9 +27,12 @@ Pipeline for each frame:
    Colour check: a box must be at least ``min_dark_frac`` dark pixels
    (HSV value below ``dark_v``). In the lab the network called the white
    stress ball, held up to the camera, a "cell phone" in 58 frames; the
-   phone's black case fills its box (median 60% dark), the ball does not
-   (median 14%). At 0.30 the ball's false detections fell to 5, and the
-   phone was found in 67% of frames instead of 69%.
+   phone's black case fills its box (median 66% below V 120), the ball
+   does not (median 21%). At 0.30 the ball's false detections fell to 8,
+   and the phone was found in 68% of frames instead of 69%. The level is
+   120, not the 80 that fits the C270 recordings, because cameras differ
+   in how black they show black: live on a MacBook camera the case's
+   darkest quarter was V 60, against V 16 on the C270.
 4. Hysteresis: a new object needs ``acquire_conf``. For ``keep_frames``
    frames after a detection, ``keep_conf`` is enough near the last
    position. In the lab the closed folio case often scores 0.15-0.4; the
