@@ -134,10 +134,12 @@ class YoloDetector:
 
     def __init__(self, profile: YoloProfile, net=None) -> None:
         self.profile = profile
-        unknown = [c for c in profile.classes if c not in COCO_NAMES]
+        self.names = profile.names or COCO_NAMES
+        unknown = [c for c in profile.classes if c not in self.names]
         if unknown:
-            raise ValueError(f"not COCO classes: {', '.join(unknown)}")
-        self.class_ids = {COCO_NAMES.index(c) for c in profile.classes}
+            kind = "the model's" if profile.names else "COCO"
+            raise ValueError(f"not {kind} classes: {', '.join(unknown)}")
+        self.class_ids = {self.names.index(c) for c in profile.classes}
         if net is None:
             path = profile.model_path()
             if not path.exists():
@@ -188,7 +190,7 @@ class YoloDetector:
             x1, y1 = min(frame_w, int(round(x + w))), min(frame_h, int(round(y + h)))
             return Detection(cx=x + w / 2, cy=y + h / 2, bbox=(x0, y0, x1 - x0, y1 - y0),
                              area=float(max(0, x1 - x0) * max(0, y1 - y0)),
-                             confidence=float(score), label=COCO_NAMES[cls])
+                             confidence=float(score), label=self.names[cls])
 
         if chosen is not None:
             x, y, w, h = chosen[:4]
