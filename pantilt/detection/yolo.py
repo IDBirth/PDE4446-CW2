@@ -24,6 +24,12 @@ Pipeline for each frame:
    Older YOLO models output (cx, cy, w, h, one score per class) for every
    anchor and need NMS; both layouts are handled.
 3. Map the boxes back to frame pixels and keep the wanted classes.
+   Colour check: a box must be at least ``min_dark_frac`` dark pixels
+   (HSV value below ``dark_v``). In the lab the network called the white
+   stress ball, held up to the camera, a "cell phone" in 58 frames; the
+   phone's black case fills its box (median 60% dark), the ball does not
+   (median 14%). At 0.30 the ball's false detections fell to 5, and the
+   phone was found in 67% of frames instead of 69%.
 4. Hysteresis: a new object needs ``acquire_conf``. For ``keep_frames``
    frames after a detection, ``keep_conf`` is enough near the last
    position. In the lab the closed folio case often scores 0.15-0.4; the
@@ -110,6 +116,16 @@ def parse_output(out: np.ndarray, scale: float, left: int, top: int,
     raise ValueError(f"unexpected network output shape {out.shape}")
 
 
+def dark_fraction(value: np.ndarray, box, dark_v: int) -> float:
+    """Share of the pixels inside ``box`` (x, y, w, h) darker than ``dark_v``."""
+    h, w = value.shape
+    x0, y0 = max(0, int(round(box[0]))), max(0, int(round(box[1])))
+    x1, y1 = min(w, int(round(box[0] + box[2]))), min(h, int(round(box[1] + box[3])))
+    if x1 <= x0 or y1 <= y0:
+        return 0.0
+    return float((value[y0:y1, x0:x1] < dark_v).mean())
+
+
 class YoloDetector:
     """Find objects of the profile's COCO classes with a YOLO network."""
 
@@ -149,6 +165,9 @@ class YoloDetector:
         p = self.profile
         frame_h, frame_w = frame.shape[:2]
         wanted = [b for b in self.boxes(frame) if b[5] in self.class_ids]
+        if p.min_dark_frac > 0 and wanted:
+            value = frame.max(axis=2)                       # HSV value = max(B, G, R)
+            wanted = [b for b in wanted if dark_fraction(value, b, p.dark_v) >= p.min_dark_frac]
 
         chosen = None
         if self._last is not None and self._since < p.keep_frames:

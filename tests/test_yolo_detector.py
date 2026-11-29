@@ -115,6 +115,44 @@ def test_other_classes_are_ignored():
     assert [c.label for c in result.candidates] == ["cell phone"]
 
 
+def frame_with_dark_share(dark_rows: int) -> np.ndarray:
+    """White frame; the top ``dark_rows`` rows of the box at (200, 100, 100x180) are black."""
+    frame = np.full((480, 640, 3), 230, np.uint8)
+    frame[100:100 + dark_rows, 200:300] = 20
+    return frame
+
+
+def test_a_white_object_called_a_phone_is_rejected():
+    # The network calls the white stress ball a phone; the case is black.
+    det = detector([end2end(phone(200, 100, 0.9))])
+    assert det.detect(frame_with_dark_share(0)).best is None
+
+
+@pytest.mark.parametrize("dark_rows, min_dark, found", [
+    (72, 0.30, True),        # 40% dark
+    (72, 0.50, False),
+    (180, 0.30, True),       # all dark
+    (0, 0.0, True),          # check turned off
+])
+def test_dark_share_check(dark_rows, min_dark, found):
+    det = detector([end2end(phone(200, 100, 0.9))], min_dark_frac=min_dark)
+    assert (det.detect(frame_with_dark_share(dark_rows)).best is not None) == found
+
+
+def test_dark_level_is_configurable_and_strict():
+    frame = np.full((480, 640, 3), 100, np.uint8)           # grey: V 100
+    assert detector([end2end(phone(200, 100, 0.9))], dark_v=100).detect(frame).best is None
+    assert detector([end2end(phone(200, 100, 0.9))], dark_v=101).detect(frame).best is not None
+
+
+def test_a_saturated_colour_is_not_dark():
+    # HSV value is the brightest channel: deep blue (B 200) is bright, even
+    # though its red and green are low.
+    frame = np.zeros((480, 640, 3), np.uint8)
+    frame[..., 0] = 200
+    assert detector([end2end(phone(200, 100, 0.9))]).detect(frame).best is None
+
+
 def test_a_new_phone_needs_the_acquire_score():
     det = detector([end2end(phone(200, 100, 0.39)), end2end(phone(200, 100, 0.41))])
     assert det.detect(FRAME).best is None
@@ -208,6 +246,8 @@ def test_profile_rejects_bad_values():
         YoloProfile(acquire_conf=0.2, keep_conf=0.3)
     with pytest.raises(ValueError):
         YoloProfile(input_size=300)
+    with pytest.raises(ValueError):
+        YoloProfile(min_dark_frac=1.5)
     with pytest.raises(ValueError, match="not COCO"):
         YoloDetector(YoloProfile(classes=("phone",)), net=FakeNet([]))
 

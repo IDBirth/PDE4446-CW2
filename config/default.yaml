@@ -112,3 +112,8 @@ objects:
     keep_frames: 15          # ... for 15 frames (0.5 s) after a detection
     keep_dist: 1.0           # "near": within the last box's longer side ...
     keep_margin_px: 30       # ... plus 30 px
+    # The case is black: at least 30% of a box must be darker than V 80.
+    # This rejects the white stress ball, which the network called a phone
+    # in 58 frames of the in-lab take. Re-check under new lighting (0 = off).
+    dark_v: 80
+    min_dark_frac: 0.30

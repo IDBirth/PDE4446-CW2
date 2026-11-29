@@ -201,11 +201,19 @@ class YoloProfile:
     keep_frames: int = 15
     keep_dist: float = 1.0
     keep_margin_px: float = 30.0
+    # Colour check: at least ``min_dark_frac`` of the box must be darker
+    # than ``dark_v`` (HSV value). The phone's case is black; the white
+    # stress ball, which the network sometimes calls a phone, is not.
+    # 0 turns the check off.
+    dark_v: int = 80
+    min_dark_frac: float = 0.30
 
     def __post_init__(self) -> None:
         self.classes = tuple(self.classes)
         if not 0.0 < self.keep_conf <= self.acquire_conf <= 1.0:
             raise ValueError("need 0 < keep_conf <= acquire_conf <= 1")
+        if not 0.0 <= self.min_dark_frac <= 1.0:
+            raise ValueError("min_dark_frac must be in 0..1")
         if self.input_size % 32:
             raise ValueError("input_size must be a multiple of 32")
 
