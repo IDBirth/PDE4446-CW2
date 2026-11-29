@@ -177,3 +177,55 @@ class PatternProfile:
 
     def to_dict(self) -> dict:
         return {f.name: getattr(self, f.name) for f in fields(self)}
+
+
+@dataclass
+class YoloProfile:
+    """Parameters of the neural-network detector (YOLO, run by OpenCV's DNN module).
+
+    See pantilt/detection/yolo.py. ``model`` is an ONNX file, relative to the
+    repository root unless absolute.
+    """
+
+    label: str = ""
+    detector: str = "yolo"
+    model: str = "models/yolo26s_320.onnx"
+    input_size: int = 320            # the size the model was exported at
+    classes: tuple[str, ...] = ("cell phone",)    # COCO class names to accept
+    # Hysteresis: a new object needs ``acquire_conf``. For ``keep_frames``
+    # frames after a detection, ``keep_conf`` is enough near the last
+    # position (within ``keep_dist`` times the last box's longer side, plus
+    # ``keep_margin_px``).
+    acquire_conf: float = 0.40
+    keep_conf: float = 0.15
+    keep_frames: int = 15
+    keep_dist: float = 1.0
+    keep_margin_px: float = 30.0
+    # Colour check: at least ``min_dark_frac`` of the box must be darker
+    # than ``dark_v`` (HSV value). The phone's case is black; the white
+    # stress ball, which the network sometimes calls a phone, is not.
+    # 0 turns the check off.
+    dark_v: int = 120
+    min_dark_frac: float = 0.30
+
+    def __post_init__(self) -> None:
+        self.classes = tuple(self.classes)
+        if not 0.0 < self.keep_conf <= self.acquire_conf <= 1.0:
+            raise ValueError("need 0 < keep_conf <= acquire_conf <= 1")
+        if not 0.0 <= self.min_dark_frac <= 1.0:
+            raise ValueError("min_dark_frac must be in 0..1")
+        if self.input_size % 32:
+            raise ValueError("input_size must be a multiple of 32")
+
+    def model_path(self) -> Path:
+        path = Path(self.model)
+        return path if path.is_absolute() else CONFIG_DIR.parent / path
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "YoloProfile":
+        return _from_dict(cls, data, "yolo profile")
+
+    def to_dict(self) -> dict:
+        data = {f.name: getattr(self, f.name) for f in fields(self)}
+        data["classes"] = list(self.classes)        # YAML has no tuples
+        return data
