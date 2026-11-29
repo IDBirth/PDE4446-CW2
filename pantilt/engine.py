@@ -10,6 +10,7 @@ Modes:
     ACQUIRING   seen, but not yet on enough consecutive frames to move
     TRACKING    following the object
     COASTING    no detection for a moment: following the prediction
+    FOLLOWING   lost for longer, and set to go on along the predicted path
     HOLDING     the object was lost: the command is frozen
     HOMING      ramping back to 0 0, then disarming
 
@@ -31,7 +32,8 @@ from pantilt.geometry import CameraModel
 from pantilt.prediction import Aim, Predictor
 
 SEARCHING, ACQUIRING, TRACKING = "SEARCHING", "ACQUIRING", "TRACKING"
-COASTING, HOLDING, HOMING = "COASTING", "HOLDING", "HOMING"
+COASTING, FOLLOWING = "COASTING", "FOLLOWING"
+HOLDING, HOMING = "HOLDING", "HOMING"
 
 
 @dataclass
@@ -142,7 +144,7 @@ class Engine:
             sent_at = self._send(frame, started)
         elif not seen:
             if self.predicting and self.armed and self._was_tracking and aim is not None:
-                mode = COASTING
+                mode = FOLLOWING if aim.following else COASTING
                 control, sent_at = self._steer(aim, None, dt, size, frame, started)
             else:
                 mode = HOLDING if self._was_tracking else SEARCHING

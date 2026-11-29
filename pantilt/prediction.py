@@ -57,12 +57,31 @@ class PredictionConfig:
     coast_s: float = 0.15
     gate_deg: float = 10.0
     reset_gap_s: float = 0.4
+    # When the object is lost, once coast_s has passed:
+    #   "hold"    freeze the command;
+    #   "follow"  go on along the predicted path for up to follow_s more,
+    #             slowing down with time constant follow_decay_s, then hold;
+    #   "edge"    follow only if it was last seen beyond edge_deg from the
+    #             centre and moving outwards (it left the view), else hold.
+    lost: str = "edge"
+    follow_s: float = 0.6
+    follow_decay_s: float = 0.3
+    edge_deg: tuple[float, float] = (15.8, 12.1)
 
     def __post_init__(self) -> None:
         for name in ("kp_per_s", "accel_noise", "measure_deg", "gate_deg", "reset_gap_s"):
             value = getattr(self, name)
             if not (math.isfinite(value) and value > 0):
                 raise ValueError(f"{name} must be a positive number, got {value!r}")
+        if self.lost not in ("hold", "follow", "edge"):
+            raise ValueError(f"lost must be 'hold', 'follow' or 'edge', got {self.lost!r}")
+        if not (0 <= self.follow_s <= 2 and self.follow_decay_s > 0):
+            raise ValueError("need follow_s in 0..2 and follow_decay_s > 0")
+        self.edge_deg = tuple(float(v) for v in self.edge_deg)
+        if len(self.edge_deg) != 2 or min(self.edge_deg) <= 0:
+            raise ValueError("edge_deg needs two positive angles (pan, tilt)")
+        if self.reset_gap_s < self.coast_s:
+            raise ValueError("reset_gap_s must cover coast_s")
         if not 0 <= self.lead_share <= 1 or not 0 <= self.coast_s <= 0.5 \
                 or not 0 <= self.still_deg_s:
             raise ValueError("need lead_share in 0..1, coast_s in 0..0.5, still_deg_s >= 0")
@@ -110,7 +129,13 @@ class AxisModel:
 
 
 class AxisFilter:
-    """Constant-velocity Kalman filter on one world angle."""
+    """Constant-velocity Kalman filter on one world angle.
+
+    Any estimator with the same five members can replace it (Predictor's
+    ``make_filter``): start, advance, correct, damp and lead, plus the angle
+    and velocity properties. pantilt/tools/estimator_study.py compares
+    several.
+    """
 
     def __init__(self, cfg: PredictionConfig) -> None:
         self.cfg = cfg
@@ -135,6 +160,22 @@ class AxisFilter:
         self.x = self.x + k * (angle - self.x[0])
         self.p = self.p - np.outer(k, self.p[0])
 
+    def damp(self, share: float) -> None:
+        """Keep only ``share`` of the velocity (used while following a lost object)."""
+        self.x[1] *= share
+
+    def lead(self, seconds: float) -> float:
+        """How far the angle is expected to move in ``seconds``."""
+        return float(self.x[1] * seconds)
+
+    @property
+    def angle(self) -> float:
+        return float(self.x[0])
+
+    @property
+    def velocity(self) -> float:
+        return float(self.x[1])
+
 
 @dataclass
 class Aim:
@@ -145,16 +186,17 @@ class Aim:
     target: tuple[float, float]         # predicted world angle to point at
     fresh: bool                         # from a detection on this frame
     rejected: bool = False              # a detection was ignored as an outlier
+    following: bool = False             # lost: going on along the predicted path
 
 
 class Predictor:
     """The rig model and the filter for both axes."""
 
     def __init__(self, cfg: PredictionConfig, delays: tuple[float, float],
-                 lags: tuple[float, float]) -> None:
+                 lags: tuple[float, float], make_filter=AxisFilter) -> None:
         self.cfg = cfg
         self.axes = tuple(AxisModel(d, l) for d, l in zip(delays, lags))
-        self.filters = (AxisFilter(cfg), AxisFilter(cfg))
+        self.filters = (make_filter(cfg), make_filter(cfg))
         self.forget()
 
     # ------------------------------------------------------------- the rig
@@ -178,12 +220,15 @@ class Predictor:
         self._seen_t: float | None = None   # last accepted detection
         self._t: float | None = None        # time the filters are at
         self._odd: tuple[float, float] | None = None
+        self._last_error: tuple[float, float] | None = None
+        self._leaving = False             # last seen at the edge, moving outwards
 
     def update(self, t: float, error_deg: tuple[float, float] | None) -> Aim | None:
         """One frame. None when there is nothing to steer by (hold)."""
         cfg = self.cfg
         pose = self.pose(t)
-        if self._seen_t is not None and t - self._seen_t > cfg.reset_gap_s:
+        keep = cfg.reset_gap_s + (cfg.follow_s if self._leaving else 0.0)
+        if self._seen_t is not None and t - self._seen_t > keep:
             self.forget()
         world = None if error_deg is None else tuple(e + p for e, p in zip(error_deg, pose))
         if self._t is None:
@@ -198,33 +243,49 @@ class Predictor:
             f.advance(dt)
         rejected = False
         if world is not None:
-            miss = math.hypot(*(w - f.x[0] for w, f in zip(world, self.filters)))
+            miss = math.hypot(*(w - f.angle for w, f in zip(world, self.filters)))
             if miss <= cfg.gate_deg:
                 self._odd = None
                 self._seen_t = t
                 for w, f in zip(world, self.filters):
                     f.correct(w)
+                self._note_edge(error_deg)
                 return self._aim(True)
             if self._odd is not None and math.dist(world, self._odd) <= cfg.gate_deg:
                 self._start(t, world)           # twice in the same place: believe it
                 return self._aim(True)
             self._odd = world
             rejected = True
-        if t - self._seen_t <= cfg.coast_s:
+        lost_for = t - self._seen_t
+        if lost_for <= cfg.coast_s:
             return self._aim(False, rejected)
+        follow = cfg.lost == "follow" or (cfg.lost == "edge" and self._leaving)
+        if follow and lost_for <= cfg.coast_s + cfg.follow_s:
+            share = math.exp(-dt / cfg.follow_decay_s)
+            for f in self.filters:
+                f.damp(share)
+            return self._aim(False, rejected, following=True)
         return None
+
+    def _note_edge(self, error_deg: tuple[float, float]) -> None:
+        """Was the object at the edge of the view and on its way out?"""
+        self._leaving = any(abs(e) >= edge and e * f.velocity > 0
+                            for e, edge, f in zip(error_deg, self.cfg.edge_deg, self.filters))
 
     def _start(self, t: float, world: tuple[float, float]) -> None:
         self._t = self._seen_t = t
         self._odd = None
+        self._leaving = False
         for w, f in zip(world, self.filters):
             f.start(w)
 
-    def _aim(self, fresh: bool, rejected: bool = False) -> Aim:
+    def _aim(self, fresh: bool, rejected: bool = False, following: bool = False) -> Aim:
         target = []
         for axis, f in zip(self.axes, self.filters):
-            ahead = (axis.delay_s + axis.lag_s) * self.cfg.lead_share
-            speed = math.copysign(max(abs(f.x[1]) - self.cfg.still_deg_s, 0.0), f.x[1])
-            target.append(float(f.x[0] + speed * ahead))
-        return Aim(tuple(float(f.x[0]) for f in self.filters),
-                   tuple(float(f.x[1]) for f in self.filters), tuple(target), fresh, rejected)
+            ahead = axis.delay_s + axis.lag_s
+            move = f.lead(ahead)
+            # Movement slower than still_deg_s counts as standing still.
+            move = math.copysign(max(abs(move) - self.cfg.still_deg_s * ahead, 0.0), move)
+            target.append(f.angle + move * self.cfg.lead_share)
+        return Aim(tuple(f.angle for f in self.filters), tuple(f.velocity for f in self.filters),
+                   tuple(target), fresh, rejected, following)

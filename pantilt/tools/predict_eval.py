@@ -29,7 +29,7 @@ import numpy as np
 from pantilt.bag import Bag
 from pantilt.config import load_config
 from pantilt.control import ControlConfig, Controller, RigConfig
-from pantilt.prediction import AxisModel, PredictionConfig, Predictor
+from pantilt.prediction import AxisFilter, AxisModel, PredictionConfig, Predictor
 from pantilt.tools.bag import camera_model, camera_motion
 
 AHEAD_S = 0.25
@@ -66,11 +66,13 @@ def segments(bag: Bag, obj: str) -> list[np.ndarray]:
     return out
 
 
-def make_predictor(cfg: PredictionConfig, rig: RigConfig) -> Predictor:
-    return Predictor(cfg, (rig.pan_delay_s, rig.tilt_delay_s), (rig.pan_lag_s, rig.tilt_lag_s))
+def make_predictor(cfg: PredictionConfig, rig: RigConfig, make_filter=AxisFilter) -> Predictor:
+    return Predictor(cfg, (rig.pan_delay_s, rig.tilt_delay_s), (rig.pan_lag_s, rig.tilt_lag_s),
+                     make_filter)
 
 
-def open_loop(runs, cfg: PredictionConfig, rig: RigConfig) -> dict[str, np.ndarray]:
+def open_loop(runs, cfg: PredictionConfig, rig: RigConfig,
+              make_filter=AxisFilter) -> dict[str, np.ndarray]:
     """Distance (deg) between the predicted and the recorded error AHEAD_S later."""
     still, predicted = [], []
     signs = (rig.pan_sign * rig.pan_deg_per_unit, rig.tilt_sign * rig.tilt_deg_per_unit)
@@ -78,7 +80,7 @@ def open_loop(runs, cfg: PredictionConfig, rig: RigConfig) -> dict[str, np.ndarr
         tx = bag.topic("/serial/tx")
         for seg in segs:
             t = seg[:, 0]
-            p = make_predictor(replace(cfg, lead_share=1.0), rig)
+            p = make_predictor(cfg, rig, make_filter)
             ahead = [AxisModel(a.delay_s, a.lag_s) for a in p.axes]
             sent, guess = 0, []
             for row in seg:
@@ -88,10 +90,10 @@ def open_loop(runs, cfg: PredictionConfig, rig: RigConfig) -> dict[str, np.ndarr
                     for axis, c in zip(ahead, command):
                         axis.sent(tx[sent]["t"], c)
                     sent += 1
-                aim = p.update(row[0], (row[1], row[2]))
+                p.update(row[0], (row[1], row[2]))
                 # Where the camera will point then, with the commands sent so far.
-                guess.append([f + v * AHEAD_S * cfg.lead_share - a.at(row[0] + AHEAD_S)
-                              for f, v, a in zip(aim.angle, aim.velocity, ahead)])
+                guess.append([f.angle + f.lead(AHEAD_S) * cfg.lead_share
+                              - a.at(row[0] + AHEAD_S) for f, a in zip(p.filters, ahead)])
             guess = np.array(guess)
             j = np.searchsorted(t, t + AHEAD_S - 0.5 / FPS)
             ok = np.flatnonzero(j < len(t))
@@ -104,11 +106,16 @@ def open_loop(runs, cfg: PredictionConfig, rig: RigConfig) -> dict[str, np.ndarr
 
 
 def closed_loop(segs, rig: RigConfig, cfg: PredictionConfig | None, kp: float, size_gain: bool,
-                slower: float = 0.0, moves: float = 1.0, drop: float = 0.0) -> dict:
-    """Follow every recorded path; ``slower``, ``moves`` and ``drop`` spoil the rig."""
+                slower: float = 0.0, moves: float = 1.0, drop: float = 0.0,
+                make_filter=AxisFilter, blind=None, trace=None) -> dict:
+    """Follow every recorded path; ``slower``, ``moves`` and ``drop`` spoil the rig.
+
+    ``blind(t, segment)`` may hide the object at chosen times (True = hidden).
+    ``trace``, a list, receives (segment number, t, pan error, tilt error).
+    """
     rng = np.random.default_rng(0)
     errors, lost, reversals, seconds = [], 0, 0, 0.0
-    for seg in segs:
+    for number, seg in enumerate(segs):
         path = seg[:, 1:3] + seg[:, 4:6]
         path = path - path[0]
         control = Controller(ControlConfig(kp_per_s=kp, alpha_max=0.04 * kp, size_gain=size_gain),
@@ -116,17 +123,21 @@ def closed_loop(segs, rig: RigConfig, cfg: PredictionConfig | None, kp: float, s
                                      pan_deg_per_unit=1000, tilt_deg_per_unit=1000))
         axes = [AxisModel(max(rig.pan_delay_s + slower, 0), rig.pan_lag_s),
                 AxisModel(max(rig.tilt_delay_s + slower, 0), rig.tilt_lag_s)]
-        predictor = make_predictor(cfg, rig) if cfg else None
+        predictor = make_predictor(cfg, rig, make_filter) if cfg else None
         before, missing, steps = 0.0, 0, []
         for i, row in enumerate(seg):
             t = row[0]
             dt = t - seg[i - 1, 0] if i else 1 / FPS
             err = path[i] - [a.at(t) for a in axes]
             seen = all(abs(e) < v for e, v in zip(err, VIEW_DEG))
+            if trace is not None:
+                trace.append((number, t - seg[0, 0], *err))
             if i >= SETTLE_FRAMES:
                 errors.append(math.hypot(*err))
                 lost += not seen
-            if missing:
+            if blind is not None and blind(t - seg[0, 0], seg):
+                seen = False
+            elif missing:
                 missing -= 1
                 seen = False
             elif drop and rng.random() < drop:

@@ -76,6 +76,15 @@ prediction:
   coast_s: 0.15            # bridge missed frames this long, then hold
   gate_deg: 10.0           # a detection further off is ignored once (p99 is 1.4 deg)
   reset_gap_s: 0.4         # start afresh after this long unseen
+  # Lost object (pantilt/tools/predict_eval.py and docs/estimators.md): hold,
+  # unless it was last seen beyond edge_deg and moving out. Then go on along
+  # its path for up to follow_s, slowing (follow_decay_s), and hold. In
+  # simulation, holding lost a ball leaving at 100 deg/s or more; following
+  # everywhere overshot by 2-8 deg when a hidden ball had stopped.
+  lost: edge               # hold | follow | edge
+  follow_s: 0.6
+  follow_decay_s: 0.3
+  edge_deg: [15.8, 12.1]   # 70% of the half field of view
 
 # OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is
 # greater than its hue_high the range wraps around 180 (needed for red).

@@ -28,6 +28,8 @@ class TestConfig:
         assert RigConfig.from_dict(config["rig"]) == RigConfig()
 
     @pytest.mark.parametrize("bad", [{"kp_per_s": 0}, {"lead_share": 1.5}, {"coast_s": 2},
+                                     {"lost": "search"}, {"edge_deg": [10]},
+                                     {"follow_decay_s": 0}, {"reset_gap_s": 0.1},
                                      {"gate": 1}, {"still_deg_s": -1},
                                      {"measure_deg": math.nan}])
     def test_bad_values(self, bad):
@@ -123,7 +125,7 @@ class TestPredictor:
         assert p.update(21 * DT, (-18.0, 0.0)).rejected
 
     def test_bridges_a_gap_then_gives_up(self):
-        p = predictor()
+        p = predictor(lost="hold")
         self.feed(p, lambda t: (20 * t, 0.0), 30)
         last = 29 * DT
         aim = p.update(last + 3 * DT, None)
@@ -131,6 +133,47 @@ class TestPredictor:
         assert p.update(last + 0.16, None) is None
         aim = p.update(last + 2.0, (3.0, 0.0))          # much later: starts afresh
         assert aim.target[0] == pytest.approx(3.0, abs=0.01) and aim.velocity[0] == 0.0
+
+    def leave(self, p, speed, start=0.0):
+        """Moving at ``speed`` deg/s from ``start`` for a second, then gone."""
+        self.feed(p, lambda t: (start + speed * t, 0.0), 30)
+        return 29 * DT
+
+    def test_leaving_at_the_edge_is_followed_then_held(self):
+        p = predictor()
+        last = self.leave(p, 20.0)                        # 0 -> 19.3 deg: past 15.8, outwards
+        aim = p.update(last + 0.3, None)
+        assert aim.following and aim.angle[0] > 20 * last
+        later = p.update(last + 0.6, None)
+        moved = later.angle[0] - aim.angle[0]
+        assert 0 < moved < 20 * 0.3                       # it slows down
+        assert p.update(last + 0.76, None) is None        # coast 0.15 + follow 0.6
+        assert p.update(last + 0.9, (25.0, 0.0)).fresh    # still remembered: no restart
+
+    def test_moving_inwards_at_the_edge_is_held(self):
+        p = predictor()
+        last = self.leave(p, -5.0, start=25.0)            # ends at 20.2 deg, coming back in
+        assert p.update(last + 0.3, None) is None
+
+    def test_lost_in_the_middle_is_held(self):
+        p = predictor()
+        last = self.leave(p, 10.0)                        # ends at 9.7 deg
+        assert p.update(last + 0.3, None) is None
+
+    def test_follow_everywhere(self):
+        p = predictor(lost="follow")
+        last = self.leave(p, 10.0)
+        assert p.update(last + 0.3, None).following
+
+    def test_hold_never_follows(self):
+        p = predictor(lost="hold")
+        last = self.leave(p, 20.0)
+        assert p.update(last + 0.3, None) is None
+
+    def test_tilt_edge_too(self):
+        p = predictor()
+        self.feed(p, lambda t: (0.0, -15 * t), 30)        # down past -12.1 deg
+        assert p.update(29 * DT + 0.3, None).following
 
     def test_nothing_before_the_first_detection(self):
         assert predictor().update(0.0, None) is None
@@ -173,7 +216,8 @@ class Loop:
             cam = [a.at(t) for a in self.axes]
             err = [o - c for o, c in zip(obj, cam)]
             self.errors.append(math.hypot(*err))
-            self.detector.at = None if self.hidden else (
+            outside = abs(err[0]) > CAMERA.hfov_deg / 2 or abs(err[1]) > CAMERA.vfov_deg / 2
+            self.detector.at = None if self.hidden or outside else (
                 320 + CAMERA.fx * math.tan(math.radians(err[0])),
                 240 - CAMERA.fy * math.tan(math.radians(err[1])))
             before = len(self.link.targets)
@@ -224,6 +268,16 @@ class TestEngineWithPrediction:
         assert result.mode == HOLDING
         sent = len(loop.link.targets)
         assert loop.step(60).command == result.command and len(loop.link.targets) == sent
+
+    def test_a_fast_exit_is_followed_back_into_view(self):
+        # 120 deg/s for half a second, then the hand stops outside the view.
+        loop = Loop(lambda t: (120 * min(max(t - 0.5, 0), 0.5), 0.0))
+        modes = [loop.step().mode for _ in range(150)]
+        assert "FOLLOWING" in modes
+        assert loop.errors[-1] < 1.0
+        held = Loop(lambda t: (120 * min(max(t - 0.5, 0), 0.5), 0.0), lost="hold")
+        held.step(150)
+        assert held.errors[-1] > 20
 
     def test_a_single_false_detection_does_not_steer(self):
         loop = Loop(lambda t: (0.0, 0.0))
@@ -327,3 +381,4 @@ class TestPredictEval:
         e = predict_eval.open_loop([(bag, [np.array(rows)])], PredictionConfig(), rig)
         assert np.median(e["Kalman prediction"]) < 0.3
         assert np.median(e["assume nothing changes"]) > 2.0
+
