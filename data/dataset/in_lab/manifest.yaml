@@ -68,24 +68,43 @@ clips:
     source: 2026-11-17_190925_A
     object: ping_pong_ball
     frames: [0, 1314]
+    # The Space mark came late. The ball goes into the hand at the mouth at
+    # about 967 and the last orange shows between the fingers at 1004
+    # (frame-by-frame crops); the colour detector finds it in every stretch
+    # of [0, 968) and nowhere after.
     object_frames:
-    - [0, 1143]
-    description: 'A: orange ping-pong ball'
+    - [0, 1005]
+    description: 'A: orange ping-pong ball, held and moved in front of the lab shelves'
   - name: B_stress_ball_01
     source: 2026-11-17_190925_B
     object: stress_ball
     frames: [0, 2632]
+    # The marks were off. There is no ball in [0, 10). It shows briefly at
+    # 348-377, brought in from the bottom left, then not again until 1942
+    # (blurred, entering from the bottom left). The last blurred sight of it
+    # is 2613. Checked frame by frame; the pattern detector cannot help here,
+    # it fires on the face and shelves in this take.
     object_frames:
-    - [0, 10]
-    - [1959, 2584]
-    description: 'B: football-pattern stress ball'
+    - [348, 378]
+    - [1942, 2614]
+    description: 'B: football-pattern stress ball, held in front of the lab shelves'
+    events:
+    - frames: [600, 1860]
+      note: no ball; a robot car with coloured jumper wires is worked on in front of the camera
+    - frames: [300, 360]
+      note: another person walks past in the background on the left
   - name: C_phone_01
     source: 2026-11-17_190925_C
     object: phone
     frames: [0, 542]
+    # The phone first passes the bottom left corner at 42-54, is out of view
+    # in 55-102, enters again at 103 and leaves at 526 (frame-by-frame crops).
     object_frames:
-    - [0, 522]
-    description: 'C: phone'
+    - [42, 55]
+    - [103, 526]
+    description: >
+      C: phone in its black folio case, turned through front, back, edge-on
+      and landscape views in front of the lab shelves and monitors
   - name: N_no_object_01
     source: 2026-11-17_190925_N
     object: null
