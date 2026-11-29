@@ -159,7 +159,7 @@ All on `feature/control-loop` unless marked.
   the board's replies on one clock (`pantilt/bag.py`).
 - [x] **Kalman prediction** with a rig model, and nine estimators compared on
   the recordings (`docs/estimators.md`).
-- [ ] **Rig test of the prediction.** Book about 45 minutes. Each run is
+- [ ] **Rig test of the prediction.** Book about 50 minutes. Each run is
   recorded in `data/logs/`; say when it is done.
   1. Step test, twice: `python -m pantilt.tools.rig_steptest`, then with
      `--dither 0.002`. Aim at a still, detailed scene. It checks whether the
@@ -171,12 +171,17 @@ All on `feature/control-loop` unless marked.
      of the view.
   3. `python -m pantilt.tools.compare data/logs/<run>`: the table and
      `comparison.png`, with and without the prediction, for the README.
-  4. `python -m pantilt.tools.bag delay`: if the rig's delay or degrees per
+  4. The other estimators (six were within 0.5 deg of the Kalman filter on
+     the recordings): `python -m pantilt.tools.track --ab 15 --estimators all`,
+     two full rotations (about 4 minutes), the same moves in every block.
+     Then `compare` gives one column per estimator. If one is clearly
+     better, make it the default (`prediction.estimator`).
+  5. `python -m pantilt.tools.bag delay`: if the rig's delay or degrees per
      unit differ from `config/default.yaml`, update them and rerun
      `python -m pantilt.tools.predict_eval` on the new runs.
-  5. Watch for hunting or buzzing with the ball still. If it does, lower the
+  6. Watch for hunting or buzzing with the ball still. If it does, lower the
      gain with `-`, or switch the prediction off with `k`.
-  6. Then the same for the stress ball (after its branch merges) and the
+  7. Then the same for the stress ball (after its branch merges) and the
      tennis ball.
 - [x] **Kalman filter for the stress ball's detections** (on
   `feature/stress-ball-strict-kalman`): confirms, smooths and bridges missed
