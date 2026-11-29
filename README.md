@@ -15,7 +15,7 @@ tilt positions over serial.
 | Serial link to the rig, mock board, rig check | Built and tested against the mock board; not yet run on the rig |
 | Object A, orange ping-pong ball | Detection, lighting calibration and local leniency built; measured out of the lab |
 | Object B, football-pattern stress ball | Detection built; measured out of the lab and live |
-| Object C, phone | Detection built (YOLO26s network and a dark-box check); measured on the recorded takes |
+| Object C, phone | Detection built (a YOLO26n network trained on phones); measured on the recorded takes and live |
 | Test dataset and recording tool | Built; out-of-lab set recorded, in-lab set still to record |
 | Control loop, rig calibration, Kalman filter, UI | Not started |
 
@@ -28,7 +28,7 @@ pan-tilt tests for each object.
 |---|---|---|
 | A | Orange ping-pong ball (40 mm) | Colour threshold in HSV, then a roundness check ([details](#object-a-orange-ping-pong-ball)) |
 | B | Ping-pong-sized football-pattern stress ball | Black patches ringed by white, grouped, on a round outline ([details](#object-b-football-pattern-stress-ball)) |
-| C | Mobile phone in a black folio case (non-spherical, own choice) | A YOLO26s network's "cell phone" class on the CPU, then a check that the box is mostly dark ([details](#object-c-phone-in-a-black-folio-case)) |
+| C | Mobile phone in a black folio case (non-spherical, own choice) | A YOLO26n network trained on phones, on the CPU ([details](#object-c-phone-in-a-black-folio-case)) |
 
 ## Hardware
 
@@ -49,7 +49,7 @@ pan-tilt tests for each object.
 | `pantilt/` | The Python package ([modules](#modules)) |
 | `pantilt/tools/` | Command-line tools ([list](#development-and-testing-tools)) |
 | `config/` | `default.yaml` (documented defaults) and `tuned.yaml` (values saved by the tuning and calibration tools) |
-| `models/` | The phone's YOLO network as ONNX, with how it was made and why it was chosen ([models/README.md](models/README.md)) |
+| `models/` | The phone's YOLO networks as ONNX, with where they come from and why one was chosen ([models/README.md](models/README.md)) |
 | `tests/` | Unit tests (`pytest`); [tests/README.md](tests/README.md) explains each file |
 | `firmware/PanTiltSerial/` | The provided firmware and its protocol guide, kept for reference only |
 | `data/dataset/` | Labelled test clips of each object, in two sets by lighting: `in_lab/` and `out_of_lab/` ([details](#test-dataset)) |
@@ -201,7 +201,7 @@ flowchart LR
     CALT["calibrate tool"] --> CFG
     DET -->|"A: colour"| COL["colour.py<br/>strict range + local leniency"]
     DET -->|"B: pattern"| PAT["pattern.py<br/>patches + round outline"]
-    DET -->|"C: yolo"| YOL["yolo.py<br/>YOLO26s + dark-box check"]
+    DET -->|"C: yolo"| YOL["yolo.py<br/>YOLO26n phone model"]
     COL --> D["Detection<br/>centre, radius or box, confidence"]
     PAT --> D
     YOL --> D
@@ -238,7 +238,7 @@ The dashed parts in the diagram are not built yet.
 | `camera.py` | Frame sources. The C270 is found by name and read on a background thread that keeps the newest frame; a video file can stand in for it |
 | `detection/colour.py` | Object A: colour blob detector with local leniency |
 | `detection/pattern.py` | Object B: pattern-ball detector |
-| `detection/yolo.py` | Object C: YOLO network run by OpenCV's DNN module, with hysteresis and a dark-box check |
+| `detection/yolo.py` | Object C: YOLO network run by OpenCV's DNN module, with hysteresis (and an optional dark-box check) |
 | `detection/__init__.py` | Builds the detector named in an object's settings |
 | `calibration.py` | Fits Object A's colour range to the current lighting |
 | `geometry.py` | Pinhole camera model: pixel position to angle |
@@ -584,9 +584,9 @@ frames of black cables on a white desk.
 
 ### Object C: phone in a black folio case
 
-`pantilt/detection/yolo.py` finds the phone with a YOLO26s network trained
-on COCO, whose classes include "cell phone". It runs on the CPU through
-OpenCV's DNN module, in about 38 ms a frame, with no extra library.
+`pantilt/detection/yolo.py` finds the phone with a YOLO26n network trained
+on phones only. It runs on the CPU through OpenCV's DNN module, in about
+35 ms a frame, with no extra library.
 
 **Why a phone.** The brief asks for a non-spherical third object. A phone
 is one: it is flat and rectangular, so unlike a ball it looks different from
@@ -609,45 +609,58 @@ in 23–48% of the frames without it:
 - Other dark rectangles pass the same test: in the lab, a dark window panel
   and the monitors (16:9 = 1.78, within 6% of 1.88).
 
-**The network.** Eight YOLO variants (YOLO11 and YOLO26, nano and small,
-320 and 640 input) were compared on the same clips; the comparison is in
-[models/README.md](models/README.md). YOLO26s at 320 was chosen:
-- The small models found the closed case in front of the lab shelves about
-  twice as often as the nano ones.
-- A 640 input was no better and took 2.5 times as long.
-- YOLO11s found slightly more, but most of its false detections were the
-  stress ball called a phone.
+**First network: COCO's "cell phone" class.** Eight YOLO models trained
+on COCO (YOLO11 and YOLO26, nano and small, 320 and 640 input) were
+compared on the same clips ([models/README.md](models/README.md)). The
+best, YOLO26s at 320, found the phone in 69% of in-view frames, but called
+the white stress ball a phone, so a dark-box check was added (at least 30%
+of the box below V 120). Then a live test on a MacBook camera, the phone
+held up in its case, found it in only 1% of frames in one run and 37% in
+another: the network rarely saw a phone in that view at all.
+
+**The network used: trained on phones.** A YOLO26n trained on a phone
+dataset (one class, "Phone"; by kylehue on Ultralytics Platform, AGPL-3.0)
+found the phone in 76% of the frames of the same live test. On the test
+clips it finds 88% of in-view frames (87% in the lab), against 69%, and it
+also finds the dim take that the COCO model missed (51% against 12%). Its
+input is 480: as good as 640, the size it was trained at, in 70% of the
+time; 320 lost the phone in the lab. The COCO model is kept as the
+`phone_coco` profile for comparison.
 
 **Pipeline:**
 
-1. **Letterbox:** the frame is scaled to 320 px on its longer side and
+1. **Letterbox:** the frame is scaled to 480 px on its longer side and
    padded to a square, so it is not stretched.
-2. **Network:** YOLO26 is end-to-end, so it outputs one box per object with
-   a class and a score; no separate overlap removal is needed.
-3. **Dark-box check:** a "cell phone" box is kept only if at least 30% of
-   its pixels are dark (HSV value below 120). The case is black; the white
-   stress ball, which the network sometimes calls a phone, is not. In the
-   in-lab stress-ball take this cut the false detections from 58 to 8, and
-   the phone was found in 68% of in-view frames instead of 69%. The level
-   was first 80, fitted to the C270 recordings. A live test on a MacBook
-   camera showed the black case grey (its darkest quarter at V 60, against
-   V 16 on the C270), and V 80 rejected half of the phone boxes the
-   network found; at 120 nearly all pass, for 4 more false detections on
-   the dataset.
+2. **Network:** one box per anchor with a "Phone" score; overlapping boxes
+   are merged (NMS).
+3. **No dark-box check** for this model: its mistakes are hands and
+   laptops, not white objects. For `phone_coco`, a "cell phone" box is
+   kept only if at least 30% of its pixels are dark (HSV value below 120):
+   the case is black, and the white stress ball, which that network
+   sometimes calls a phone, is not. In the in-lab stress-ball take this
+   cut its false detections from 58 to 8. The level was first 80, fitted
+   to the C270 recordings, but a MacBook camera showed the black case grey
+   (its darkest quarter at V 60, against V 16 on the C270) and V 80
+   rejected half of the phone boxes.
 4. **Hysteresis:** a new phone needs a score of 0.40. For 15 frames
-   (0.5 s) after a detection, 0.15 is enough near the last position. In
-   the lab the closed case often scores only 0.15–0.4; this found it in
-   73% of the in-lab frames, against 61% for one fixed threshold of 0.25.
-   The tracker centres on the box's centre.
+   (0.5 s) after a detection, 0.15 is enough near the last position, so a
+   phone that turns edge-on or is half covered is kept. (With the COCO
+   model this found 73% of the in-lab frames, against 61% for one fixed
+   threshold of 0.25.) The tracker centres on the box's centre.
 
 **Known limits:**
-- A plain dark slab (the closed case seen front-on) against a cluttered
-  background is the hardest view: most in-lab misses are of this kind.
-- A dim room is much worse: the 15 fps take on a desk (out of lab, 03) was
-  found in 12% of frames, even in sharp ones.
-- The dark-box level (V below 120) depends on the camera, the lighting
-  and the exposure; check it under the demonstration lighting.
-- At 38 ms a frame, detection limits the tracker to about 25 fps with the
+- **False detections:** in 16% of the frames of the other objects' clips,
+  something is taken for a phone, mostly a hand holding a ball up near the
+  face, and a laptop screen. Once the tracker has the phone it follows the
+  box nearest its last position, so this matters when the phone is lost
+  or out of view. Raising the scores to 0.80 / 0.60 cuts these to 3% of
+  frames but finds 81% instead of 88%.
+- A dim room is still the hardest: the 15 fps take on a desk (out of lab,
+  03) was found in 51% of frames.
+- The network was trained on someone else's phone images; its scores on
+  them (mAP50 0.95) say nothing about this phone, case and camera, which
+  is why it was measured here.
+- At 35 ms a frame, detection limits the tracker to about 28 fps with the
   phone, against the camera's 30.
 
 ## Performance
@@ -689,11 +702,14 @@ frame of every clip, with the final settings.
 
 | Recording | Phone found (frames in view) | False detections | Notes |
 |---|---|---|---|
-| In the lab: turned through every view in front of the shelves and monitors | 73% of 436 | 0 in 106 with it out of view | Misses: mostly the closed case front-on against dark shelves |
-| First video: turned through every view against the wall, often at the frame edge | 73% of 677 | 0 in 40 | |
-| Desk session: lying on a white desk among cables | 80% of 231 | – | |
-| Dim room, 15 fps, looking down at a desk | 12% of 145 | 0 in 61 | Fails even on sharp frames |
-| All clips of the other objects and of no object | – | 12 in 8,343 | 8 of them the stress ball held up in the lab |
+| In the lab: turned through every view in front of the shelves and monitors | 87% of 436 (COCO model 73%) | 0 in 106 with it out of view | |
+| First video: turned through every view against the wall, often at the frame edge | 96% of 677 (73%) | 0 in 40 | |
+| Desk session: lying on a white desk among cables | 91% of 231 (80%) | – | |
+| Dim room, 15 fps, looking down at a desk | 51% of 145 (12%) | 0 in 61 | |
+| All clips of the other objects and of no object | – | 1,316 in 8,343 (12) | Mostly a hand holding a ball up near the face, and a laptop screen |
+
+The COCO model's figures (in brackets) are with its dark-box check;
+`python -m pantilt.tools.evaluate --object phone_coco --clips-of phone`.
 
 ### Speed and frame rate
 
@@ -701,7 +717,7 @@ frame of every clip, with the final settings.
 |---|---|
 | Object A detection | about 1–2 ms per 640×480 frame |
 | Object B detection | 4.4 ms median, 10 ms at the 95th percentile |
-| Object C detection | 38 ms median, 50 ms at the 95th percentile (YOLO26s at 320 on an M1 Pro CPU, OpenCV 4.14) |
+| Object C detection | 35 ms median, 44 ms at the 95th percentile (YOLO26n phone model at 480 on an M1 Pro CPU, OpenCV 4.14) |
 | Camera frame rate | 30.1 fps in daylight; 15 fps in a dim room, where the C270 lengthens its exposure |
 | Serial round trip (command to `OK`) | about 0.5 ms to the mock board; not yet measured on the rig |
 
@@ -868,7 +884,8 @@ what each test file checks.
 | pySerial | Serial communication with the Arduino |
 | PyYAML | Reading the configuration file |
 | pytest | Unit tests |
-| YOLO26s weights (Ultralytics, AGPL-3.0) | The phone detector's network, trained on COCO; used unmodified as ONNX. The `ultralytics` package was used once, outside the project, to export it ([models/README.md](models/README.md)) |
+| Phone model weights (kylehue on Ultralytics Platform, AGPL-3.0) | The phone detector's network: YOLO26n trained on phones; used unmodified as ONNX ([models/README.md](models/README.md)) |
+| YOLO26s weights (Ultralytics, AGPL-3.0) | The first phone detector, trained on COCO, kept for comparison. The `ultralytics` package was used, outside the project, to export both networks |
 | FFmpeg (optional, command line) | Cutting the test clips as H.264 |
 
 ## Use of AI assistance

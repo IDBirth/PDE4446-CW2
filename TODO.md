@@ -48,19 +48,20 @@ in view, from 0.3 m to 2.0 m, with no false detections.
 
 ## Object C: phone in a black folio case
 
-- [x] Detector: YOLO26s ("cell phone") with hysteresis and a dark-box
-  check. Found in 68% of in-view frames of the recorded takes (73% in the
-  lab), 12 false detections in 8,343 frames of other clips. A dark-rectangle
-  (85:160) rule was tried first and rejected.
+- [x] Detector: a YOLO26n trained on phones ("Phone"), at a 480 input,
+  with hysteresis. Found in 88% of in-view frames of the recorded takes
+  (87% in the lab) and 76% in a live test (MacBook camera). It replaced
+  COCO's "cell phone" class (YOLO26s, 68%; 1-37% live), kept as
+  `phone_coco`. A dark-rectangle (85:160) rule was tried first and rejected.
 - [x] In the README, justify choosing a non-spherical object.
-- [ ] Live in-lab test and pan-tilt test, as for Object A. Check the
-  dark-box level (V below 120) under the demonstration lighting. A
-  MacBook-camera test needed 120 (80 rejected half of the phone boxes);
-  on that camera the network itself also missed the phone in 44% of frames.
-- [ ] Detection takes 38 ms a frame (about 25 fps). If the tracker needs
-  30 fps with the phone, try OpenCV 5.1, which ran the same model in 21 ms.
-- [ ] Optional: fine-tune the network on frames of this phone in its case,
-  for the closed-case views it misses in the lab.
+- [ ] False detections: in 16% of the other objects' frames a hand holding a
+  ball near the face, or a laptop screen, is taken for a phone. Decide
+  whether to raise the scores (0.80 / 0.60: 3% false, 81% found), or add a
+  check, once the tracker is tested with the phone.
+- [ ] Live in-lab test with the C270 and the pan-tilt rig, as for Object A.
+- [ ] Optional: fine-tune the phone model on frames of this phone in its
+  case, with the hands holding the balls and the laptop as background, to
+  cut its false detections.
 
 ## Tracking and control
 

@@ -2,15 +2,61 @@
 
 | File | What it is | Used by |
 |---|---|---|
-| `yolo26s_320.onnx` | YOLO26s (Ultralytics), trained on COCO, exported to ONNX with a 320×320 input | Object C, the phone (`detector: yolo` in `config/default.yaml`) |
+| `phone_yolo26n_480.onnx` | YOLO26n trained on phones only (one class, "Phone"), exported to ONNX with a 480×480 input | Object C, the phone (`phone` in `config/default.yaml`) |
+| `yolo26s_320.onnx` | YOLO26s (Ultralytics), trained on COCO, exported to ONNX with a 320×320 input | The first phone detector, kept for comparison (`phone_coco`) |
 
-SHA-256 of `yolo26s_320.onnx`:
-`c28d80d474e4507265411370209b39feb896ea4145f1585c9cf3541020865752`
+SHA-256:
+- `phone_yolo26n_480.onnx`: `e86496d48fc71df91487164a7d392362139e82304447d03cc31a6a59066d02e2`
+- `yolo26s_320.onnx`: `c28d80d474e4507265411370209b39feb896ea4145f1585c9cf3541020865752`
 
-The tracker runs the model with OpenCV's DNN module, which the project
-already uses, so it needs no extra Python package and no GPU.
+The tracker runs both with OpenCV's DNN module, which the project already
+uses, so it needs no extra Python package and no GPU.
 
-## How it was made
+## The phone model (`phone_yolo26n_480.onnx`)
+
+**Source:** "Mobile Phone Detection" by kylehue on Ultralytics Platform,
+https://platform.ultralytics.com/kylehue/example-project/mobile-phone-detection
+(downloaded as `mobile-phone-detection.pt`, SHA-256
+`61cb30c6cb47617f6b598a8481d1d13ece3f2d0ccacf79a65661947a3f52c717`).
+It is YOLO26n (2.5 million parameters) trained from Ultralytics' YOLO26n
+weights for 183 epochs at 640 px, on a dataset of phone images
+(`kylehue/datasets/phone`; its size and contents are not published). Its
+page reports mAP50 0.946, precision 0.94 and recall 0.91 on that dataset's
+own validation images. It has one class, "Phone".
+
+**Why it replaced YOLO26s.** In a live test (MacBook camera, phone held up
+in its case) the COCO model found the phone in 1% of frames (another run:
+37%), the phone model in 76% of the same frames. On the test dataset, with
+the same hysteresis and no dark-box check:
+
+| Model | Input | Phone found | In the lab | Frames of other clips with a phone | Time |
+|---|---|---|---|---|---|
+| YOLO26s, COCO "cell phone" | 320 | 69% | 73% | 62 of 8,343 | 37 ms |
+| Phone model | 320 | 81% | 66% | 1,209 | 20 ms |
+| **Phone model** | **480** | **88%** | **87%** | **1,316** | **34 ms** |
+| Phone model | 640 | 89% | 86% | 1,203 | 49 ms |
+
+480 finds as much as 640 (the size it was trained at) in 70% of the time;
+320 loses the phone in the lab. Its weak point is false detections: a hand
+holding something up near a face (the ping-pong and stress balls) and a
+laptop screen are often taken for a phone. Raising the scores to 0.80 to
+take and 0.60 to keep cuts those to 235 frames, but finds 81% (76% in the
+lab).
+
+**Export** (in the environment described below):
+
+```bash
+/tmp/yolo-export/bin/python -c "
+from ultralytics import YOLO
+YOLO('mobile-phone-detection.pt').export(format='onnx', imgsz=480, opset=17, simplify=True)
+"
+mv mobile-phone-detection.onnx models/phone_yolo26n_480.onnx
+```
+
+This checkpoint exports in the raw layout, (1, 5, anchors) = centre box
+plus one score, so the detector applies overlap removal (NMS) itself.
+
+## The COCO model (`yolo26s_320.onnx`): how it was made
 
 Exporting needs the `ultralytics` package, which brings PyTorch (about
 1 GB). That is not needed to run the tracker, so the export is done once, in
@@ -31,7 +77,7 @@ downloaded from Ultralytics on first use. YOLO26 is end-to-end: its output
 is already one box per object, (x1, y1, x2, y2, score, class), with no
 separate overlap removal (NMS) step.
 
-## Why this model
+## Why YOLO26s was chosen first
 
 The phone is in a black folio case. Closed, it looks like a dark wallet, so
 COCO's "cell phone" class was not certain to find it. Eight YOLO variants
@@ -96,4 +142,6 @@ OpenCV 5.1 runs the same file about 1.7 times faster (21 ms for YOLO26s at
 ## Licence
 
 YOLO26 and its COCO weights are published by Ultralytics under the
-AGPL-3.0 licence. They are used here unmodified, for coursework.
+AGPL-3.0 licence, and the phone model, trained from them on Ultralytics
+Platform, under the same licence. Both are used here unmodified (only
+exported to ONNX), for coursework.
