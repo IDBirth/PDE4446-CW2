@@ -1,8 +1,9 @@
 """Tests for the YOLO detector (Object C, the phone).
 
 Most tests give the detector a fake network that returns scripted outputs,
-so the box mapping, class filter and hysteresis are checked exactly. The
-last tests run the real model on frames of the test dataset.
+so the box mapping, class filter and hysteresis are checked exactly. They
+use the ``phone_coco`` profile (a COCO-trained model, "cell phone" = class
+67). The last tests run both real models on frames of the test dataset.
 """
 
 from pathlib import Path
@@ -45,7 +46,7 @@ def end2end(*boxes):
 
 
 def detector(outputs, **changes):
-    settings = {**load_config(tuned_path=None)["objects"]["phone"], **changes}
+    settings = {**load_config(tuned_path=None)["objects"]["phone_coco"], **changes}
     return YoloDetector(YoloProfile.from_dict(settings), net=FakeNet(outputs))
 
 
@@ -266,10 +267,53 @@ def test_missing_model_file_says_where_to_look(tmp_path):
 
 
 def test_profile_round_trips_through_a_dict():
+    for name in ("phone", "phone_coco"):
+        profile = YoloProfile.from_dict(load_config(tuned_path=None)["objects"][name])
+        data = profile.to_dict()
+        assert isinstance(data["classes"], list)              # lists, so YAML can save them
+        assert isinstance(data["names"], list)
+        assert YoloProfile.from_dict(data) == profile
+
+
+# --------------------------------------------------------------------------
+# A model trained on its own classes
+# --------------------------------------------------------------------------
+
+def custom(outputs, **changes):
+    """A detector for a one-class model whose class 0 is "Phone"."""
+    settings = {"names": ["Phone"], "classes": ["Phone"], "min_dark_frac": 0.0, **changes}
+    return YoloDetector(YoloProfile.from_dict(settings), net=FakeNet(outputs))
+
+
+def raw(*boxes, classes=1, anchors=50):
+    """A raw (not end-to-end) output: (1, 4 + classes, anchors), centre boxes."""
+    out = np.zeros((1, 4 + classes, anchors), np.float32)
+    for i, (x, y, w, h, score, cls) in enumerate(boxes):
+        out[0, :4, i] = [(x + w / 2) * SCALE + LEFT, (y + h / 2) * SCALE + TOP, w * SCALE, h * SCALE]
+        out[0, 4 + cls, i] = score
+    return out
+
+
+def test_a_custom_model_uses_its_own_class_names():
+    best = custom([raw((200, 100, 100, 180, 0.9, 0))]).detect(FRAME).best
+    assert best is not None and best.label == "Phone"       # class 0 is not "person" here
+    assert (best.cx, best.cy) == pytest.approx((250, 190), abs=0.5)
+
+
+def test_a_class_the_model_does_not_have_is_an_error():
+    with pytest.raises(ValueError, match="not the model's classes: cell phone"):
+        custom([], classes=["cell phone"])
+
+
+def test_the_phone_object_uses_the_phone_model_without_the_dark_check():
+    # The phone-trained model finds the phone itself; the dark check (made
+    # for the COCO model's stress-ball mistakes) is off for it.
     profile = YoloProfile.from_dict(load_config(tuned_path=None)["objects"]["phone"])
-    data = profile.to_dict()
-    assert data["classes"] == ["cell phone"]                 # a list, so YAML can save it
-    assert YoloProfile.from_dict(data) == profile
+    assert profile.names == ("Phone",) and profile.classes == ("Phone",)
+    assert profile.min_dark_frac == 0.0
+    frame = np.full((480, 640, 3), 230, np.uint8)            # a white "phone"
+    det = YoloDetector(profile, net=FakeNet([raw((200, 100, 100, 180, 0.9, 0))]))
+    assert det.detect(frame).best is not None
 
 
 # --------------------------------------------------------------------------
@@ -287,9 +331,9 @@ def clip_frame(name: str, index: int) -> np.ndarray:
     return frame
 
 
-@pytest.fixture(scope="module")
-def phone_detector():
-    profile, det = make_detector(load_config(tuned_path=None)["objects"]["phone"])
+@pytest.fixture(scope="module", params=["phone", "phone_coco"])
+def phone_detector(request):
+    profile, det = make_detector(load_config(tuned_path=None)["objects"][request.param])
     if not profile.model_path().exists():
         pytest.skip("model file not present")
     return det
@@ -300,7 +344,7 @@ def test_real_model_finds_the_phone_on_the_desk(phone_detector):
     # x 150-410, y 100-400 (checked on the contact sheet).
     phone_detector.reset()
     best = phone_detector.detect(clip_frame("C_phone_02.mp4", 84)).best
-    assert best is not None and best.label == "cell phone"
+    assert best is not None and best.label in ("Phone", "cell phone")
     assert 150 < best.cx < 410 and 100 < best.cy < 400
 
 

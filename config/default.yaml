@@ -180,10 +180,28 @@ objects:
   phone:
     label: "C: phone in a black folio case"
     detector: yolo
-    # A COCO-trained YOLO26s network finds the "cell phone" class from any
-    # side and in a hand; a "dark rectangle with 85:160 sides" rule found
-    # the phone in only 10-25% of frames and fired on monitors and windows.
-    # See pantilt/detection/yolo.py and models/README.md.
+    # A YOLO26n network trained on phones only (one class, "Phone"; by
+    # kylehue on Ultralytics Platform, AGPL-3.0). On the test clips it finds
+    # the phone in more frames than COCO's "cell phone" class, and live it
+    # found it in 76% of frames where the COCO model found 1%. A "dark
+    # rectangle with 85:160 sides" rule found only 10-25% and fired on
+    # monitors and windows. See pantilt/detection/yolo.py and models/README.md.
+    model: models/phone_yolo26n_480.onnx
+    input_size: 480          # the model was trained at 640; 480 finds as much, 30% faster
+    names: ["Phone"]         # the model's classes, in output order
+    classes: ["Phone"]
+    acquire_conf: 0.40       # a new phone needs this score ...
+    keep_conf: 0.15          # ... but near the last one, this is enough ...
+    keep_frames: 15          # ... for 15 frames (0.5 s) after a detection
+    keep_dist: 1.0           # "near": within the last box's longer side ...
+    keep_margin_px: 30       # ... plus 30 px
+    min_dark_frac: 0.0       # no dark-box check: detect the phone first
+  phone_coco:
+    label: "C: phone (COCO 'cell phone', for comparison)"
+    detector: yolo
+    # The first phone detector: COCO-trained YOLO26s, class "cell phone".
+    # Kept to compare with the phone-trained model above. It missed the
+    # phone in most frames of a live test (MacBook camera).
     model: models/yolo26s_320.onnx
     input_size: 320          # the model's input; 640 was no better and 2.5x slower
     classes: ["cell phone"]

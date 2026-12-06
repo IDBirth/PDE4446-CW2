@@ -8,7 +8,8 @@ Each object in config/default.yaml names its detector:
   orange ping-pong ball.
 * ``pattern``: a white ball with black patches (PatternBallDetector), used
   for the football-pattern stress ball.
-* ``yolo``: a COCO-trained YOLO network (YoloDetector), used for the phone.
+* ``yolo``: a YOLO network (YoloDetector), used for the phone: one trained
+  on phones, or a COCO-trained one with its "cell phone" class.
 """
 
 from pantilt.config import ColourProfile, PatternProfile, YoloProfile

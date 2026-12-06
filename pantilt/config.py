@@ -191,7 +191,11 @@ class YoloProfile:
     detector: str = "yolo"
     model: str = "models/yolo26s_320.onnx"
     input_size: int = 320            # the size the model was exported at
-    classes: tuple[str, ...] = ("cell phone",)    # COCO class names to accept
+    classes: tuple[str, ...] = ("cell phone",)    # class names to accept
+    # The model's class names in output order; empty means the 80 COCO
+    # classes (a model trained only on COCO). A custom-trained model lists
+    # its own, e.g. ["Phone"].
+    names: tuple[str, ...] = ()
     # Hysteresis: a new object needs ``acquire_conf``. For ``keep_frames``
     # frames after a detection, ``keep_conf`` is enough near the last
     # position (within ``keep_dist`` times the last box's longer side, plus
@@ -210,6 +214,7 @@ class YoloProfile:
 
     def __post_init__(self) -> None:
         self.classes = tuple(self.classes)
+        self.names = tuple(self.names)
         if not 0.0 < self.keep_conf <= self.acquire_conf <= 1.0:
             raise ValueError("need 0 < keep_conf <= acquire_conf <= 1")
         if not 0.0 <= self.min_dark_frac <= 1.0:
@@ -228,4 +233,5 @@ class YoloProfile:
     def to_dict(self) -> dict:
         data = {f.name: getattr(self, f.name) for f in fields(self)}
         data["classes"] = list(self.classes)        # YAML has no tuples
+        data["names"] = list(self.names)
         return data

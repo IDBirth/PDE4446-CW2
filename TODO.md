@@ -21,8 +21,8 @@ Merged: #1 to #9. In progress:
   a run recorder, a Kalman prediction with a rig model, and tools to measure
   them. P control tracked the ping-pong ball on the rig on 2026-11-25; the
   prediction has only been tested on those recordings so far.
-- `data/in-lab-takes` and `feature/phone-detection` exist locally, from
-  another session (not checked here).
+- `data/in-lab-takes` (the in-lab takes, with corrected labels) is local
+  and not pushed: a bystander walks past in the stress-ball take.
 
 ## Against the brief
 
@@ -46,7 +46,7 @@ means built but not merged yet.
 | Good | Regular commits with clear messages, split into independent logical parts | Done so far |
 | Excellent | Reliable, smooth tracking of A and B at normal hand speed, with little jitter or overshoot | Needs the control loop and the tennis ball, then tuning |
 | Excellent | A Kalman filter that smooths, bridges missed frames and compensates for delay, with its effect shown | On two branches: the stress ball's image tracker, and the control loop's prediction. The rig's delay is measured (0.20 s plus about 0.1 s of lag). The effect is shown on recordings; on the rig it is the test below |
-| Excellent | Track Object C, not spherical: why it was chosen, how its shape affects detection and tracking, and why the method suits real time | Object chosen and takes recorded. The detector is not started |
+| Excellent | Track Object C, not spherical: why it was chosen, how its shape affects detection and tracking, and why the method suits real time | Detector built: a YOLO26n trained on phones finds it in 88% of in-view frames of the recorded takes, in 35 ms a frame, and worked live on the C270. The README explains the choice. Tracking it on the rig is still to do |
 | Excellent | A UI to tune parameters, switch objects and monitor the system while it runs | Partly, on a branch: the tracker switches A and B, arms, stops, changes the gain and switches the prediction while running. The console is still to do |
 | Excellent | Tools that check the system without the rig, from recorded video and logged commands, with evidence of use | Partly. Merged: the recorder, dataset tools, calibration and viewer. On a branch: every run is recorded with its commands and replies (`bag`), and tools measure the delay, replay runs and compare estimators on them. The stress ball's scoring script must be rebuilt |
 | Excellent | Git branches for separate strands of work | Done: a branch and a PR for each feature |
@@ -64,7 +64,8 @@ unchanged, nothing added to the rig, and all sensing from the rig's camera.
 3. **Tennis ball:** get one, then calibrate, record in-lab takes and measure.
 4. **Console:** switch between A, B and C while running, with Record, Tune,
    Learn (how each detector works) and Monitor.
-5. **Object C** detector, with the reasoning for the approach.
+5. **Object C:** track it on the rig, and settle its false detections
+   (see Object C).
 6. **Measurements on the rig,** for each object: centring error, frame
    rate and latency, and the Kalman filter on and off. Report them in the
    README.
@@ -136,27 +137,24 @@ detections.
 
 ## Object C: phone in a black folio case
 
-- [ ] Detector. Test YOLO's "cell phone" class first: closed in its case,
-  the phone looks like a wallet. It must run in real time alongside the
-  tracker.
-- [ ] In the README, explain why this object was chosen, how its shape
+- [x] Detector: a YOLO26n trained on phones ("Phone"), at a 480 input,
+  with hysteresis. Found in 88% of in-view frames of the recorded takes
+  (87% in the lab) and 76% in a live test (MacBook camera); it worked well
+  live on the C270 (2026-12-01). It replaced COCO's "cell phone" class
+  (YOLO26s, 68%; 1-37% live), kept as `phone_coco`. A dark-rectangle
+  (85:160) rule was tried first and rejected. It runs in 35 ms a frame.
+- [x] In the README, explain why this object was chosen, how its shape
   affects detection and tracking (its outline changes as it turns), and why
   the method suits a real-time system.
-- [ ] In-lab test and pan-tilt test, as for Object A. Its in-lab take was
-  recorded on 2026-11-17.
-- [x] Detector: YOLO26s ("cell phone") with hysteresis and a dark-box
-  check. Found in 68% of in-view frames of the recorded takes (73% in the
-  lab), 12 false detections in 8,343 frames of other clips. A dark-rectangle
-  (85:160) rule was tried first and rejected.
-- [x] In the README, justify choosing a non-spherical object.
-- [ ] Live in-lab test and pan-tilt test, as for Object A. Check the
-  dark-box level (V below 120) under the demonstration lighting. A
-  MacBook-camera test needed 120 (80 rejected half of the phone boxes);
-  on that camera the network itself also missed the phone in 44% of frames.
-- [ ] Detection takes 38 ms a frame (about 25 fps). If the tracker needs
-  30 fps with the phone, try OpenCV 5.1, which ran the same model in 21 ms.
-- [ ] Optional: fine-tune the network on frames of this phone in its case,
-  for the closed-case views it misses in the lab.
+- [ ] False detections: in 16% of the other objects' frames a hand holding a
+  ball near the face, or a laptop screen, is taken for a phone. Decide
+  whether to raise the scores (0.80 / 0.60: 3% false, 81% found), or add a
+  check, once the tracker is tested with the phone.
+- [ ] In-lab test and pan-tilt test with the C270 and the rig, as for
+  Object A. Its in-lab take was recorded on 2026-11-17.
+- [ ] Optional: fine-tune the phone model on frames of this phone in its
+  case, with the hands holding the balls and the laptop as background, to
+  cut its false detections.
 
 ## Tracking and control
 

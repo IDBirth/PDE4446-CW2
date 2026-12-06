@@ -10,10 +10,14 @@ over one end 1.5, and the frame edge cuts it to anything. It also fired on
 panel and monitors (16:9 = 1.78 is within 6% of 1.88). A network trained on
 thousands of phones recognises one from any side and in a hand.
 
-The model is YOLO26s from Ultralytics, trained on COCO, whose classes
-include "cell phone". It runs on the CPU through OpenCV's DNN module, so no
-extra library is needed. It was exported to ONNX at a 320x320 input; see
-models/README.md for how, and for the comparison of models and sizes.
+The model is a YOLO26n trained on phones only (one class, "Phone"),
+exported to ONNX at a 480x480 input. It runs on the CPU through OpenCV's
+DNN module, so no extra library is needed. It replaced a COCO-trained
+YOLO26s ("cell phone" class, kept as the ``phone_coco`` profile), which
+missed the phone in most frames of a live test; on the test clips the
+phone model finds it in 88% of in-view frames against 69%. See
+models/README.md for where it comes from and the comparison. The profile's
+``names`` lists a custom model's classes; empty means COCO's 80.
 
 Pipeline for each frame:
 
@@ -24,7 +28,9 @@ Pipeline for each frame:
    Older YOLO models output (cx, cy, w, h, one score per class) for every
    anchor and need NMS; both layouts are handled.
 3. Map the boxes back to frame pixels and keep the wanted classes.
-   Colour check: a box must be at least ``min_dark_frac`` dark pixels
+   Optional colour check (on for ``phone_coco``, off for the phone model,
+   whose mistakes are hands and laptops rather than white objects): a box
+   must be at least ``min_dark_frac`` dark pixels
    (HSV value below ``dark_v``). In the lab the network called the white
    stress ball, held up to the camera, a "cell phone" in 58 frames; the
    phone's black case fills its box (median 66% below V 120), the ball
@@ -37,7 +43,8 @@ Pipeline for each frame:
    frames after a detection, ``keep_conf`` is enough near the last
    position. In the lab the closed folio case often scores 0.15-0.4; the
    lower bar near a known position keeps it, while anything new elsewhere
-   still has to pass the higher one. On the test clips this found more than
+   still has to pass the higher one. With the COCO model, on the test
+   clips, this found more than
    one fixed threshold of 0.25 (65% against 64%) with fewer false
    detections (6 against 9).
 
@@ -134,10 +141,12 @@ class YoloDetector:
 
     def __init__(self, profile: YoloProfile, net=None) -> None:
         self.profile = profile
-        unknown = [c for c in profile.classes if c not in COCO_NAMES]
+        self.names = profile.names or COCO_NAMES
+        unknown = [c for c in profile.classes if c not in self.names]
         if unknown:
-            raise ValueError(f"not COCO classes: {', '.join(unknown)}")
-        self.class_ids = {COCO_NAMES.index(c) for c in profile.classes}
+            kind = "the model's" if profile.names else "COCO"
+            raise ValueError(f"not {kind} classes: {', '.join(unknown)}")
+        self.class_ids = {self.names.index(c) for c in profile.classes}
         if net is None:
             path = profile.model_path()
             if not path.exists():
@@ -188,7 +197,7 @@ class YoloDetector:
             x1, y1 = min(frame_w, int(round(x + w))), min(frame_h, int(round(y + h)))
             return Detection(cx=x + w / 2, cy=y + h / 2, bbox=(x0, y0, x1 - x0, y1 - y0),
                              area=float(max(0, x1 - x0) * max(0, y1 - y0)),
-                             confidence=float(score), label=COCO_NAMES[cls])
+                             confidence=float(score), label=self.names[cls])
 
         if chosen is not None:
             x, y, w, h = chosen[:4]

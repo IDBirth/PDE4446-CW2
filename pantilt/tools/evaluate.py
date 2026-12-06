@@ -4,6 +4,7 @@
     python -m pantilt.tools.evaluate --object stress_ball --set in_lab
     python -m pantilt.tools.evaluate --object phone --own-clips      # skip the others
     python -m pantilt.tools.evaluate --object phone --csv results/phone.csv
+    python -m pantilt.tools.evaluate --object phone_coco --clips-of phone   # a variant
 
 The detector runs through every clip in order, as it would live, and every
 frame is counted:
@@ -145,13 +146,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--own-clips", action="store_true",
                         help="only the object's own clips (skips the false-detection clips)")
     parser.add_argument("--csv", type=Path, help="also write the per-clip results here")
+    parser.add_argument("--clips-of", metavar="OBJECT",
+                        help="whose clips count as the object's own (default: --object); "
+                             "e.g. --object phone_coco --clips-of phone")
     args = parser.parse_args(argv)
 
     _, detector = make_detector(config["objects"][args.object])
     scores = []
     for manifest in load_sets(args.set):
         for clip in manifest.clips:
-            own = clip.object == args.object
+            own = clip.object == (args.clips_of or args.object)
             if args.own_clips and not own:
                 continue
             path = manifest.clip_path(clip)
