@@ -301,6 +301,23 @@ class TestEngine:
         rig.engine.set_detector(FakeDetector(None))
         assert rig.step(10).command == before
 
+    def test_switching_object_clears_the_detectors_memory(self):
+        # A detector remembers where it last saw its object (to keep a weak
+        # detection nearby); after time on another object that is stale.
+        class Remembering(FakeDetector):
+            def __init__(self):
+                super().__init__()
+                self.resets = 0
+
+            def reset(self):
+                self.resets += 1
+
+        rig, detector = Rig(), Remembering()
+        rig.engine.set_detector(detector)
+        rig.engine.set_detector(FakeDetector())
+        rig.engine.set_detector(detector)
+        assert detector.resets == 2
+
     def test_will_not_arm_without_signs(self):
         rig = Rig(rig=RigConfig(pan_sign=1, tilt_sign=0))
         assert "signs" in rig.engine.arm()
