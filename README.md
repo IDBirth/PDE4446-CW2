@@ -17,7 +17,8 @@ tilt positions over serial.
 | Object B, football-pattern stress ball | Detection built; measured out of the lab and live |
 | Object C, phone | Detection built (a YOLO26n network trained on phones); measured on the recorded takes and live |
 | Test dataset and recording tool | Built; out-of-lab set recorded, in-lab set still to record |
-| Control loop, rig calibration, Kalman filter, UI | Not started |
+| Control loop, rig calibration, Kalman filter | Built: P control, a Kalman prediction and a run recorder; tracked the ping-pong ball on the rig (2026-11-25) |
+| Switching objects while running | The tracker switches A, B and C with the keys `1`, `2`, `3`; the console UI is still to do |
 
 [TODO.md](TODO.md) lists the remaining work, including the in-lab and
 pan-tilt tests for each object.
@@ -94,9 +95,59 @@ python -m pantilt.tools.detect                         # Object A live on the C2
 python -m pantilt.tools.detect --object stress_ball    # Object B live
 python -m pantilt.tools.rig_check                      # move the rig through its test sequence
 python -m pantilt.tools.record --set in_lab            # record labelled test takes
+python -m pantilt.tools.track                          # track A, B and C with the rig
 ```
 
-Each tool takes `--help`. The tracker itself (camera to rig) is not built yet.
+Each tool takes `--help`.
+
+### Tracking with the rig
+
+```bash
+python -m pantilt.tools.track              # the rig; starts disarmed, on Object A
+python -m pantilt.tools.track --dry-run    # no rig: nothing is sent
+```
+
+All three objects are loaded at start, and the tracker lists them with
+their keys. An object whose detector cannot load (for example a missing
+model file) is listed as unavailable and refused; the others still work.
+Switching object leaves the rig where it is and clears the old target.
+
+| Key | Action |
+|---|---|
+| `a` | Arm the motors, or disarm them (the rig holds) |
+| `space` | STOP: disarm at once and hold |
+| `h` | Ramp home, then disarm |
+| `1` `2` `3` | Object A (ping-pong ball), B (stress ball) or C (phone) |
+| `-` `=` | Lower or raise the gain |
+| `k` | Kalman prediction on or off |
+| `e` | Next estimator |
+| `z` | Size-based gain on or off |
+| `w` | Pause or resume recording the video |
+| `m` | Show or hide the detection mask |
+| `q` / `Esc` | Ramp home and quit |
+
+`--a`, `--b` and `--c` choose other profiles from `config/default.yaml`
+(for example `--a tennis_ball`). Every run is recorded under `data/logs/`
+(video, detections, commands and the board's replies);
+`python -m pantilt.tools.bag info` and `python -m pantilt.tools.compare
+data/logs/<run>` look at it afterwards.
+
+### A lab session, step by step
+
+1. Plug in the rig's Arduino and the C270, then `source .venv/bin/activate`.
+   Opening the port restarts the board, which moves the rig home.
+2. **Axis signs:** saved in `config/tuned.yaml` after the first step test.
+   If the tracker says they are not measured, run
+   `python -m pantilt.tools.rig_steptest --save`.
+3. **The ping-pong ball's colour,** for the lab's light:
+   `python -m pantilt.tools.calibrate --lighting in_lab`.
+4. **Optional check of each detector:** `python -m pantilt.tools.detect
+   --object stress_ball` (or `phone`). The tracker shows the same overlay.
+5. **Track:** `python -m pantilt.tools.track`, then `a` to arm. Show the
+   object, move it slowly, then at hand speed. Press `2` or `3` to switch
+   object; `space` stops at once.
+6. **Afterwards:** `python -m pantilt.tools.compare data/logs/<run>` gives
+   the centring error and frame rate of the run.
 
 ### Detection viewer
 

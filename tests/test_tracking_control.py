@@ -4,6 +4,7 @@ import json
 import math
 import os
 import time
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -463,8 +464,43 @@ class TestKeys:
         assert slots.name == "stress_ball" and rig.engine.detector is not first
         press("1")
         assert rig.engine.detector is first
-        assert "not built" in press("3")
+        assert press("3") == "object C: phone"
+        assert slots.active == "C" and slots.label.startswith("C: phone")
+        assert type(rig.engine.detector).__name__ == "YoloDetector"
+        press("1")
+        assert rig.engine.detector is first
         log.close()
+        assert "object C: phone" in (log.folder / "events.csv").read_text()
+
+    def test_an_object_that_cannot_load_is_refused_and_the_others_work(self, tmp_path):
+        config = load_config(tuned_path=None)
+        config["objects"]["phone"] = {**config["objects"]["phone"], "model": "models/none.onnx"}
+        rig = Rig()
+        slots = track.Slots(config, "ping_pong_ball", "stress_ball")
+        rig.engine.set_detector(slots.select("A"))
+        first, log = rig.engine.detector, RunLog("x", {}, tmp_path)
+        reply = track.handle_key(ord("3"), rig.engine, slots, log)
+        assert "object C (phone) is unavailable" in reply and "models/README.md" in reply
+        assert rig.engine.detector is first and slots.active == "A"
+        assert "UNAVAILABLE" in slots.describe("C") and "UNAVAILABLE" not in slots.describe("A")
+        with pytest.raises(ValueError, match="object C"):
+            slots.select("C")
+        assert track.handle_key(ord("2"), rig.engine, slots, log) == "object B: stress_ball"
+        log.close()
+
+    def test_start_lists_the_objects_and_needs_object_a(self, monkeypatch, capsys):
+        config = load_config(tuned_path=None)
+        config["objects"]["ping_pong_ball"] = {**config["objects"]["phone"],
+                                               "model": "models/none.onnx"}
+        monkeypatch.setattr(track, "load_config", lambda *a, **k: config)
+        clip = str(Path(__file__).resolve().parent.parent
+                   / "data" / "dataset" / "out_of_lab" / "clips" / "N_no_object_01.mp4")
+        assert track.main(["--dry-run", "--source", clip, "--no-window", "--no-video"]) == 1
+        out = capsys.readouterr().out
+        assert "1  A: ping_pong_ball  UNAVAILABLE" in out
+        assert "2  B: football-pattern stress ball  [stress_ball]" in out
+        assert "3  C: phone in a black folio case  [phone]" in out
+        assert "Object A must work to start." in out
 
     def test_size_gain_key(self, tmp_path):
         rig, slots, log = self.make(tmp_path)
