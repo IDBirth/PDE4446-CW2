@@ -242,7 +242,7 @@ OFF = "off"
 
 
 def parse_conditions(text: str) -> list[str]:
-    """``all`` or a comma list of ``off`` and estimator names, for --estimators."""
+    #`all` or a comma list of ``off`` and estimator names, for --estimators.
     names = [OFF, *NAMES] if text.strip() == "all" else [
         n.strip() for n in text.split(",") if n.strip()]
     bad = [n for n in names if n != OFF and n not in NAMES]

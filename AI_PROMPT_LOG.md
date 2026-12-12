@@ -123,6 +123,14 @@ Can you send the CW2 brief or marking criteria next? Then I can plan the tracker
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:451704d5-6027-4c14-8101-f86b0c4b0041 -->
@@ -233,6 +241,14 @@ When you've answered 1 and 4, I'll start on week 1.
 - **Bash**: Locate the servo hold-timer lines in firmware
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -480,6 +496,14 @@ The AI log is updated automatically after each reply. I'll commit those updates 
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:522fab42-2fb4-4a58-9f46-f02481544b6a -->
@@ -536,6 +560,14 @@ Request timed out
 - **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_colour_detector.py
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -641,6 +673,14 @@ With the videos I'll tune the orange ball's range and check how often it's found
 - **Bash**: Return to main and update project memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -902,6 +942,14 @@ Next, once #2 and #3 are merged, I'd add a tool that scores a detector on these 
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:3b998a87-7860-4561-ac3d-35c4e8e34617 -->
@@ -1121,6 +1169,14 @@ Both PRs are updated: https://github.com/IDBirth/PDE4446-CW2/pull/2 and https://
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:340ab4b2-a916-4752-be7a-e95fb1b6d807 -->
@@ -1213,6 +1269,14 @@ It should print `Camera: Logi C270 HD WebCam (index 0)` before the window opens.
 - **Bash**: Correct the camera facts in project memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1361,6 +1425,14 @@ PR #4 is https://github.com/IDBirth/PDE4446-CW2/pull/4. It builds on PR #2, so m
 - **Bash**: Record calibration findings in project memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1544,6 +1616,14 @@ PR: https://github.com/IDBirth/PDE4446-CW2/pull/4. It still depends on PR #2, so
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:9b53d1fa-a0fa-4a23-8b55-4afbdb76e257 -->
@@ -1667,6 +1747,14 @@ Everything is in PR #4 and merged into your local `try/all-prs` branch, where al
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:03625d35-0623-4da6-be92-fdb7c49ade67 -->
@@ -1702,6 +1790,14 @@ Installed in the scratch folder: 1.2 GB, which confirms PyTorch shouldn't go int
 - **Bash**: Download YOLO11n/s and export them to ONNX
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1761,6 +1857,14 @@ Shall I make the same view with relative thresholds (step 1), so you can compare
 - **Bash**: Measure pentagon brightness on the over-exposed near ball
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1845,6 +1949,14 @@ The comparison images are in `/private/tmp/claude-503/-Users-bilalbaslar-Documen
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:5d7e36a9-049f-4518-af84-c5dba2cc5876 -->
@@ -1917,6 +2029,14 @@ So far this is a prototype in my scratch folder; nothing is in the repo yet. The
 - **Bash**: Test tracking memory and the stricter rim check
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2080,6 +2200,14 @@ The YOLO models are still exported in the scratch folder if we need to compare l
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:5866c532-ae76-4ab8-9250-e415d6ddeba4 -->
@@ -2175,6 +2303,14 @@ When you run it again, the close-up misses should be fewer and the circles shoul
 - **Bash**: Update PR #5 with the live results; update memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2284,6 +2420,14 @@ I've rewritten the README and opened it as **PR #6**: https://github.com/IDBirth
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:65d0e3c4-f76e-472c-89c5-0c034de97c3d -->
@@ -2316,6 +2460,14 @@ To get the full README onto `main`, merge PRs #1–#5 and then #6. Each step mer
 - **Bash**: Find which README copy still says "to be completed"
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2388,6 +2540,14 @@ I've updated #6's description to say this.
 - **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2548,6 +2708,14 @@ Your local checkout is still on the old trial branch, `try/all-prs`, with uncomm
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:0f2e0a50-2ccc-4628-8756-54d8a66f21bd -->
@@ -2610,6 +2778,14 @@ That's accurate: none of those are built yet. They'll change as each one is done
 - **Bash**: Delete the trial branch, run tests and recheck PR #8
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2708,6 +2884,14 @@ The repo now holds about 180 MB of video, so every clone downloads it. When the 
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:4374dc59-e5d6-4376-a105-bdc7293b4a6a -->
@@ -2748,6 +2932,14 @@ The workflow is still running: readers first, then the draft, the three checks a
 - **Bash**: Create a branch for the lesson from the latest main
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2844,6 +3036,14 @@ The lesson on `detect.py` is still being written.
 - **Bash**: Read how each detector picks its final circle
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2973,6 +3173,14 @@ The `detect.py` lesson is still being written in the background.
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:e0e2d6d1-0f90-4d8c-b743-484f3ff81d47 -->
@@ -3044,6 +3252,14 @@ Nothing in the repo changes until you pick an approach. The `detect.py` lesson i
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:6a578e47-7b3b-4a75-9d0c-cbb607d165de -->
@@ -3086,6 +3302,14 @@ The real test is still to come: the lab take with you in view throughout, which 
 - **Bash**: Summarise interim harness results written by the approach agents
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3176,6 +3400,14 @@ A far-away ball has patches only a few pixels across, too small to start a detec
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:9cf58482-a0cd-4d09-8f48-889c4ebd9e85 -->
@@ -3222,6 +3454,14 @@ When it's ready I'll tell you how to try it with the viewer. It'll be on a separ
 - **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/stressball/strict/patt...
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3363,6 +3603,14 @@ API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND)
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:8e42a9a8-9760-4abb-823e-d195792d08b9 -->
@@ -3419,6 +3667,14 @@ I'll tell you when the combined detector is ready to test in the viewer.
 - **Workflow**
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3542,6 +3798,14 @@ The combine result was reused, and the build step is running with the updated in
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:727e1492-bab1-4bb8-bbc3-b80ab364e7ae -->
@@ -3582,6 +3846,14 @@ Nothing gets built until you approve.
 - **Workflow**
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3670,6 +3942,14 @@ The camera side is in good shape, but **nothing makes the rig follow the camera 
 - **Bash**: List what the serial and geometry modules provide
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3776,6 +4056,14 @@ API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND)
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:0f360689-a188-47ec-858f-93dc22c3b817 -->
@@ -3825,6 +4113,14 @@ If you say go, I'd build the control loop first, because you can't pass without 
 - **Bash**: Restore and update the TODO, commit, push and open the PR
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3938,6 +4234,14 @@ Every `track` run is logged in `data/logs/`. **Paste me the output of steps 1 an
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:4fe61610-b353-466c-80d4-f019a5dcef24 -->
@@ -3996,6 +4300,14 @@ I also fixed the message you saw, which left out `--save`.
 - **Bash**: Clarify the arm refusal message, test and commit
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4101,6 +4413,14 @@ Send me how `track` moved and the output of that last command.
 - **Bash**: Run all tests and commit
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4307,6 +4627,14 @@ The second keeps the servos powered. Stop it if they buzz or get hot.
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:c8c9fb06-c59b-4a3f-9270-344b8796f53e -->
@@ -4388,6 +4716,14 @@ I suggest delay compensation plus Kalman prediction, tested on these recordings 
 - **Bash**: Finish tests, exercise the live loop on a recording, commit
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4495,6 +4831,14 @@ To repeat this comparison on new runs: `.venv/bin/python -m pantilt.tools.predic
 - **Bash**: Run all tests, commit, update project notes
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4702,8 +5046,6 @@ Nothing is in the repo yet. The test tools, results and contact sheets are in `/
 - **Bash**: Save phone exploration findings to memory
 
 </details>
-
----
 
 ---
 
@@ -4954,8 +5296,6 @@ Your own checkout on `feature/control-loop` is untouched. Its uncommitted in-lab
 ---
 
 ---
-
----
 <!-- /entry -->
 
 <!-- entry:ec24f6a7-e0f6-415f-988f-12d0815cd81b -->
@@ -5105,6 +5445,14 @@ Both options you suggested are in:
 - **Bash**: Add a note about the new commit to PR #10's description
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -5418,6 +5766,14 @@ python examples/run_pantilt_tracker.py -- --a tennis_ball   # your tracker, in a
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:00abb20a-1ef7-4ddb-8542-d1226e185676 -->
@@ -5495,8 +5851,6 @@ For a measured answer instead of an estimate, I can record a take with `python -
 - **Bash**: Read the live viewer's summary
 
 </details>
-
----
 
 ---
 
@@ -5686,8 +6040,6 @@ The V 120 fix is pushed to PR #11, so you can review and merge it independently 
 ---
 
 ---
-
----
 <!-- /entry -->
 
 <!-- entry:b1fd3720-6354-4a4c-a251-c3c357fa5807 -->
@@ -5835,6 +6187,14 @@ All 475 tests pass, and I checked them by breaking the new code on purpose: ever
 - **Bash**: Commit, push the branch and open its PR
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6062,6 +6422,14 @@ When the other simulator is closed, I can rerun `07_stress_ball` and `03_hand_sp
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:d7602c1c-7e5c-4c3f-a9dd-adacd49fd2f1 -->
@@ -6118,8 +6486,6 @@ The scratch environment with `ultralytics` is rebuilt (8.4.220, PyTorch 2.15), s
 - **Bash**: Check whether an Ultralytics API key exists
 
 </details>
-
----
 
 ---
 
@@ -6264,6 +6630,14 @@ Nothing is committed; `Test_Environment` still isn't a git repo.
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:f9cc31b8-3594-4dbb-be82-a8782fa94742 -->
@@ -6301,8 +6675,6 @@ When it's done, I'll replay the detector's lock-on/keep rule and dark-box check 
 - **Bash**: Dump phone boxes on the whole dataset for three models
 
 </details>
-
----
 
 ---
 
@@ -6510,8 +6882,6 @@ It's a two-line config change. I've left it in TODO to decide once you've tried 
 - **Bash**: Record the model switch in memory
 
 </details>
-
----
 
 ---
 
@@ -6744,6 +7114,14 @@ The walkthrough is built: 14 narrated videos, 1 h 34 min in total, in [Demo_Vide
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:1d8f7f22-aabd-41e6-b4dd-746ead956049 -->
@@ -6758,6 +7136,14 @@ _2026-12-01 21:00_
 **Answer**
 
 Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6823,6 +7209,14 @@ What do you want me to do with the CW1 repo? It's the 2WD robot project. Is it a
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:cdf4beb6-0fa5-43ef-9ba2-fa70c78951f6 -->
@@ -6866,8 +7260,6 @@ If it was mostly missed, the next step is the side-by-side diagnostic from befor
 ---
 
 ---
-
----
 <!-- /entry -->
 
 <!-- entry:0059a54a-ee8d-4c69-a12e-85374f43dcbd -->
@@ -6894,8 +7286,6 @@ What's left for the phone:
 - **Bash**: Record the C270 live result in memory
 
 </details>
-
----
 
 ---
 
@@ -6951,8 +7341,6 @@ Once you merge #13, pull `main` into `feature/control-loop` again to get the new
 - **Bash**: Record the PR situation in memory
 
 </details>
-
----
 
 ---
 
@@ -7071,6 +7459,14 @@ I saved these results to memory so the next session can compare against them.
 - **Bash**: Add the memory index line
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -7220,8 +7616,6 @@ One known risk from before: the phone model sometimes takes a hand holding a bal
 ---
 
 ---
-
----
 <!-- /entry -->
 
 <!-- entry:e2c2f448-0c19-4808-80c8-b7b44372d642 -->
@@ -7335,8 +7729,6 @@ Shall I fix 1 and 3 and cap the gain on a new branch now, so they're ready for t
 ---
 
 ---
-
----
 <!-- /entry -->
 
 <!-- entry:441552a7-9b02-4326-a845-845177b6f656 -->
@@ -7370,8 +7762,6 @@ The coursework is due today, so the code changes are optional. If you want them 
 - **Bash**: Record the decision to drop the tennis ball
 
 </details>
-
----
 
 ---
 
@@ -7432,6 +7822,14 @@ If time is short today, I'd do these in order, about 10 minutes:
 - **Bash**: Score the 9 Dec rig run by object, condition and gain
 
 </details>
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -7550,6 +7948,12 @@ I'd start with items 2 to 4, in one docs PR with today's numbers and one small P
 - **Bash**: Update the memory index line for rig tests
 
 </details>
+
+---
+
+---
+
+---
 
 ---
 <!-- /entry -->
@@ -7676,8 +8080,6 @@ PR #14 will show as merged once its commits are on `main`.
 - **Bash**: Record the fix branch in memory
 
 </details>
-
----
 
 ---
 
@@ -7812,6 +8214,12 @@ All internal links resolve, and the tests that touch README-related code pass (1
 </details>
 
 ---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:b99c89e4-b13f-4a1c-bc18-62af13fdd482 -->
@@ -7840,6 +8248,359 @@ None of this is a problem with the README itself. Staging only README.md, whethe
 <details><summary>Actions taken (1)</summary>
 
 - **Bash**: Check sizes and contents of the other uncommitted files
+
+</details>
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:a83c827c-d5d3-45b7-99e6-7e95bd390064 -->
+## Prompt 71
+
+_2026-12-12 09:42_
+
+**Prompt**
+
+> 1. I'll add to the recordings to gitignore
+> 2. Ignore the bystanders, that are ok
+> 3. Fix the labes
+> 4. clean it up
+
+**Answer**
+
+You've cleared the two things that held the in-lab data back, and most of this work already exists. The local branch `data/in-lab-takes` (never pushed) holds the in-lab set with corrected labels, and I think it already ignores the large recordings. Before changing anything I'll check that branch against your working copy.
+
+The branch already ignores the in-lab recordings and has the corrected labels, so items 1 and 3 are done there. I'm checking whether your untracked in-lab files match the branch's first commit, since they can be removed once it merges if they do.
+
+All 17 untracked in-lab files match the branch's first commit, so nothing is lost. I'm rebasing that branch onto main in a separate worktree, then backing up and removing the duplicates before merging, and nothing gets pushed.
+
+The rebase was clean. Next I'll check the corrected labels with the repo's own dataset check and the dataset tests, run inside the worktree.
+
+The labels were corrected frame by frame and the dataset check passes on all four clips. I'm checking which column in the calibration log is empty next.
+
+The lighting column is blank because `--lighting` was never passed. I'll fill in `in_lab` for the 17 Nov rows and leave the older ones alone, then commit that and the screen recording to the data branch.
+
+My commit message claimed the recording is a "live detection run", which I haven't verified. I'll amend the message (the commit is local and unpushed) to describe only what I know.
+
+The data branch is ready with 3 commits. Next is your checkout. First I'll commit the README design work on its own, with only `README.md` staged.
+
+`pantilt/tools/track.py` changed in your checkout without my doing, so I'm leaving it out and doing a quick read-only check of what changed.
+
+A one-line docstring edit in `parse_conditions` at 09:34 is not mine, so I'm leaving it alone and will note it at the end. I'm backing up the duplicate in-lab copies, removing them from your checkout, and then merging the data branch.
+
+`git merge` can't read its message from stdin, so nothing was merged yet. I'll write the message to a file and retry.
+
+The merge went through, and the status now shows only the AI log and the track.py edit. The cmp check failed only because git escaped the filename, so I'm rerunning it and the full test suite on the merged branch.
+
+All 530 tests pass on the merged branch. Next I'll update the README and TODO.md lines that still say the in-lab set isn't committed.
+
+Several files still call the in-lab set uncommitted, and TODO.md's "In progress" block is stale. I'll correct those and add an in-lab clip table, matching the out-of-lab one, after checking its format.
+
+Now the edits to both files:
+
+TODO.md shows more changed lines than I expected, so I'll check that its diff contains only my edits before committing.
+
+The diff is all mine. I'll commit the README and TODO update, then the AI log on its own, leaving `track.py` unstaged.
+
+Last checks: no file in the unpushed commits is over GitHub's 100 MB limit, and the temporary worktree gets removed.
+
+Saving the decisions to memory: bystanders are OK, and the in-lab set is now merged.
+
+All four points are done. They're committed on your branch and nothing is pushed.
+
+1. **Recordings in .gitignore:** the local branch `data/in-lab-takes` already ignored `data/recordings/in_lab/`, so you don't need to add it yourself. Your original `.avi` files are still on disk, now ignored.
+2. **Bystanders:** with that cleared, the in-lab clips are committed.
+3. **Labels:** the corrected ones from that branch went in:
+   - A: frames 0–1004
+   - B: frames 348–377 and 1942–2613
+   - C: frames 42–54 and 103–525
+
+   The repo's dataset check passes on all four clips. I also filled the empty lighting column of the 17 Nov calibration-log line with `in_lab`, since the in-lab takes were recorded ten minutes after it.
+4. **Clean-up:** each change is now its own commit on `fix/rig-run-findings`:
+   - `950f4ef` README: the tracking design, the tools, and a place for the video
+   - `3dc218b` merge of `data/in-lab-takes`, after rebasing it onto main. It has 3 commits: the takes, the corrected labels, and the calibration line plus the 17 Nov screen recording.
+   - `c02acfe` README and TODO updated to say the in-lab set is committed, plus a table of the four in-lab clips. TODO's "In progress" list was also out of date.
+   - `43d8dce` AI prompt log
+
+All 530 tests pass. The largest file to push is 30 MB, so GitHub won't reject anything. Before deleting your untracked copies, I checked they were identical to the committed ones and backed them up to `/private/tmp/claude-503/s/914486193990/scratchpad/backup-inlab-094528`.
+
+**Left for you:**
+- Push `fix/rig-run-findings` and open a PR to `main`. It's 14 commits ahead and includes everything in PR #14, so merging it closes that work too.
+- `pantilt/tools/track.py` has an uncommitted edit from 09:34 that I didn't make: `parse_conditions`'s docstring was turned into a `#` comment. If that was an accident, `git restore pantilt/tools/track.py` undoes it. Otherwise commit it, though it removes one of the function descriptions the brief asks for.
+
+<details><summary>Actions taken (24)</summary>
+
+- **Bash**: Inspect the in-lab data branch commits and ignore rules
+- **Bash**: Check screen recording sizes and AI log commit history
+- **Bash**: Compare working in-lab files with the branch's first commit
+- **Bash**: Rebase the in-lab data branch onto main in a worktree
+- **Bash**: Run dataset check and tests on the rebased branch
+- **Bash**: Read the corrected in-lab manifest
+- **Bash**: Read the calibration log header and new line
+- **Bash**: Commit the calibration line and screen recording to the data branch
+- **Bash**: Amend the commit message to remove an unverified claim
+- **Bash**: Commit only the README design changes
+- **Bash**: Inspect the unexpected change to the tracker
+- **Bash**: Back up and remove duplicate in-lab files from the checkout
+- **Bash**: Merge the data branch and verify the result
+- **Bash**: Merge the data branch with a message file
+- **Bash**: Verify the recording, ignore rule, dataset and tests
+- **Bash**: Find in-lab status mentions in README and TODO
+- **Bash**: Read the in-lab passages to be updated
+- **Bash**: Read the out-of-lab set table in the README
+- **Bash**: Measure in-lab clip lengths and in-view frames
+- **Bash**: Update in-lab status in README and TODO
+- **Bash**: Show the TODO diff lines
+- **Bash**: Commit the docs update and the AI log separately
+- **Bash**: Check largest files to push and remove the worktree
+- **Bash**: Update project memory with today's decisions
+
+</details>
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:2a75b5c5-2cec-4853-87b6-e238b3fc3984 -->
+## Prompt 72
+
+_2026-12-12 09:55_
+
+**Prompt**
+
+> prepare a video demo script we can follow
+
+**Answer**
+
+Reading the coursework brief and current README so the script matches what's marked and what's actually built.
+
+Got the brief, README numbers and tracker overlay. Checking one last thing (what the run replay shows, for a fallback if the rig isn't free), then writing the script.
+
+Writing the script now. First a quick check of the test count so the voice-over quotes a real number.
+
+Writing the script file now.
+
+Checking the voice-over length per segment against its time slot.
+
+744 words is about 5:00 at a normal reading pace, which is too tight. Trimming it to about 690.
+
+Script is done. Saving a short pointer in memory so a later session can revise it.
+
+Written for: you and whoever helps you film, to follow while recording. The spoken lines are written for the markers.
+
+The script is in [Demo_Video/CW2_video_script.md](../Demo_Video/CW2_video_script.md). It has four parts:
+
+1. **Checklist before filming:** calibration, which way to point the rig, the screen recording, and pushing to GitHub.
+2. **Shot list:** 19 shots. The first 13 are one continuous rig session in order: A slow and at hand speed, losing the ball, prediction off and on with `k`, then `2` and `3`, the keys, `space` and `q`. The other 6 are screen shots at the laptop: the README diagram, the results table, `bag play`, `evaluate`, `pytest`, and the GitHub pull requests.
+3. **Timed voice-over:** nine parts from 0:00 to 4:55, each saying which footage to show under it. It covers what the brief marks: an overview, A, B and C on the rig, the hold when the object is lost, safety, the Kalman filter's effect with numbers, why you chose the phone and YOLO, the keyboard UI, the tools you used without the rig, and git.
+4. **Where each number comes from:** a table pointing every number in the voice-over to its README section, so the video and README agree.
+
+The voice-over is about 700 words, roughly 4:40 at a normal pace. Sentences in [square brackets] can be cut if your rehearsal runs over 5:00.
+
+Things to sort out before you film:
+- **Your phone is Object C, so it can't film the rig.** You'll need a second phone for the third-person view.
+- **GitHub doesn't have the results yet.** The "Tracking on the rig" section is only on your local `fix/rig-run-findings`, so push before you film the README on GitHub.
+- **Keep the robot arm out of view.** On the rig the ping-pong ball's colour range mistook its yellow e-stop for the ball, and the stress-ball detector locked onto the arm.
+- **The Kalman line depends on the footage.** It says "watch the camera fall further behind". If the footage doesn't clearly show that, say "the error grows" instead (noted in the script).
+
+The "Against the brief" table in `TODO.md` is out of date: it still says "On a branch" and "Not started" for things that are now done. Markers may read it, so it's worth fixing or deleting before you submit.
+
+I can also make this into a private page you can open on a tablet while filming, if that would help.
+
+<details><summary>Actions taken (27)</summary>
+
+- **Bash**: Read relevant project memory notes
+- **Bash**: List project files
+- **Bash**: Read full memory notes output
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/rig-test-2026-12-01.md
+- **Bash**: Check repo state, recent commits, and folder layout
+- **Bash**: Extract coursework brief text
+- **Bash**: Extract coursework brief text
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446_Sensing_Coursework_2026-27.pdf
+- **Bash**: Show README size and headings
+- **Bash**: Read README intro, status, running sections
+- **Bash**: Read README architecture, tracking and performance sections
+- **Bash**: Read dev tools section, TODO, branches, commit count
+- **Bash**: Check track.py diff, overlay text, today's run logs
+- **Bash**: Read the tracker's overlay drawing code
+- **Bash**: Read README Object C section
+- **Bash**: Check what the run video records and bag play shows
+- **Bash**: Read the bag play function
+- **Bash**: Count tests, commits on main, and list PRs
+- **Bash**: Check GitHub README has the diagram; read evaluate/compare help
+- **Bash**: See which README parts are on GitHub main; list Demo_Video
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/Demo_Video/CW2_video_script.md
+- **Bash**: Count voice-over words per segment and in total
+- **Bash**: Tighten voice-over text and recount words
+- **Bash**: Fix the word count in the header and review the script section
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:bfdf9c90-43b9-4a61-8b97-c4e894f8706c -->
+## Prompt 73
+
+_2026-12-12 10:45_
+
+**Prompt**
+
+> <pasted_content id="34da">
+> (.venv) (base) BilalMack:PDE4446 CW2 bilalbaslar$ git merge fix/rig-run-findings     # also brings in PR #14's two commits
+> Already up to date.
+> (.venv) (base) BilalMack:PDE4446 CW2 bilalbaslar$ git push origin main
+> To https://github.com/IDBirth/PDE4446-CW2.git
+>  ! [rejected]        main -> main (non-fast-forward)
+> error: failed to push some refs to 'https://github.com/IDBirth/PDE4446-CW2.git'
+> hint: Updates were rejected because a pushed branch tip is behind its remote
+> hint: counterpart. If you want to integrate the remote changes, use 'git pull'
+> hint: before pushing again.
+> hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+> </pasted_content id="34da">
+
+**Answer**
+
+Your checkout stayed on `fix/rig-run-findings` because `git switch main` was refused over your modified files, so the merge and push ran on the wrong branch and uploaded your stale local `main`. GitHub is untouched, and I'm checking what the push would upload before going further.
+
+The largest file is 30 MB, under GitHub's 100 MB limit, so the push should succeed. I'm merging in a separate worktree to leave your checkout untouched, and will test the merged result before pushing.
+
+The merge was clean. Next I'm adding the attribution line to the merge commit and running the full test suite on the merged `main`.
+
+All 530 tests pass on the merged `main`, so I'm pushing it.
+
+The push was blocked. I'm removing the temporary worktree so `main` isn't held there and you can push it yourself.
+
+Your local `main` now has everything merged in, but it isn't on GitHub yet: auto mode blocked my push.
+
+**What went wrong:** `git switch main` refused because of your modified files, so the `&&` chain stopped and you stayed on `fix/rig-run-findings`. The merge then ran on that branch against itself ("Already up to date"), and the push sent your stale local `main`, which was 8 commits behind GitHub. Nothing on GitHub changed.
+
+**What I did:** I merged GitHub's `main` and `fix/rig-run-findings` into your local `main` in a separate worktree, so your checkout wasn't touched. The merge was clean and all 530 tests pass on the result. Local `main` is now 13 commits ahead of GitHub: your seven commits (including the in-lab takes), my five, and the merge commit. The worktree is removed, and you're still on `fix/rig-run-findings`.
+
+**To push:** you don't need to switch branches. This pushes the local `main` from where you are:
+
+```bash
+git push origin main
+```
+
+It uploads the in-lab clips and the screen recording. The biggest file is 30 MB, under GitHub's 100 MB limit.
+
+**Check before you commit anything else:** `pantilt/tools/track.py` has an uncommitted change I didn't include. It turns the docstring of `parse_conditions` (line 245) into a comment with a stray backtick. It looks accidental and doesn't change how the code runs. If you didn't mean it, `git restore pantilt/tools/track.py` undoes it. `AI_PROMPT_LOG.md` is also modified, as it always is, because the hook logs every prompt.
+
+<details><summary>Actions taken (7)</summary>
+
+- **Bash**: Check branch state and compare local main with GitHub
+- **Bash**: Show branch commits, the uncommitted track.py change and recent checkouts
+- **Bash**: Check whether in-lab commits are on GitHub and how big the upload is
+- **Bash**: Merge the branch into main in a separate worktree
+- **Bash**: Add attribution to the merge commit and run the test suite
+- **Bash**: Push main to GitHub and remove the temporary worktree
+- **Bash**: Remove the temporary worktree and show branch state
+
+</details>
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:287b65bd-b317-4658-be17-b3c8b501f802 -->
+## Prompt 74
+
+_2026-12-12 10:43_
+
+**Prompt**
+
+> Make a code walk through to explain it's workings
+
+**Answer**
+
+The old walkthrough in `Demo_Video/` is from 29 Nov, before the phone detector and three-object switching, so I'll write a fresh one from the current code. First, sizing up the code on your current branch.
+
+About 3,800 lines on the live path. I'll read it myself in the order a frame goes through, starting with the tracker's entry point.
+
+Engine, controller and predictor read. Now the serial side and the camera.
+
+Now the three detectors.
+
+Detectors read. Now config loading, the overlay and the run recorder.
+
+Last reads: the config file's object profiles and the bag format.
+
+I've finished reading the live path and am running the code on a made-up detection so the walkthrough's worked example uses computed numbers. It's a dry run with no camera or rig, and the script goes in the scratchpad.
+
+The worked example ran with two frames to start moving, then about 0.57° per step with prediction off and shrinking steps with it on. I'm checking the YAML values next, since they may override the code defaults.
+
+I have what I need. Writing the walkthrough into the repo's `docs/` folder, next to `estimators.md`. It will stay uncommitted so you decide whether it goes in.
+
+I'm moving the walkthrough into `Demo_Video/` and keeping it out of the repo and the video script, then fixing its links so they still point at the code.
+
+The repo is back to how it was: only your two existing changes. Now checking every link in the walkthrough: the file exists, the line exists, and the line holds the name the link text gives.
+
+All 192 links check out; the 12 flagged lines are false positives from my checker, and I'm saving the walkthrough's location to memory next.
+
+Written for: you, or anyone who knows Python and has read the brief, opening this code for the first time.
+
+The code walkthrough is in [Demo_Video/code_walkthrough.md](code_walkthrough.md). As you asked, it's outside the repo: the copy I'd started in `docs/` is gone, and the repo has only your two existing changes. The video script is unchanged.
+
+It follows one camera frame through the current code (your `fix/rig-run-findings` branch), with links that open the exact lines in VS Code. I checked that all 192 links point at the right lines. It covers:
+
+- **Map and threads:** what runs when you type `track`, and the four threads (vision loop, camera, serial, log writer), with why each one is separate.
+- **Start-up, main loop and capture:** taking only the newest frame, and finding the C270 by name.
+- **The three detectors:** colour plus local leniency for A, patches and a RANSAC circle for B, YOLO with a high and a low threshold for C. All three return the same result type, so nothing after detection needs to know which object it is.
+- **The engine:** how each frame's mode is chosen (TRACKING, COASTING, HOLDING and so on).
+- **Prediction:** the rig model, the "world angle" idea, the Kalman filter's two steps, the outlier gate, the follow rule and the aim point.
+- **Control:** deadband, P step, soft zone, rate limit and clamp, and where the pan sign of -1 comes in.
+- **Serial:** newest target only, the 50 Hz cap, waiting for each `OK`, and reconnecting.
+- **Overlay, logging, keys and shutdown.**
+- **A worked example.** I ran the real engine on a made-up ball at pixel (400, 200), so the numbers are computed, not worked out by hand. The ball is 5.94° right and 2.98° up. The first frame only acquires it, and the second sends `-0.006 0.005`. With prediction on, the steps get smaller while the image stays the same, which shows why the prediction removes overshoot.
+- **A table of safety checks,** each linked to its code.
+- **Short answers to likely questions,** such as why P and not PID, and why filter the world angle.
+
+The line numbers will move if you change the code before submitting, so the links may then land a few lines off.
+
+<details><summary>Actions taken (26)</summary>
+
+- **Bash**: Check branch and line counts of tracker modules
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/engine.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/control.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/prediction.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/geometry.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/serial_link.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/protocol.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/camera.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/base.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/__init__.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/colour.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/pattern.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/yolo.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/config.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/overlay.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/runlog.py
+- **Bash**: Read config sections, bag format, estimators header
+- **Bash**: Show the rig section of tuned and default config
+- **Write**: /private/tmp/claude-503/s/155882837022/scratchpad/walk_example.py
+- **Bash**: Run the real engine on a fixed fake detection
+- **Bash**: Show non-comment values of control, prediction, objects, tuned
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/docs/code_walkthrough.md
+- **Bash**: Move walkthrough to Demo_Video and repoint its links
+- **Bash**: Verify every link target, line number and name in the walkthrough
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
 
 </details>
 
