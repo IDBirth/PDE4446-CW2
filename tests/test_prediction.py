@@ -30,6 +30,8 @@ class TestConfig:
     @pytest.mark.parametrize("bad", [{"kp_per_s": 0}, {"lead_share": 1.5}, {"coast_s": 2},
                                      {"lost": "search"}, {"edge_deg": [10]},
                                      {"follow_decay_s": 0}, {"reset_gap_s": 0.1},
+                                     {"follow_min_frames": -1}, {"follow_min_frames": 1.5},
+                                     {"follow_min_frames": True},
                                      {"gate": 1}, {"still_deg_s": -1},
                                      {"measure_deg": math.nan}])
     def test_bad_values(self, bad):
@@ -177,6 +179,36 @@ class TestPredictor:
 
     def test_nothing_before_the_first_detection(self):
         assert predictor().update(0.0, None) is None
+
+    @pytest.mark.parametrize("frames, follows", [(14, False), (15, True)])
+    def test_only_an_object_seen_long_enough_is_followed(self, frames, follows):
+        # A ball tossed in the air was seen for 4 frames; following its speed
+        # flung the rig 36 deg up to the ceiling, where it held (9 Dec run).
+        p = predictor()
+        _, last = self.feed(p, lambda t: (16.0 + 20 * t, 0.0), frames)    # past the edge, outwards
+        aim = p.update(last + 0.3, None)
+        assert (aim is not None and aim.following) == follows
+        # Only a followed object is remembered past reset_gap_s (0.4 s).
+        back = p.update(last + 0.5, (30.0, 0.0))
+        assert (back.velocity[0] != 0.0) == follows
+
+    def test_the_frames_must_be_in_a_row(self):
+        p = predictor()
+        for i in range(30):
+            p.update(i * DT, None if i == 20 else (16.0 + 20 * i * DT, 0.0))
+        assert p.update(29 * DT + 0.3, None) is None     # 9 in a row since the gap
+        p = predictor()
+        for i in range(30):
+            p.update(i * DT, None if i == 12 else (16.0 + 20 * i * DT, 0.0))
+        assert p.update(29 * DT + 0.3, None).following   # 17 in a row since the gap
+
+    def test_follow_everywhere_also_needs_a_long_sighting(self):
+        p = predictor(lost="follow")
+        _, last = self.feed(p, lambda t: (20 * t, 0.0), 10)
+        assert p.update(last + 0.3, None) is None
+        p = predictor(lost="follow", follow_min_frames=0)
+        _, last = self.feed(p, lambda t: (20 * t, 0.0), 10)
+        assert p.update(last + 0.3, None).following
 
     def test_forget_keeps_the_rig(self):
         p = predictor()
@@ -435,3 +467,4 @@ class TestAbAndCompare:
     def test_compare_refuses_a_folder_without_frames(self, tmp_path):
         from pantilt.tools import compare
         assert compare.main([str(tmp_path)]) == 1
+

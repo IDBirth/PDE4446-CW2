@@ -87,6 +87,11 @@ class PredictionConfig:
     follow_s: float = 0.6
     follow_decay_s: float = 0.3
     edge_deg: tuple[float, float] = (15.8, 12.1)
+    # Follow only an object seen in this many frames in a row, up to its last
+    # sighting: a few frames give no trustworthy speed. On the rig a ball
+    # tossed in the air, seen for 4 frames, flung the rig 36 deg up to the
+    # ceiling, where it held. 0 follows after any sighting.
+    follow_min_frames: int = 15
     # Which estimator predicts, and the settings of each (merged over
     # ESTIMATOR_SETTINGS, so the file need only list what it changes).
     estimator: str = "cv"
@@ -118,6 +123,9 @@ class PredictionConfig:
             raise ValueError(f"lost must be 'hold', 'follow' or 'edge', got {self.lost!r}")
         if not (0 <= self.follow_s <= 2 and self.follow_decay_s > 0):
             raise ValueError("need follow_s in 0..2 and follow_decay_s > 0")
+        if isinstance(self.follow_min_frames, bool) or not (
+                isinstance(self.follow_min_frames, int) and 0 <= self.follow_min_frames <= 300):
+            raise ValueError("follow_min_frames must be a whole number of frames, 0..300")
         self.edge_deg = tuple(float(v) for v in self.edge_deg)
         if len(self.edge_deg) != 2 or min(self.edge_deg) <= 0:
             raise ValueError("edge_deg needs two positive angles (pan, tilt)")
@@ -277,12 +285,14 @@ class Predictor:
         self._odd: tuple[float, float] | None = None
         self._last_error: tuple[float, float] | None = None
         self._leaving = False             # last seen at the edge, moving outwards
+        self._run = 0                     # accepted detections in a row, up to the last
+        self._gap = False                 # a frame without one since the last
 
     def update(self, t: float, error_deg: tuple[float, float] | None) -> Aim | None:
         """One frame. None when there is nothing to steer by (hold)."""
         cfg = self.cfg
         pose = self.pose(t)
-        keep = cfg.reset_gap_s + (cfg.follow_s if self._leaving else 0.0)
+        keep = cfg.reset_gap_s + (cfg.follow_s if self._leaving and self._trusted() else 0.0)
         if self._seen_t is not None and t - self._seen_t > keep:
             self.forget()
         world = None if error_deg is None else tuple(e + p for e, p in zip(error_deg, pose))
@@ -302,6 +312,8 @@ class Predictor:
             if miss <= cfg.gate_deg:
                 self._odd = None
                 self._seen_t = t
+                self._run = 1 if self._gap else self._run + 1
+                self._gap = False
                 for w, f in zip(world, self.filters):
                     f.correct(w)
                 self._note_edge(error_deg)
@@ -311,16 +323,21 @@ class Predictor:
                 return self._aim(True)
             self._odd = world
             rejected = True
+        self._gap = True                        # no accepted detection this frame
         lost_for = t - self._seen_t
         if lost_for <= cfg.coast_s:
             return self._aim(False, rejected)
         follow = cfg.lost == "follow" or (cfg.lost == "edge" and self._leaving)
-        if follow and lost_for <= cfg.coast_s + cfg.follow_s:
+        if follow and self._trusted() and lost_for <= cfg.coast_s + cfg.follow_s:
             share = math.exp(-dt / cfg.follow_decay_s)
             for f in self.filters:
                 f.damp(share)
             return self._aim(False, rejected, following=True)
         return None
+
+    def _trusted(self) -> bool:
+        """Seen long enough in a row before it went for its speed to be followed."""
+        return self._run >= self.cfg.follow_min_frames
 
     def _note_edge(self, error_deg: tuple[float, float]) -> None:
         """Was the object at the edge of the view and on its way out?"""
@@ -331,6 +348,7 @@ class Predictor:
         self._t = self._seen_t = t
         self._odd = None
         self._leaving = False
+        self._run, self._gap = 1, False
         for w, f in zip(world, self.filters):
             f.start(w)
 
