@@ -139,6 +139,13 @@ def dark_fraction(value: np.ndarray, box, dark_v: int) -> float:
 class YoloDetector:
     """Find objects of the profile's COCO classes with a YOLO network."""
 
+    # The tracker's size-based gain (near objects get more gain) was tuned
+    # for balls, which fill 8-20% of the frame. A phone at arm's length fills
+    # about 24% (median of the 9 Dec rig run), so it got the largest gain on
+    # every frame; and its box changes with how it is held, not only with
+    # distance. So for this detector the gain does not follow the size.
+    size_cue = False
+
     def __init__(self, profile: YoloProfile, net=None) -> None:
         self.profile = profile
         self.names = profile.names or COCO_NAMES

@@ -141,6 +141,12 @@ class TestSizeGain:
     def test_direction_can_be_reversed(self):
         assert self.settled(0.2, gain_far=1.5, gain_near=0.8) == pytest.approx(0.8)
 
+    def test_a_new_object_starts_neutral_until_its_size_is_known(self):
+        gain = SizeGain(ControlConfig())
+        assert gain.update(0.3, DT) == pytest.approx(1.5)
+        gain.reset()
+        assert gain.update(None, DT) == 1.0           # the old object's 1.5 is not kept
+
     def test_changes_slowly(self):
         g = SizeGain(ControlConfig())
         g.update(0.08, DT)
@@ -301,6 +307,21 @@ class TestEngine:
         before = rig.step(20).command
         rig.engine.set_detector(FakeDetector(None))
         assert rig.step(10).command == before
+
+    def test_an_object_whose_size_is_no_distance_cue_gets_no_size_gain(self):
+        # The phone filled about 24% of the frame and so always got the
+        # largest gain; its box also changes with how it is held.
+        class Boxy(FakeDetector):
+            size_cue = False
+
+        rig, phone = Rig(), Boxy((420, 140))
+        phone.radius = 60
+        rig.engine.set_detector(phone)
+        rig.engine.arm()
+        result = rig.step(5)
+        assert result.size == pytest.approx(0.25) and result.control.gain_scale == 1.0
+        assert type(track.Slots(load_config(tuned_path=None), "ping_pong_ball", "stress_ball")
+                    .select("C")).size_cue is False
 
     def test_switching_object_clears_the_detectors_memory(self):
         # A detector remembers where it last saw its object (to keep a weak
