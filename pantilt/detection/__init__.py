@@ -10,6 +10,10 @@ Each object in config/default.yaml names its detector:
   for the football-pattern stress ball.
 * ``yolo``: a YOLO network (YoloDetector), used for the phone: one trained
   on phones, or a COCO-trained one with its "cell phone" class.
+
+Any of them can be wrapped in a CsrtLock (pantilt/detection/csrt.py): the
+detector finds the object, then OpenCV's CSRT tracker alone follows it. A
+CsrtLock without a detector follows a box drawn with the mouse (Object D).
 """
 
 from pantilt.config import ColourProfile, PatternProfile, YoloProfile

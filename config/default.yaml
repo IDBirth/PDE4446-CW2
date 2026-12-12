@@ -105,6 +105,22 @@ prediction:
     line: {n: 4, lead_share: 1.0}
     imm: {q_still: 10.0, q_move: 250.0, switch: 0.1, r: 0.3, lead_share: 1.0}
 
+# The CSRT lock (pantilt/detection/csrt.py): an object's detector finds it,
+# then OpenCV's CSRT tracker alone follows it until the object's key is
+# pressed again. Switch it per object with l, or start with
+# track --lock B. Object D (key 4, or drag a box with the mouse) is CSRT
+# on whatever box is drawn.
+lock:
+  # Detections of the same object in a row before CSRT takes over: one
+  # false detection would otherwise be followed until someone noticed.
+  after_frames: 3
+  # A smaller box is widened to this: CSRT has too little to learn from.
+  min_box_px: 12
+  # How clear CSRT's match must be to count as found. OpenCV's 0.035 kept
+  # following the background after the stress ball had left the view; 0.08
+  # let go there and found the ball as often (docs/csrt-lock.md).
+  psr_threshold: 0.08
+
 # OpenCV HSV ranges: hue 0-179, saturation and value 0-255. If a hue_low is
 # greater than its hue_high the range wraps around 180 (needed for red).
 # The first object listed is the default.
