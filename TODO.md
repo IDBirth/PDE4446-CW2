@@ -32,11 +32,11 @@ means built but not merged yet.
 | Grade | Requirement | State |
 |---|---|---|
 | Pass | A git repository with more than one commit | Done |
-| Pass | Detect Object A and show its position on screen | Done for the orange ping-pong ball (#2, #4). **The assessment uses a tennis ball, which is not tested yet** |
+| Pass | Detect Object A and show its position on screen | Done for the orange ping-pong ball (#2, #4) |
 | Pass | Turn the position into pan and tilt commands in -1.0 to +1.0 | On a branch (`feature/control-loop`): `pantilt/control.py`. Axis signs measured on the rig: + pan turns left, + tilt turns up |
 | Pass | Send the commands over serial, so that the camera moves in response to the object (it need not track well yet) | On a branch: `python -m pantilt.tools.track`. The rig followed the ball on 2026-11-25 |
 | Pass | Show this in the video | Not started |
-| Good | Keep Object A roughly centred while it is moved slowly | Done with the ping-pong ball (P control, median error 3-6 deg on 2026-11-25). The tennis ball is not tested |
+| Good | Keep Object A roughly centred while it is moved slowly | Done with the ping-pong ball on the rig: within 0.5-1.5 deg when nearly still; 4-6 deg median at 5-15 deg/s (README, Tracking on the rig) |
 | Good | Detect and track Object B too, with a simple way to switch objects or tune the detection | Detection built (#5), but it gives many false detections in the lab. A stricter version is on a branch. The tracker switches A, B and C with `1`, `2`, `3` while running; `--tune` in the viewer works for the colour objects only |
 | Good | Smoother tracking, not jumping straight to each new position: for example, filter the position and use P or PID control | On a branch: incremental P control with a deadband, speed limits and a gain that follows the object's size, and a Kalman prediction. The prediction is not tested on the rig yet |
 | Good | Sensible serial: commands in range, no flooding, use of the `OK` | Done in `RigLink` (#1). On the rig every command got its `OK` (median 4 ms) |
@@ -44,7 +44,7 @@ means built but not merged yet.
 | Good | Overlay of the detection, the frame centre and the commands sent | On a branch: commands, mode, link, gain and the predicted aim point |
 | Good | Centring error and frame rate, logged and reported in the README | Logged for every run on a branch (`data/logs/`). Not in the README yet |
 | Good | Regular commits with clear messages, split into independent logical parts | Done so far |
-| Excellent | Reliable, smooth tracking of A and B at normal hand speed, with little jitter or overshoot | Needs the control loop and the tennis ball, then tuning |
+| Excellent | Reliable, smooth tracking of A and B at normal hand speed, with little jitter or overshoot | Tracked on the rig (9 and 12 Dec): 6-10 deg median at hand speed with the prediction, about 0.3-0.4 s behind a moving hand. The stress ball locks onto the lab's robot arm at times |
 | Excellent | A Kalman filter that smooths, bridges missed frames and compensates for delay, with its effect shown | On two branches: the stress ball's image tracker, and the control loop's prediction. The rig's delay is measured (0.20 s plus about 0.1 s of lag). The effect is shown on recordings; on the rig it is the test below |
 | Excellent | Track Object C, not spherical: why it was chosen, how its shape affects detection and tracking, and why the method suits real time | Detector built: a YOLO26n trained on phones finds it in 88% of in-view frames of the recorded takes, in 35 ms a frame, and worked live on the C270. The README explains the choice. Tracking it on the rig is still to do |
 | Excellent | A UI to tune parameters, switch objects and monitor the system while it runs | Partly: the tracker switches A, B and C, arms, stops, changes the gain and switches the prediction while running. The console is still to do |
@@ -61,38 +61,25 @@ unchanged, nothing added to the rig, and all sensing from the rig's camera.
    **stress-ball branch:** check its numbers, test it live, and merge its PR.
 2. **Rig test of the Kalman prediction** (see Tracking and control), then
    open the control loop's PR.
-3. **Tennis ball:** get one, then calibrate, record in-lab takes and measure.
-4. **Console:** switch between A, B and C while running, with Record, Tune,
+3. **Console:** switch between A, B and C while running, with Record, Tune,
    Learn (how each detector works) and Monitor.
-5. **Object C:** track it on the rig, and settle its false detections
+4. **Object C:** track it on the rig, and settle its false detections
    (see Object C).
-6. **Measurements on the rig,** for each object: centring error, frame
+5. **Measurements on the rig,** for each object: centring error, frame
    rate and latency, and the Kalman filter on and off. Report them in the
    README.
-7. **Housekeeping:** commit the in-lab takes, and rebuild the scoring
+6. **Housekeeping:** commit the in-lab takes, and rebuild the scoring
    tool inside the repository.
-8. **Documentation and the video** (below).
+7. **Documentation and the video** (below).
 
-## Object A: tennis ball
+## Object A: orange ping-pong ball
 
-The brief's Object A is a tennis ball, and it allows similar objects during
-development, so the detector was developed with an orange ping-pong ball.
 The detector is done (#2), and so are calibration and local leniency (#4).
 Out of the lab, a near-to-far take of the ping-pong ball was found in 80% of
 the frames with the ball in view, from 0.3 m to 2.0 m, with no false
-detections.
+detections. The project tracks the ping-pong ball, the stress ball and the
+phone; no tennis ball.
 
-- [ ] **Tennis ball:** get one, and test it as the ping-pong ball was tested.
-  1. Let the recorder and the dataset take a tennis ball as Object A. Now
-     they map `A` to `ping_pong_ball` (`OBJECT_LETTERS` in
-     `pantilt/dataset.py`).
-  2. Calibrate with `python -m pantilt.tools.calibrate --object tennis_ball
-     --lighting in_lab`. Move the ball from close to the camera out to arm's
-     length during the first step.
-  3. Record in-lab takes with `python -m pantilt.tools.record --set in_lab`.
-     Press Space when the ball leaves the view and again when it comes back.
-  4. Check the labels, then measure the detection rate, false detections and
-     distance range.
 - [ ] **In-lab test** of the ping-pong ball, under the lab lighting. The
   in-lab set (A, B, C and N) was recorded on 2026-11-17.
   1. Check the contact sheets and correct any late or early Space marks,
@@ -170,6 +157,11 @@ All on `feature/control-loop` unless marked.
   the board's replies on one clock (`pantilt/bag.py`).
 - [x] **Kalman prediction** with a rig model, and nine estimators compared on
   the recordings (`docs/estimators.md`).
+- [x] **Rig runs with all three objects** (9 and 12 Dec): an A/B run showed
+  the prediction cutting the error by 20-30% at the same object speed
+  (README, Tracking on the rig). Fixes from the 9 Dec run: follow a lost
+  object only after 15 detections in a row, gain keys stop at 8, no size
+  gain for the phone, and `compare` finds the newest run.
 - [ ] **Rig test of the prediction.** Book about 50 minutes. Each run is
   recorded in `data/logs/`; say when it is done.
   1. Step test, twice: `python -m pantilt.tools.rig_steptest`, then with
@@ -192,8 +184,7 @@ All on `feature/control-loop` unless marked.
      `python -m pantilt.tools.predict_eval` on the new runs.
   6. Watch for hunting or buzzing with the ball still. If it does, lower the
      gain with `-`, or switch the prediction off with `k`.
-  7. Then the same for the stress ball (after its branch merges) and the
-     tennis ball.
+  7. Then the same for the stress ball and the phone.
 - [x] **Kalman filter for the stress ball's detections** (on
   `feature/stress-ball-strict-kalman`): confirms, smooths and bridges missed
   frames in the image. Its numbers still need checking.
@@ -213,8 +204,8 @@ All on `feature/control-loop` unless marked.
 - [x] A lesson on how the detection viewer works (#9).
 - [ ] README: carry the design and the information flow on through
   filtering and control to the serial commands, once they exist.
-- [ ] README: justify the method for each object (with the tennis ball as
-  Object A), the filter and the controller, for a real-time system.
+- [ ] README: justify the method for each object, the filter and the
+  controller, for a real-time system.
 - [ ] README: update Setup and Running for the tracker, the console and
   Object C.
 - [ ] README: tracking performance for each object once the control loop

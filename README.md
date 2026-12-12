@@ -12,13 +12,13 @@ tilt positions over serial.
 
 | Part | State |
 |---|---|
-| Serial link to the rig, mock board, rig check | Built and tested against the mock board; not yet run on the rig |
-| Object A, orange ping-pong ball | Detection, lighting calibration and local leniency built; measured out of the lab |
-| Object B, football-pattern stress ball | Detection built; measured out of the lab and live |
-| Object C, phone | Detection built (a YOLO26n network trained on phones); measured on the recorded takes and live |
-| Test dataset and recording tool | Built; out-of-lab set recorded, in-lab set still to record |
-| Control loop, rig calibration, Kalman filter | Built: P control, a Kalman prediction and a run recorder; tracked the ping-pong ball on the rig (2026-11-25) |
-| Switching objects while running | The tracker switches A, B and C with the keys `1`, `2`, `3`; the console UI is still to do |
+| Serial link to the rig, mock board, rig check | Built and run on the rig: every command got its `OK` (10,833 of 10,833 on 12 Dec, median 4 ms) |
+| Object A, orange ping-pong ball | Detection, lighting calibration and local leniency built; measured out of the lab; tracked on the rig |
+| Object B, football-pattern stress ball | Detection built; measured out of the lab and live; tracked on the rig, with false locks on the lab's robot arm |
+| Object C, phone | Detection built (a YOLO26n network trained on phones); measured on the recorded takes and live; tracked on the rig |
+| Test dataset and recording tool | Built; out-of-lab set committed; in-lab set recorded (17 Nov), not committed yet |
+| Control loop, rig calibration, Kalman filter | Built and run on the rig with all three objects (9 and 12 Dec): P control, a Kalman prediction and a run recorder. The prediction cut the error by 20-30% at the same object speed ([Tracking on the rig](#tracking-on-the-rig)) |
+| Switching objects while running | The tracker switches A, B and C with the keys `1`, `2`, `3`, used on the rig; the console UI is still to do |
 
 [TODO.md](TODO.md) lists the remaining work, including the in-lab and
 pan-tilt tests for each object.
@@ -118,7 +118,7 @@ Switching object leaves the rig where it is and clears the old target.
 | `space` | STOP: disarm at once and hold |
 | `h` | Ramp home, then disarm |
 | `1` `2` `3` | Object A (ping-pong ball), B (stress ball) or C (phone) |
-| `-` `=` | Lower or raise the gain |
+| `-` `=` | Lower or raise the gain (0.5 to 8) |
 | `k` | Kalman prediction on or off |
 | `e` | Next estimator |
 | `z` | Size-based gain on or off |
@@ -127,10 +127,19 @@ Switching object leaves the rig where it is and clears the old target.
 | `q` / `Esc` | Ramp home and quit |
 
 `--a`, `--b` and `--c` choose other profiles from `config/default.yaml`
-(for example `--a tennis_ball`). Every run is recorded under `data/logs/`
+(for example `--c phone_coco`). Every run is recorded under `data/logs/`
 (video, detections, commands and the board's replies);
-`python -m pantilt.tools.bag info` and `python -m pantilt.tools.compare
-data/logs/<run>` look at it afterwards.
+`python -m pantilt.tools.bag info` and `python -m pantilt.tools.compare`
+look at the newest run afterwards (or give a run's folder; quote a path
+with a space in it).
+
+When the object is lost, the rig holds. It follows the object's path for
+up to 0.6 s only if the object was leaving at the edge of the view **and**
+had been seen in 15 frames in a row (`follow_min_frames`): on the rig, a
+ball tossed in the air and seen for a few frames flung the camera up to the
+ceiling. The gain keys stop at 8: at 12 the commands swung three times a
+second. The phone gets no size-based gain: that gain was tuned for balls,
+and the phone, larger in the image, got the maximum on every frame.
 
 ### A lab session, step by step
 
@@ -146,8 +155,10 @@ data/logs/<run>` look at it afterwards.
 5. **Track:** `python -m pantilt.tools.track`, then `a` to arm. Show the
    object, move it slowly, then at hand speed. Press `2` or `3` to switch
    object; `space` stops at once.
-6. **Afterwards:** `python -m pantilt.tools.compare data/logs/<run>` gives
-   the centring error and frame rate of the run.
+6. **Afterwards:** `python -m pantilt.tools.compare` gives the centring
+   error of the newest run, with and without the prediction.
+7. Keep the robot arm's yellow emergency stop out of the view: the
+   ping-pong ball's colour range takes it for the ball.
 
 ### Detection viewer
 
@@ -157,7 +168,7 @@ Shows detection live, with the overlay, without moving the rig. [pantilt/tools/d
 python -m pantilt.tools.detect                     # the C270 (found by name), orange ball
 python -m pantilt.tools.detect --source clip.mp4   # a recorded video
 python -m pantilt.tools.detect --tune              # with HSV sliders
-python -m pantilt.tools.detect --object tennis_ball
+python -m pantilt.tools.detect --object phone         # Object C
 python -m pantilt.tools.detect --object stress_ball   # Object B; press v for its debug view
 ```
 
@@ -422,9 +433,6 @@ The ball is small: 40 mm is about 31 px across at 1 m from the C270 and about
 Known limit: any round orange blob passes the colour and shape checks. The
 tracker will reject such distractors by gating detections against the Kalman
 filter's predicted position (planned).
-
-A tennis-ball profile (`--object tennis_ball`) is also provided, because the
-coursework brief names a tennis ball as Object A.
 
 #### Calibration for the lighting
 
@@ -716,8 +724,59 @@ time; 320 lost the phone in the lab. The COCO model is kept as the
 
 ## Performance
 
-These are the measurements so far. Tracking itself (centring error, latency)
-is measured once the control loop runs on the rig.
+Detection is measured on the recorded test dataset and live; tracking on
+the rig ([Tracking on the rig](#tracking-on-the-rig)).
+
+### Tracking on the rig
+
+An A/B run on 12 Dec (`python -m pantilt.tools.track --ab 20`): the Kalman
+prediction switched on and off every 20 s of armed time, with all three
+objects in turn, moved by hand from still to fast. Only the 104-419 s
+stretch at the default gains is used (P gain 3, prediction gain 6; the
+gains were changed after it). Error is the angle between the object and the
+image centre, in frames where the object was tracked. Found is the share of
+armed frames with a detection, so it falls when the object was out of view.
+
+| Object | Prediction | Armed (s) | Found | Error median | Error p95 | Object speed median |
+|---|---|---|---|---|---|---|
+| A, ping-pong ball | off | 94 | 84% | 9.3 deg (126 px) | 21.5 deg | 23 deg/s |
+| A, ping-pong ball | on | 91 | 93% | 7.3 deg (99 px) | 17.6 deg | 26 deg/s |
+| B, stress ball | off | 44 | 79% | 9.5 deg | 22.1 deg | 19 deg/s |
+| B, stress ball | on | 50 | 68% | 7.6 deg | 16.7 deg | 22 deg/s |
+| C, phone | off | 13 | 98% | 8.5 deg | 20.5 deg | 17 deg/s |
+| C, phone | on | 7 | 57% | 6.5 deg | 16.4 deg | 19 deg/s |
+
+The object moved faster with the prediction on, so the fair comparison is
+at the same speed. Median error (deg) by the object's speed:
+
+| Object speed | A off | A on | B off | B on |
+|---|---|---|---|---|
+| 5-15 deg/s | 5.7 | 4.4 | 7.2 | 5.4 |
+| 15-30 deg/s | 8.2 | 6.6 | 9.0 | 6.2 |
+| over 30 deg/s | 12.3 | 9.8 | 12.2 | 9.7 |
+
+The prediction cuts the error by 20-30% at every speed above 5 deg/s.
+Below 5 deg/s both are 4-5 deg. The phone's on and off times are too short
+to compare by speed.
+
+**Checked by eye** (30 detections sampled per object from the same
+stretch): ping-pong ball 29 right (one was the robot arm's yellow emergency
+stop), phone 30, stress ball 21 (the others were the robot arm, a sign and
+the table). The stress ball's figures include those false locks.
+
+**The 9 Dec run** (7 minutes, all three objects, no A/B) gave the changes
+listed under [Tracking with the rig](#tracking-with-the-rig):
+- A ball tossed in the air, seen for a few frames, was followed up to the
+  ceiling, where the rig held. All 13 follows that lost the object came
+  after 11 or fewer detections in a row; the two that found it again,
+  after 56 and 275.
+- With the prediction gain at 12, the commands swung about 3.6 deg three
+  times a second, at the speed limit on 9 frames in 10. The servos
+  smoothed most of it (the camera moved about 0.5 deg).
+- The phone, filling about 24% of the frame, always got the size gain's
+  maximum (1.5 times).
+- When it was nearly still, the object was held within 0.5-1.5 deg of the
+  centre. A hand moving at normal speed was followed about 0.3-0.4 s behind.
 
 ### Object A detection
 
@@ -770,7 +829,9 @@ The COCO model's figures (in brackets) are with its dark-box check;
 | Object B detection | 4.4 ms median, 10 ms at the 95th percentile |
 | Object C detection | 35 ms median, 44 ms at the 95th percentile (YOLO26n phone model at 480 on an M1 Pro CPU, OpenCV 4.14) |
 | Camera frame rate | 30.1 fps in daylight; 15 fps in a dim room, where the C270 lengthens its exposure |
-| Serial round trip (command to `OK`) | about 0.5 ms to the mock board; not yet measured on the rig |
+| Serial round trip (command to `OK`) | 4.0 ms median on the rig, none missed (10,833 commands); about 0.5 ms to the mock board |
+| Tracker frame rate on the rig | 30 fps with the balls; 20-21 fps with the phone (its network takes 31-33 ms) |
+| Rig delay (command to camera turning) | pan about 0.15 s, then a lag of about 0.16 s; tilt about 0.15 s, then 0.16-0.26 s (`python -m pantilt.tools.bag delay`, 9 Dec run) |
 
 ### How these were measured
 
@@ -788,6 +849,13 @@ The COCO model's figures (in brackets) are with its dark-box check;
   estimated field of view.
 - **Speed:** the detectors' own timing, as a median over each clip. The
   camera frame rate comes from the capture timestamps.
+- **Rig runs:** every run's `frames.csv` holds each frame's detection,
+  error, mode and commands. `python -m pantilt.tools.compare` splits the
+  frames by the condition that was steering. The by-speed table was worked
+  out from the same file: the object's speed is that of its angle in the
+  world (the image error plus the camera's angle from the rig model), over
+  7 frames. The detections were checked by eye on frames sampled from the
+  run's video.
 
 ## Test dataset
 
