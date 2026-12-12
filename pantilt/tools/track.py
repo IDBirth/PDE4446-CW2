@@ -7,6 +7,7 @@
     python -m pantilt.tools.track --ab 20      # prediction on and off every 20 s
     python -m pantilt.tools.track --estimator singer
     python -m pantilt.tools.track --ab 15 --estimators all   # off, then each estimator
+    python -m pantilt.tools.track --lock B     # the stress ball: find it, then CSRT only
 
 Compare them afterwards with: python -m pantilt.tools.compare data/logs/<run>
 The estimators are listed in pantilt/estimators.py.
@@ -17,7 +18,12 @@ Keys:
     a         arm the motors / disarm them (the rig holds)
     space     STOP: disarm at once and hold
     h         ramp home, then disarm
-    1  2  3   switch to Object A, B or C (ping-pong ball, stress ball, phone)
+    1  2  3   switch to Object A, B or C (ping-pong ball, stress ball, phone);
+              the key of the object already in use drops its CSRT lock and looks again
+    4         Object D: anything. Drag a box round it with the mouse (at any
+              time, on any object) and CSRT follows what is in the box
+    l         CSRT lock on or off for this object: once its detector has found
+              it, only CSRT follows it (pantilt/detection/csrt.py)
     -  =      lower / raise the gain
     k         prediction on or off
     e         next estimator (cv, singer, ca, alpha_beta, holt, line, imm)
@@ -41,6 +47,7 @@ import argparse
 import math
 import time
 from dataclasses import asdict
+from types import SimpleNamespace
 
 import cv2
 
@@ -48,6 +55,8 @@ from pantilt.camera import open_source
 from pantilt.config import CameraConfig, load_config
 from pantilt.control import ControlConfig, Controller, RigConfig
 from pantilt.detection import make_detector
+from pantilt.detection.csrt import (INSTALL, LOCKED, LOST, SEEKING, WAITING, CsrtLock,
+                                    LockConfig, csrt_available)
 from pantilt.engine import Engine
 from pantilt.estimators import LABELS, NAMES
 from pantilt.geometry import CameraModel
@@ -67,23 +76,33 @@ AMBER, RED, GREEN = (0, 180, 255), (0, 0, 255), (0, 220, 0)
 MAGENTA = (255, 0, 255)
 
 
-SLOT_KEYS = {ord("1"): "A", ord("2"): "B", ord("3"): "C"}
+SLOT_KEYS = {ord("1"): "A", ord("2"): "B", ord("3"): "C", ord("4"): "D"}
+ANY = "any_object"                 # Object D's name in the log
+ANY_LABEL = "D: anything (drag a box round it)"
 
 
 class Slots:
-    """Objects A, B and C, with one detector each.
+    """Objects A, B and C, with one detector each, and D, which is anything.
 
-    A detector is built when its object is first used; ``main`` builds all
-    three at start, so a missing model file or a bad setting shows before
-    the run rather than at a switch, and switching is instant (the phone's
+    A detector is built when its object is first used; ``main`` builds them
+    all at start, so a missing model file or a bad setting shows before the
+    run rather than at a switch, and switching is instant (the phone's
     network takes a moment to load). An object whose detector cannot be
     built is reported and refused; the others still work.
+
+    A, B and C can each be *locked* (``locked``, the l key or --lock): the
+    detector finds the object, then CSRT alone follows it. D has no detector:
+    CSRT follows whatever box is drawn round with the mouse.
     """
 
-    def __init__(self, config: dict, a: str, b: str, c: str = "phone") -> None:
+    def __init__(self, config: dict, a: str, b: str, c: str = "phone",
+                 locked: str = "", lock: LockConfig | None = None) -> None:
         self.config = config
-        self.names = {"A": a, "B": b, "C": c}
+        self.names = {"A": a, "B": b, "C": c, "D": ANY}
+        self.lock_cfg = lock or LockConfig.from_dict(config.get("lock"))
+        self.locked = set(locked)
         self._made: dict = {}
+        self._locks: dict = {}
         self._errors: dict[str, str] = {}
         self.active = "A"
 
@@ -91,25 +110,43 @@ class Slots:
         """Build the slot's detector if needed. Returns why it cannot be used, if so."""
         if slot not in self._made and slot not in self._errors:
             try:
-                self._made[slot] = make_detector(self.config["objects"][self.names[slot]])
-            except (OSError, ValueError, KeyError, cv2.error) as exc:
+                if slot == "D":
+                    self._made[slot] = (SimpleNamespace(label=ANY_LABEL),
+                                        CsrtLock(None, self.lock_cfg, label="D"))
+                else:
+                    self._made[slot] = make_detector(self.config["objects"][self.names[slot]])
+            except (OSError, ValueError, KeyError, RuntimeError, cv2.error) as exc:
                 self._errors[slot] = str(exc) or type(exc).__name__
         return self._errors.get(slot)
 
     def select(self, slot: str):
+        """Make ``slot`` the active object; returns the detector to use for it."""
         problem = self.problem(slot)
         if problem:
             raise ValueError(f"object {slot} ({self.names[slot]}): {problem}")
         self.active = slot
-        return self._made[slot][1]
+        detector = self._made[slot][1]
+        if slot == "D" or slot not in self.locked:
+            return detector
+        if slot not in self._locks:
+            self._locks[slot] = CsrtLock(detector, self.lock_cfg, label=f"{slot} CSRT")
+        return self._locks[slot]
+
+    def toggle_lock(self, slot: str) -> bool:
+        """Lock ``slot`` with CSRT, or stop locking it. Returns whether it is now locked."""
+        self.locked ^= {slot}
+        return slot in self.locked
 
     def describe(self, slot: str) -> str:
         """The slot's key, object and detector, for the start-up listing."""
         problem = self.problem(slot)
-        key = "ABC".index(slot) + 1
+        key = "ABCD".index(slot) + 1
         if problem:
             return f"  {key}  {slot}: {self.names[slot]}  UNAVAILABLE: {problem}"
-        return f"  {key}  {self._made[slot][0].label}  [{self.names[slot]}]"
+        if slot == "D":
+            return f"  {key}  {ANY_LABEL}  [CSRT]"
+        lock = "  + CSRT lock" if slot in self.locked else ""
+        return f"  {key}  {self._made[slot][0].label}  [{self.names[slot]}]{lock}"
 
     @property
     def name(self) -> str:
@@ -139,9 +176,27 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
         problem = slots.problem(slot)
         if problem:
             return f"object {slot} ({slots.names[slot]}) is unavailable: {problem}"
+        # set_detector also resets it: pressed again, a lock is dropped.
         engine.set_detector(slots.select(slot))
         log.event(f"object {slot}: {slots.name}")
+        if slot == "D":
+            return "object D: drag a box round the object to follow"
+        if slot in slots.locked:
+            return f"object {slot}: {slots.name}, CSRT lock: finding it"
         return f"object {slot}: {slots.name}"
+    if key == ord("l"):
+        slot = slots.active
+        if slot == "D":
+            return "object D is always CSRT: drag a new box, or 1-3 for a detector"
+        if not csrt_available():
+            return INSTALL
+        on = slots.toggle_lock(slot)
+        engine.set_detector(slots.select(slot))
+        log.event(f"CSRT lock {'on' if on else 'off'}: object {slot}")
+        if on:
+            return (f"CSRT lock on for {slot}: once found, only CSRT follows it "
+                    f"(press {'ABC'.index(slot) + 1} to look again)")
+        return f"CSRT lock off for {slot}: the detector looks every frame"
     if key in (ord("-"), ord("=")):
         step = 0.5 if key == ord("=") else -0.5
         if engine.predicting:
@@ -183,6 +238,58 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
     return None
 
 
+class BoxDrag:
+    """A box dragged with the left mouse button on the window, in image pixels.
+
+    The window shows the frame at its own size, so the mouse's position is
+    the image's.
+    """
+
+    MIN_PX = 8          # a click, or a slip of the hand, is not a box
+
+    def __init__(self) -> None:
+        self.start = self.end = None
+        self.dragging = False
+        self._done = None
+
+    def on_mouse(self, event, x, y, flags=0, param=None) -> None:
+        if event == cv2.EVENT_LBUTTONDOWN:
+            self.start = self.end = (x, y)
+            self.dragging = True
+        elif event == cv2.EVENT_MOUSEMOVE and self.dragging:
+            self.end = (x, y)
+        elif event == cv2.EVENT_LBUTTONUP and self.dragging:
+            self.end, self.dragging = (x, y), False
+            box = self.box()
+            if box[2] >= self.MIN_PX and box[3] >= self.MIN_PX:
+                self._done = box
+
+    def box(self) -> tuple[int, int, int, int]:
+        """The box so far as x, y, width, height, whichever way it was dragged."""
+        (x0, y0), (x1, y1) = self.start, self.end
+        return min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0)
+
+    def take(self):
+        """The box just finished, once; None if there is none."""
+        done, self._done = self._done, None
+        return done
+
+
+def follow_box(box, engine: Engine, slots: Slots, log: RunLog) -> str:
+    """Switch to Object D and have CSRT follow what is in ``box``."""
+    problem = slots.problem("D")
+    if problem:
+        return f"object D is unavailable: {problem}"
+    engine.set_detector(slots.select("D"))       # a new box is a new object
+    engine.detector.aim(box)
+    log.event(f"object D: box {' '.join(str(v) for v in box)}")
+    return f"object D: following the {box[2]}x{box[3]} px box"
+
+
+LOCK_TEXT = {SEEKING: ("CSRT: finding it", AMBER), WAITING: ("CSRT: drag a box", AMBER),
+             LOCKED: ("CSRT LOCKED", GREEN), LOST: ("CSRT LOST", RED)}
+
+
 def gain_text(engine: Engine, result) -> str:
     cfg = engine.controller.cfg
     kp = engine.predictor.cfg.kp_per_s if engine.predicting else cfg.kp_per_s
@@ -207,7 +314,7 @@ def draw_prediction(view, camera: CameraModel, result) -> None:
 
 
 def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: RunLog,
-         message: str, show_mask: bool):
+         message: str, show_mask: bool, drag: BoxDrag | None = None):
     pan, tilt = result.command
     flags = result.control.flags if result.control else ""
     rtt = f"{stats.last_rtt_s * 1000:.0f} ms" if stats.last_rtt_s else "-"
@@ -229,10 +336,18 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
     put_text(view, state, (w - 190, 24), colour, 0.6)
     if log.recording:
         put_text(view, "REC", (w - 190, 48), RED, 0.6)
+    if result.lock in LOCK_TEXT:
+        text, colour = LOCK_TEXT[result.lock]
+        put_text(view, text, (w - 190, 72), colour, 0.6)
+    if drag is not None and drag.dragging:
+        x, y, bw, bh = drag.box()
+        cv2.rectangle(view, (x, y), (x + bw, y + bh), AMBER, 2)
     if message:
-        put_text(view, message, (10, h - 34), AMBER)
-    put_text(view, "a arm  space STOP  h home  1/2/3 object  -/= gain  k predict  e estimator  "
-             "z size  w rec  q quit", (10, h - 12), scale=0.42)
+        put_text(view, message, (10, h - 50), AMBER)
+    put_text(view, "a arm  space STOP  h home  1-4 object  l CSRT lock  drag a box: follow it",
+             (10, h - 30), scale=0.42)
+    put_text(view, "-/= gain  k predict  e estimator  z size  w rec  m mask  q quit",
+             (10, h - 12), scale=0.42)
     if show_mask and result.detection.mask is not None:
         view = mask_inset(view, result.detection.mask)
     return view
@@ -312,8 +427,10 @@ def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
     fps = FpsMeter()
     show_mask, message, message_until = False, "", 0.0
     frames, last_frame_at = 0, time.monotonic()
+    drag, lock = BoxDrag(), getattr(engine.detector, "lock_state", "")
     if show:
         cv2.namedWindow(WINDOW, cv2.WINDOW_AUTOSIZE)
+        cv2.setMouseCallback(WINDOW, drag.on_mouse)
     while max_frames is None or frames < max_frames:
         frame = source.read(timeout=0.2) if source.live else source.read()
         now = time.monotonic()
@@ -334,18 +451,30 @@ def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
             if switched:
                 print(switched)
                 message, message_until = switched, now + 2.5
+        box = drag.take()
+        if box is not None:
+            reply = follow_box(box, engine, slots, log)
+            print(reply)
+            message, message_until = reply, now + 2.5
+            lock = engine.detector.lock_state
         result = engine.step(frame)
         stats = engine.link.stats
         log.write(result, slots.name, stats, (time.perf_counter() - start) * 1000,
                   time.monotonic() if source.live else None)
         for event in result.events:
             print(f"  {event}")
+        if result.lock == LOCKED and lock in (SEEKING, WAITING):
+            text = f"CSRT locked on: box {' '.join(str(v) for v in engine.detector.box)}"
+            log.event(text)
+            print(f"  {text}")
+            message, message_until = "CSRT locked on", now + 2.5
+        lock = result.lock
         if not show:
             continue
         if now > message_until:
             message = ""
         cv2.imshow(WINDOW, draw(result, engine.camera, slots, engine, stats, fps.tick(), log,
-                                message, show_mask))
+                                message, show_mask, drag))
         key = cv2.waitKey(1) & 0xFF
         if key in (ord("q"), 27):
             return
@@ -353,6 +482,8 @@ def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
             show_mask = not show_mask
         elif key != 255:
             reply = handle_key(key, engine, slots, log)
+            # A switch or a dropped lock starts the lock's story again.
+            lock = getattr(engine.detector, "lock_state", "")
             if reply:
                 print(reply)
                 message, message_until = reply, now + 2.5
@@ -368,6 +499,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--a", default="ping_pong_ball", choices=objects, help="Object A")
     parser.add_argument("--b", default="stress_ball", choices=objects, help="Object B")
     parser.add_argument("--c", default="phone", choices=objects, help="Object C")
+    parser.add_argument("--lock", default="", metavar="OBJECTS",
+                        help="lock these objects with CSRT from the start, e.g. B or ABC: "
+                             "once found, only CSRT follows them (the l key switches it)")
     parser.add_argument("--kp", type=float, help="starting gain without prediction (default: from config)")
     parser.add_argument("--predict-kp", type=float, help="starting gain while predicting")
     parser.add_argument("--no-predict", action="store_true",
@@ -393,6 +527,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.no_tuned:
         config["objects"] = load_config(tuned_path=None)["objects"]
+    locked = args.lock.upper()
+    if set(locked) - set("ABC"):
+        parser.error("--lock takes the letters A, B and C, e.g. --lock B")
+    if locked and not csrt_available():
+        parser.error(INSTALL)
+    try:
+        lock = LockConfig.from_dict(config.get("lock"))
+    except (TypeError, ValueError) as exc:
+        parser.error(f"lock settings in the config: {exc}")
 
     cam_cfg = CameraConfig.from_dict(config["camera"])
     control = ControlConfig.from_dict(config.get("control", {}))
@@ -454,8 +597,8 @@ def main(argv: list[str] | None = None) -> int:
     predictor = Predictor(prediction, (rig.pan_delay_s, rig.tilt_delay_s),
                           (rig.pan_lag_s, rig.tilt_lag_s))
     engine = Engine(camera, Controller(control, rig), link, predictor)
-    slots = Slots(config, args.a, args.b, args.c)
-    print("Objects (switch with the number keys):")
+    slots = Slots(config, args.a, args.b, args.c, locked, lock)
+    print("Objects (switch with the number keys; l locks one with CSRT):")
     for slot in slots.names:
         print(slots.describe(slot))
     if slots.problem("A"):
@@ -469,7 +612,8 @@ def main(argv: list[str] | None = None) -> int:
             "link": "dry-run" if args.dry_run else link.stats.port,
             "source": str(source_name), "control": asdict(control), "rig": asdict(rig),
             "prediction": asdict(prediction),
-            "objects": {s: config["objects"][n] for s, n in slots.names.items()},
+            "objects": {s: config["objects"][n] for s, n in slots.names.items() if s != "D"},
+            "lock": {"objects": "".join(sorted(slots.locked)), **asdict(lock)},
             "tuned_colours": not args.no_tuned})
         log.recording = source.live and not args.no_video
         ab = None

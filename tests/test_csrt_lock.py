@@ -1,14 +1,20 @@
-"""Tests for the CSRT lock (pantilt/detection/csrt.py)."""
+"""Tests for the CSRT lock (pantilt/detection/csrt.py) and its keys in the tracker."""
+
+import csv
 
 import cv2
 import numpy as np
 import pytest
 
+from pantilt.camera import Frame
 from pantilt.config import load_config
 from pantilt.detection import csrt
 from pantilt.detection.base import Detection, DetectionResult
 from pantilt.detection.csrt import (LOCKED, LOST, SEEKING, WAITING, CsrtLock, LockConfig, close,
                                     detection_box, fit_box)
+from pantilt.runlog import RunLog
+from pantilt.tools import track
+from tests.test_tracking_control import Rig
 
 H, W, SIDE = 240, 320, 40
 _rng = np.random.default_rng(1)
@@ -187,3 +193,130 @@ class TestSettings:
     def test_bad_settings_are_refused(self, bad):
         with pytest.raises(ValueError):
             LockConfig.from_dict(bad)
+
+
+class TestTrackerKeys:
+    def make(self, tmp_path):
+        rig = Rig()
+        slots = track.Slots(load_config(tuned_path=None), "ping_pong_ball", "stress_ball")
+        rig.engine.set_detector(slots.select("A"))
+        return rig, slots, RunLog("x", {}, tmp_path)
+
+    def press(self, k, rig, slots, log):
+        return track.handle_key(ord(k), rig.engine, slots, log)
+
+    def test_l_locks_the_object_with_csrt_and_unlocks_it(self, tmp_path):
+        rig, slots, log = self.make(tmp_path)
+        self.press("2", rig, slots, log)
+        plain = rig.engine.detector
+        assert "CSRT lock on for B" in self.press("l", rig, slots, log)
+        lock = rig.engine.detector
+        assert isinstance(lock, CsrtLock) and lock.seed is plain
+        assert "+ CSRT lock" in slots.describe("B") and "+ CSRT" not in slots.describe("A")
+        self.press("1", rig, slots, log)
+        assert rig.engine.detector is not lock          # A is not locked
+        assert self.press("2", rig, slots, log) == "object B: stress_ball, CSRT lock: finding it"
+        assert rig.engine.detector is lock
+        assert "lock off" in self.press("l", rig, slots, log)
+        assert rig.engine.detector is plain
+        log.close()
+        assert "CSRT lock on: object B" in (log.folder / "events.csv").read_text()
+
+    def test_the_objects_key_again_drops_the_lock(self, tmp_path):
+        rig, slots, log = self.make(tmp_path)
+        self.press("l", rig, slots, log)
+        lock = rig.engine.detector
+        lock.aim((100, 100, 40, 40))
+        lock.detect(scene((100, 100)))
+        assert lock.locked
+        self.press("1", rig, slots, log)
+        assert rig.engine.detector is lock and not lock.locked and lock.lock_state == SEEKING
+        log.close()
+
+    def test_object_d_follows_a_box_drawn_on_any_object(self, tmp_path):
+        rig, slots, log = self.make(tmp_path)
+        assert self.press("4", rig, slots, log) == "object D: drag a box round the object to follow"
+        assert rig.engine.detector.seed is None and slots.label == track.ANY_LABEL
+        assert "always CSRT" in self.press("l", rig, slots, log)
+        self.press("3", rig, slots, log)                 # on the phone, a box is drawn
+        reply = track.follow_box((100, 100, 40, 40), rig.engine, slots, log)
+        assert reply == "object D: following the 40x40 px box" and slots.active == "D"
+        result = rig.engine.step(Frame(scene((100, 100)), 0, 0.0))
+        assert result.lock == LOCKED and result.detection.best.cx == 120
+        assert "  4  D: anything" in slots.describe("D")
+        log.close()
+        assert "object D: box 100 100 40 40" in (log.folder / "events.csv").read_text()
+
+    def test_without_csrt_the_l_key_says_how_to_install_it(self, tmp_path, monkeypatch):
+        rig, slots, log = self.make(tmp_path)
+        monkeypatch.setattr(track, "csrt_available", lambda: False)
+        assert "opencv-contrib-python" in self.press("l", rig, slots, log)
+        assert not slots.locked
+        log.close()
+
+    def test_lock_option(self):
+        slots = track.Slots(load_config(tuned_path=None), "ping_pong_ball", "stress_ball",
+                            locked="B")
+        assert isinstance(slots.select("B"), CsrtLock) and not isinstance(slots.select("A"),
+                                                                          CsrtLock)
+        with pytest.raises(SystemExit):
+            track.main(["--dry-run", "--lock", "BE"])
+
+    def test_the_lock_state_is_logged_per_frame(self, tmp_path):
+        rig = Rig()
+        lock = CsrtLock(None)
+        rig.engine.set_detector(lock)
+        log = RunLog("x", {}, tmp_path)
+        log.write(rig.engine.step(Frame(scene(), 0, 0.0)), "x", rig.link.stats, 1.0)
+        lock.aim((100, 100, 40, 40))
+        log.write(rig.engine.step(Frame(scene((100, 100)), 1, 0.033)), "x", rig.link.stats, 1.0)
+        log.close()
+        rows = list(csv.DictReader(open(log.folder / "frames.csv", encoding="utf-8")))
+        assert [r["lock"] for r in rows] == [WAITING, LOCKED]
+        assert Rig().step().lock == ""                    # an ordinary detector
+
+
+class Clip:
+    """A video source of ``frames``: not live, so the loop reads it to the end."""
+
+    live = False
+
+    def __init__(self, frames):
+        self.frames = list(frames)
+        self.i = 0
+
+    def read(self):
+        if self.i >= len(self.frames):
+            return None
+        self.i += 1
+        return Frame(self.frames[self.i - 1], self.i - 1, (self.i - 1) / 30)
+
+
+def test_the_loop_logs_when_the_lock_takes_hold(tmp_path):
+    rig = Rig()
+    slots = track.Slots(load_config(tuned_path=None), "ping_pong_ball", "stress_ball")
+    rig.engine.set_detector(slots.select("D"))
+    rig.engine.detector.aim((100, 100, 40, 40))       # on the first frame
+    log = RunLog("x", {}, tmp_path)
+    track.run(Clip(scene((100, 100)) for _ in range(5)), rig.engine, slots, log, show=False)
+    log.close()
+    events = (log.folder / "events.csv").read_text()
+    assert events.count("CSRT locked on: box 100 100 40 40") == 1
+
+
+class TestBoxDrag:
+    def test_a_drag_gives_a_box_once(self):
+        drag = track.BoxDrag()
+        drag.on_mouse(cv2.EVENT_MOUSEMOVE, 5, 5)          # no button: nothing
+        assert not drag.dragging
+        drag.on_mouse(cv2.EVENT_LBUTTONDOWN, 50, 60)
+        drag.on_mouse(cv2.EVENT_MOUSEMOVE, 30, 20)
+        assert drag.dragging and drag.box() == (30, 20, 20, 40) and drag.take() is None
+        drag.on_mouse(cv2.EVENT_LBUTTONUP, 20, 10)
+        assert drag.take() == (20, 10, 30, 50) and drag.take() is None
+
+    def test_a_click_is_not_a_box(self):
+        drag = track.BoxDrag()
+        drag.on_mouse(cv2.EVENT_LBUTTONDOWN, 50, 60)
+        drag.on_mouse(cv2.EVENT_LBUTTONUP, 53, 90)
+        assert drag.take() is None

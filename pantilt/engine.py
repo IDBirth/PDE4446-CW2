@@ -56,6 +56,7 @@ class StepResult:
     predicting: bool = False                   # whether the prediction steers
     sent_at: float | None = None               # monotonic time of set_target, if called
     estimator: str = ""                        # the estimator steering, if predicting
+    lock: str = ""                             # the CSRT lock's state, if the detector is one
 
 
 class Engine:
@@ -175,7 +176,8 @@ class Engine:
         return StepResult(frame, detection, mode, self.armed, error_px, error_deg,
                           self.controller.command, control, link_state, events, size, aim, pose,
                           self.predicting, sent_at,
-                          self.predictor.estimator if self.predicting else "")
+                          self.predictor.estimator if self.predicting else "",
+                          getattr(self.detector, "lock_state", ""))
 
     def _steer(self, aim: Aim | None, error_deg, dt: float, size, frame: Frame, started: float):
         """Make one control step and send it: towards the prediction, or the raw error."""
