@@ -8,6 +8,19 @@ on the computer. The Arduino runs the provided, unmodified
 [PanTiltSerial firmware](firmware/PanTiltSerial/), which accepts absolute pan and
 tilt positions over serial.
 
+## Demonstration video
+
+**[Watch on YouTube](https://youtu.be/VIDEO_ID)** <!-- TODO: replace VIDEO_ID with the YouTube link -->
+(5 minutes, with a voice-over): an overview of the solution, then the rig
+tracking Objects A, B and C.
+
+The video shows two views:
+
+| View | What it shows |
+|---|---|
+| Third person | The rig and the hand moving the object: how the camera turns to follow it, and holds still when the object is lost |
+| Camera view | A screen recording of the tracker's window: the C270's image with the detection, the frame centre, the predicted aim point, the mode and the pan and tilt commands being sent |
+
 ## Status
 
 | Part | State |
@@ -56,6 +69,8 @@ pan-tilt tests for each object.
 | `data/dataset/` | Labelled test clips of each object, in two sets by lighting: `in_lab/` and `out_of_lab/` ([details](#test-dataset)) |
 | `data/recordings/` | The original recordings the clips are cut from, at full quality (about 150 MB so far) |
 | `data/calibration/` | A log of every lighting calibration, created by the calibration tool |
+| `data/logs/` | One folder per tracking run: video, per-frame log and every serial message. Kept out of git (the videos show people) |
+| `docs/` | [estimators.md](docs/estimators.md): the predictive estimators compared, and why the Kalman filter was kept |
 | `scripts/setup_env.sh` | Creates the Python environment |
 | `TODO.md` | Remaining work |
 | `AI_PROMPT_LOG.md` | Record of every prompt given to the AI assistant and its full reply |
@@ -267,31 +282,58 @@ flowchart LR
     COL --> D["Detection<br/>centre, radius or box, confidence"]
     PAT --> D
     YOL --> D
-    D --> GEO["geometry.py<br/>pixel error → angle"]
-    D --> OVL["Overlay and viewer"]
-    GEO -.-> KF["Kalman filter<br/>(planned)"]
-    KF -.-> CTL["Controller<br/>(planned)"]
-    CTL -.->|"target pan, tilt"| LINK["RigLink<br/>serial_link.py"]
+    subgraph ENG["engine.py: one step per frame, on one thread"]
+        GEO["geometry.py<br/>pixel error → angle"]
+        KF["prediction.py<br/>rig model + Kalman filter<br/>aim ~0.3 s ahead"]
+        CTL["control.py<br/>deadband, P step,<br/>rate limit, clamp"]
+    end
+    D --> GEO
+    GEO -->|"object angle"| KF
+    KF -->|"aim − command"| CTL
+    GEO -.->|"prediction off (k)"| CTL
+    CTL -.->|"commands sent"| KF
+    CTL -->|"target pan, tilt<br/>-1.0 .. +1.0"| LINK["RigLink<br/>serial_link.py"]
     LINK -->|"'pan tilt' line, ≤ 50 Hz"| UNO["Arduino Uno<br/>PanTiltSerial firmware"]
     UNO -->|"OK"| LINK
     UNO --> SRV["Pan and tilt servos"]
     SRV -.->|"move the camera"| CAM
+    D --> OVL["Overlay<br/>tools/track.py"]
+    CTL --> OVL
+    CTL --> LOG["Run log and bag<br/>runlog.py, bag.py"]
+    LINK --> LOG
 ```
 
 Each camera frame flows left to right:
 
-1. The newest frame is taken from the C270. Older frames are dropped, so the
-   tracker never works on a backlog.
-2. The chosen object's detector finds it and returns its centre, radius and a
-   confidence. Each object names its detector in the configuration.
-3. The pixel error from the image centre is converted to an angle.
-4. *Planned:* a Kalman filter will smooth that angle, bridge missed frames
-   and compensate for delay, and a controller will turn it into pan and tilt
-   targets.
-5. RigLink sends the newest target to the Arduino, which sets the servos and
-   replies `OK`.
+1. **Capture.** The newest frame is taken from the C270. Older frames are
+   dropped, so the tracker never works on a backlog.
+2. **Detection.** The chosen object's detector finds it and returns its
+   centre, radius or box, and a confidence. Each object names its detector in
+   the configuration, and the keys `1`, `2`, `3` switch between them.
+3. **Geometry.** The pixel error from the image centre is converted to an
+   angle with a pinhole model of the C270.
+4. **Filtering and prediction.** A model of the rig, driven by the commands
+   already sent, gives the camera's angle. Adding it to the image error gives
+   the object's angle in the world. A constant-velocity Kalman filter on that
+   angle smooths it, ignores a detection that jumps away from the prediction,
+   bridges missed frames, and predicts where the object will be when a command
+   sent now takes effect, about 0.3 s later.
+5. **Control.** The controller moves the command a step towards that aim
+   point, through a deadband, a proportional step, a rate limit and a clamp
+   to the rig's soft limits. The engine decides the mode on every frame
+   (tracking, coasting, holding and so on) and steers only while armed. With
+   the prediction off (`k`), the controller steers by the raw angle error.
+6. **Serial.** RigLink sends the newest target to the Arduino as
+   `"<pan> <tilt>\n"`. The Arduino sets the servos and replies `OK`.
+7. **Feedback, display and logging.** The servos turn the camera, which
+   changes the next frame. The overlay shows the detection, the frame centre,
+   the predicted aim point and the commands, and every frame, command and
+   reply is logged on one clock.
 
-The dashed parts in the diagram are not built yet.
+Detection takes most of each frame's time: about 1.5 ms for Object A, 9 ms
+for B and 33 ms for C. The rest of the loop takes well under 1 ms. The
+reasons for each choice are under
+[Tracking and control](#tracking-and-control).
 
 ### Modules
 
@@ -304,6 +346,12 @@ The dashed parts in the diagram are not built yet.
 | `detection/__init__.py` | Builds the detector named in an object's settings |
 | `calibration.py` | Fits Object A's colour range to the current lighting |
 | `geometry.py` | Pinhole camera model: pixel position to angle |
+| `engine.py` | The tracking loop, one step per frame: detect, predict, choose the mode, control, send. It draws nothing, so the live tracker and the tests run the same code |
+| `prediction.py` | The rig model (where the camera points, from the commands sent) and the constant-velocity Kalman filter that predicts the object's angle |
+| `estimators.py` | Six other estimators that can replace the Kalman filter, kept for comparison ([docs/estimators.md](docs/estimators.md)) |
+| `control.py` | The controller: angle error to pan and tilt commands, with the rig's axis signs, scale and limits |
+| `runlog.py`, `bag.py` | Run recording: one CSV row per frame and a summary, and every frame, command and reply on one clock with the video |
+| `tools/track.py` | The live tracker: keys, overlay and recording around the engine |
 | `overlay.py`, `metrics.py` | On-screen overlay and frame-rate meter |
 | `protocol.py` | The PanTiltSerial command format and the firmware's parsing rules |
 | `serial_link.py` | `RigLink`, the serial link to the Arduino; `DryRunLink` for runs without the rig |
@@ -414,7 +462,7 @@ the recording (1,622 frames at 640 px wide), it gave:
 Almost all the misses are frames where the edge cuts off part of the ball, so
 its outline fails the roundness check. Fitting a circle to the visible arc
 would recover these, and would place the centre where it really is, even
-outside the frame (planned).
+outside the frame. This is not built.
 
 Each floor has a test that uses a colour taken from these measurements:
 shaded skin for the value floor, highlights for the saturation floor, and
@@ -430,9 +478,12 @@ with the hand in view.
 The ball is small: 40 mm is about 31 px across at 1 m from the C270 and about
 10 px at 3 m, so `min_area_px` is 60.
 
-Known limit: any round orange blob passes the colour and shape checks. The
-tracker will reject such distractors by gating detections against the Kalman
-filter's predicted position (planned).
+Known limit: any round orange blob passes the colour and shape checks. While
+tracking, the Kalman filter ignores a detection that jumps more than 10 deg
+from where it predicts the ball ([Tracking and control](#tracking-and-control)),
+which removes a distractor seen for one frame. It does not remove one that
+stays in view: on the rig the robot arm's yellow emergency stop was taken for
+the ball, so keep it out of the view.
 
 #### Calibration for the lighting
 
@@ -722,6 +773,133 @@ time; 320 lost the phone in the lab. The COCO model is kept as the
 - At 35 ms a frame, detection limits the tracker to about 28 fps with the
   phone, against the camera's 30.
 
+### Tracking and control
+
+The same tracking and control serve all three objects. They see only the
+detection's centre (and its size), so a new object needs only a new
+detector.
+
+Two facts about the rig shape the design:
+
+- **The firmware takes absolute positions, and the servos move to each one
+  at full speed.** Sending each new detection's position directly would
+  make the camera jump and overshoot. Any smoothing has to happen in this
+  program.
+- **The camera sees a command about 0.3 s after it is sent:** a 0.15–0.20 s
+  delay, then a lag of 0.1–0.25 s while the servo turns
+  (`python -m pantilt.tools.bag delay` on the recorded runs). A controller
+  that steers to where the object *is* always arrives late, and a higher gain
+  makes it swing. At a prediction gain of 12 the commands swung three times a
+  second.
+
+#### Controller: incremental P control (`control.py`)
+
+The controller keeps the command, in degrees from home, and on every frame
+moves it a fraction of the error towards the object. On each axis:
+
+1. **Deadband with two thresholds.** The axis starts moving when the error
+   exceeds 0.75 deg (about 10 px) and stops below 0.25 deg, so detection
+   jitter does not make the servos hunt.
+2. **Proportional step:** `1 − exp(−kp × dt)` of the error, with kp 3 per
+   second (6 while predicting) and at most 12% in one frame. `dt` is the
+   measured time between frames, so the behaviour is the same at 30 fps
+   with the balls, at the lower rate with the phone, and at 15 fps in a dim
+   room.
+3. **Soft zone:** errors under 3 deg are corrected more gently (down to 30%
+   of the gain), so the camera settles without twitching.
+4. **Rate limit:** at most 60 deg/s, and a step may grow by at most 1.3 deg
+   from one frame to the next. Slowing down is never limited.
+5. **Clamp:** pan to ±0.9 and tilt to ±0.6 command units. The controller's
+   own state is clamped, so it cannot wind up beyond the limits.
+
+The gain can also follow the object's size in the image. A near ball moves
+faster in angle, so it gets up to 1.5 times the gain. This is off for the
+phone, whose box changes size as it turns. The controller moves only after
+two detections in a row (`ACQUIRING`), so one false detection does not move
+the rig.
+
+**Why P and not PID.** The command builds up step by step, so the
+controller already integrates. A still object settles exactly on the centre
+with no integral term, and with nothing to wind up. A derivative term would
+difference noisy pixel positions at 30 fps and amplify the noise. The
+prediction below supplies the look-ahead a derivative would give, from a
+filtered estimate and a model of the rig instead.
+
+#### Prediction: rig model and Kalman filter (`prediction.py`)
+
+- **Rig model.** Each command sent acts after the measured delay, then
+  through a first-order lag. The model gives where the camera points now,
+  including movement that has been commanded but cannot be seen yet. This
+  is the idea of the Smith predictor (Smith, 1957).
+- **World angle.** The filter works on the object's angle in the world: the
+  image error plus the camera's angle from the model. The rig's own turning
+  drops out of that sum, so the velocity the filter estimates is the
+  object's, not the rig's. Without the rig model, the filter lost the
+  object about a sixth of the time in simulation.
+- **Kalman filter.** A constant-velocity filter on each axis (angle and
+  angular velocity), written out in NumPy because it has only two states.
+  It takes microseconds per frame. Its noise settings (acceleration 100,
+  measurement 0.6 deg) were chosen so that a still object stays still.
+  Settings tuned for error alone led a still ball by 1.2 deg, past the
+  deadband, so the rig would twitch.
+- **Aim point.** The filter predicts the angle at the moment a command sent
+  now takes effect (now + delay + lag) and uses 80% of the predicted
+  movement, because a hand reverses. Speeds under 4 deg/s count as zero.
+  The controller then steers by *aim − command*. Movement already commanded
+  counts at once, before the image shows it, which removes the overshoot
+  that delay causes. At rest the model equals the command, so if the model
+  is slightly wrong the rig still settles on the object.
+- **Smoothing and gating.** A detection more than 10 deg from the prediction
+  is ignored once, as a false detection, and believed if the next frame
+  agrees. Normal scatter is far smaller: 1.4 deg at the 99th percentile on
+  the recorded runs.
+- **Missed frames.** For up to 0.15 s the rig steers by the prediction
+  (`COASTING`), then it holds. It goes on along the object's path, for at
+  most 0.6 s and slowing down (`FOLLOWING`), only if two things are true:
+  the object was leaving at the edge of the view, and it had been seen in 15
+  frames in a row. Otherwise the rig holds still.
+
+Nine estimators were compared on recorded runs, inside the real controller
+and with a simulated rig ([docs/estimators.md](docs/estimators.md)). The
+rig model mattered most. The predicting estimators were within about
+0.5 deg RMS of each other, so the constant-velocity Kalman filter was kept:
+it is the standard model for this job, and its settings keep a still object
+still. The `e` key switches estimator while running, for comparison on the
+rig.
+
+On the rig the prediction cut the centring error by 20–30% at the same
+object speed ([Tracking on the rig](#tracking-on-the-rig)). The cost is
+more corrections: in the 12 Dec run the pan command changed direction about
+twice as often with the prediction (2.0 times a second against 1.0,
+`python -m pantilt.tools.compare`).
+
+#### Modes and safety (`engine.py`)
+
+| Mode | When | What the rig does |
+|---|---|---|
+| `SEARCHING` | No object seen since arming | Holds |
+| `ACQUIRING` | Seen, but not yet on two frames in a row | Holds |
+| `TRACKING` | Detected | Steers towards the aim point |
+| `COASTING` | Missed for up to 0.15 s | Steers by the prediction |
+| `FOLLOWING` | Left at the edge after a steady track | Goes on along its path for up to 0.6 s, slowing |
+| `HOLDING` | Lost | The command is frozen; RigLink resends it so the servos keep holding |
+| `HOMING` | `h`, or on quitting | Ramps home at 30 deg/s |
+
+Safety checks:
+
+- The tracker starts **disarmed**. It refuses to arm a real rig until the
+  axis directions have been measured (`rig_steptest`), or while the serial
+  link is down.
+- `space` disarms at once and holds. Quitting ramps home instead of
+  letting the closing port jump the servos.
+- If the serial link drops, the tracker disarms. The board restarts at
+  home, so the rig model is reset to home too, and the old target is
+  replaced so that the link does not jump back to it when the board
+  returns.
+- Commands are limited twice: by the controller's soft limits and the rate
+  limit, and by RigLink to -1.0 .. +1.0. NaN and infinity are refused at
+  both. The gain keys are limited to 0.5–8.
+
 ## Performance
 
 Detection is measured on the recorded test dataset and live; tracking on
@@ -865,7 +1043,7 @@ camera, so the dataset is split into two sets, each in its own folder:
 
 | Set | Folder | Lighting |
 |---|---|---|
-| In lab | [data/dataset/in_lab/](data/dataset/in_lab/) | The lab where the rig is demonstrated. Not recorded yet. |
+| In lab | [data/dataset/in_lab/](data/dataset/in_lab/) | The lab where the rig is demonstrated. Recorded on 2026-11-17 (A, B, C and N takes); not committed yet. |
 | Out of lab | [data/dataset/out_of_lab/](data/dataset/out_of_lab/) | Other indoor lighting. |
 
 Each set's folder holds:
@@ -980,6 +1158,12 @@ without it. Each tool takes `--help`.
 |---|---|---|
 | Mock board | `python -m pantilt.tools.mock_board` | Runs a fake PanTiltSerial board on a virtual serial port. It prints each command it receives with the servo angles the real firmware would set, and follows the firmware's rules: boot delay, banner, 32-character limit, `OK` with no newline. macOS and Linux only. |
 | Rig check | `python -m pantilt.tools.rig_check [--port PORT]` | Runs the USAGE.md test sequence (centre, pan ±0.5, tilt ±0.5) on the rig or the mock board. It reports each `OK` and its round-trip time, and asks you to record which way each axis moves. `--list` shows the serial ports. |
+| Rig step test | `python -m pantilt.tools.rig_steptest [--save] [--by-eye]` | Steps each axis and measures, with the rig's own camera, which way it turns, the degrees per command unit, the delay and the rise time. `--save` writes the result to `config/tuned.yaml`; `--by-eye` only asks which way each axis moved. |
+| Tracker | `python -m pantilt.tools.track [--dry-run] [--source FILE]` | The live tracker ([Tracking with the rig](#tracking-with-the-rig)). With `--dry-run --source FILE` it runs the whole loop on a recorded video and logs the commands it would have sent, without the rig. `--ab 20` switches the prediction on and off every 20 s of armed time, and `--ab 15 --estimators all` rotates through the estimators. |
+| Bag | `python -m pantilt.tools.bag info\|delay\|play [RUN]` | Looks into a recorded run (the newest by default): message rates and reply times (`info`); the rig's delay, lag and degrees per unit, fitted from how the background moves against the commands sent (`delay`); the video replayed with its commands (`play`). |
+| Compare | `python -m pantilt.tools.compare [RUN ...]` | Splits a run's frames by what was steering (no prediction, or each estimator) and gives the centring error, share found, object speed, command reversals and jitter on a still object for each, with a plot (`comparison.png`). |
+| Prediction evaluation | `python -m pantilt.tools.predict_eval RUN ...` | Replays recorded runs without the rig. It checks how well the prediction foresees the error 0.25 s ahead, and simulates the controller and rig following the object's recorded path, with the rig mismodelled on purpose and detections removed. |
+| Estimator study | `python -m pantilt.tools.estimator_study RUN ...` | Runs every estimator inside the real predictor and controller on recorded runs, tuned on some runs and scored on a held-out one ([docs/estimators.md](docs/estimators.md)). |
 | Detection viewer | `python -m pantilt.tools.detect [--object NAME] [--source FILE]` | Live detection from the C270 or a video, with the overlay, a debug view (`v`) and, for colour objects, HSV sliders with click-to-sample. Prints the detection rate and timing on exit. |
 | Calibration | `python -m pantilt.tools.calibrate` | Fits the ping-pong ball's colour range to the current lighting, from a sample of the ball and one of the scene without it. |
 | Evaluation | `python -m pantilt.tools.evaluate --object NAME [--set SET] [--csv FILE]` | Runs an object's detector over every clip of the test dataset and reports the share of in-view frames found, the false detections and the time per frame. |
@@ -993,6 +1177,29 @@ run on synthetic scenes drawn from the recordings, and the dataset tools run
 on generated videos. The tests themselves were checked by breaking the code
 on purpose (mutation testing) and confirming that a test fails each time. [tests/README.md](tests/README.md) explains
 what each test file checks.
+
+How the tools were used, before and between rig sessions:
+
+- **Detection:** every detection figure under [Performance](#performance)
+  comes from the test dataset, through `evaluate` or the viewer. The phone
+  network was chosen by running two networks over the same clips
+  ([models/README.md](models/README.md)).
+- **The rig's numbers:** the axis directions came from `rig_steptest`, and
+  the delay and lag in `config/default.yaml` from `bag delay` on the first
+  recorded rig runs (25 Nov).
+- **The prediction:** the Kalman filter and its settings were chosen with
+  `estimator_study` and `predict_eval` on four recorded runs, before it
+  steered the real rig ([docs/estimators.md](docs/estimators.md)).
+- **Fixes from the rig runs:** the 9 Dec run's log and video showed the
+  tossed ball that was followed to the ceiling, the swinging at a high
+  gain, and the phone's size gain. These led to the
+  follow rule, the gain limit and no size gain for the phone.
+- **The prediction's effect on the rig:** the 12 Dec run, made with
+  `track --ab 20` and measured with `compare`
+  ([Tracking on the rig](#tracking-on-the-rig)).
+
+The run logs are kept out of git, because their videos show people in the
+lab.
 
 ## Third-party libraries
 
