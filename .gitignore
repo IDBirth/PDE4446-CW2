@@ -10,6 +10,12 @@ __pycache__/
 # recordings of live runs (test_runs/) are committed.
 data/logs/
 
+# The in-lab original recordings are over GitHub's 100 MB file limit
+# (B_stress_ball.avi is 208 MB). The clips cut from them are committed, and
+# the manifest keeps each recording's SHA-256, so a rebuild can still check
+# it has the exact file.
+data/recordings/in_lab/
+
 # Calibrated colour ranges: specific to one session's lighting, so each
 # machine recalibrates (data/calibration/calibrations.csv logs every run)
 config/tuned.yaml
