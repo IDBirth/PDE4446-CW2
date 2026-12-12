@@ -5,6 +5,7 @@
     python -m pantilt.tools.evaluate --object phone --own-clips      # skip the others
     python -m pantilt.tools.evaluate --object phone --csv results/phone.csv
     python -m pantilt.tools.evaluate --object phone_coco --clips-of phone   # a variant
+    python -m pantilt.tools.evaluate --object stress_ball --lock     # with the CSRT lock
 
 The detector runs through every clip in order, as it would live, and every
 frame is counted:
@@ -18,6 +19,15 @@ frame is counted:
 The labels say only whether the object is in view, not where, so a
 detection in the wrong place while the object is in view counts as found.
 Check the overlay (``pantilt.tools.detect --source CLIP``) for that.
+
+With ``--lock`` the detector only finds the object: once it has, CSRT
+alone follows it to the end of the clip (pantilt/detection/csrt.py), as in
+``track --lock``. Because CSRT can slide off the object and still report
+it, a second copy of the detector runs alongside as a check:
+
+* **On object:** of the frames CSRT followed where the check also found the
+  object, the share where CSRT's centre was on it (inside the check's
+  circle, at least 8 px, or inside its box).
 """
 
 from __future__ import annotations
@@ -35,6 +45,8 @@ import numpy as np
 from pantilt.config import load_config
 from pantilt.dataset import SETS, load_sets
 from pantilt.detection import DETECTORS, make_detector
+from pantilt.detection.base import Detection
+from pantilt.detection.csrt import CsrtLock, LockConfig
 
 
 @dataclass
@@ -49,25 +61,38 @@ class ClipScore:
     found: int = 0                  # ... of which the detector found
     false: int = 0                  # detections in frames without the object
     times_ms: list[float] = field(default_factory=list)
+    checked: int = 0                # --lock: CSRT followed, and the check found it too
+    on_object: int = 0              # ... of which CSRT was on the object
 
     @property
     def out_of_view(self) -> int:
         return self.frames - self.in_view
 
 
+def on_object(det: Detection, truth: Detection) -> bool:
+    """Whether ``det``'s centre is on the object ``truth`` was found at."""
+    if truth.radius:
+        return (det.cx - truth.cx) ** 2 + (det.cy - truth.cy) ** 2 <= max(truth.radius, 8) ** 2
+    x, y, w, h = truth.bbox
+    return x <= det.cx <= x + w and y <= det.cy <= y + h
+
+
 def score_clip(detector, frames: Iterable[np.ndarray], in_view: Sequence[bool],
-               score: ClipScore) -> ClipScore:
+               score: ClipScore, check=None) -> ClipScore:
     """Run ``detector`` over ``frames`` in order and count into ``score``.
 
     ``in_view[i]`` says whether frame ``i`` shows the object; for another
-    object's clip pass all False.
+    object's clip pass all False. ``check``, a detector run alongside on
+    every frame, tells whether a CSRT lock is still on the object.
     """
-    if hasattr(detector, "reset"):
-        detector.reset()                      # no memory carried over from another clip
+    for each in (detector, check):
+        if hasattr(each, "reset"):
+            each.reset()                      # no memory carried over from another clip
     for i, frame in enumerate(frames):
         if i >= len(in_view):
             raise ValueError(f"{score.clip}: more frames than labels ({len(in_view)}); "
                              "run `python -m pantilt.tools.dataset check`")
+        following = getattr(detector, "locked", False)     # CSRT answers this frame
         result = detector.detect(frame)
         seen = result.best is not None
         score.frames += 1
@@ -77,6 +102,11 @@ def score_clip(detector, frames: Iterable[np.ndarray], in_view: Sequence[bool],
             score.found += seen
         else:
             score.false += seen
+        if check is not None:
+            truth = check.detect(frame).best
+            if following and seen and in_view[i] and truth is not None:
+                score.checked += 1
+                score.on_object += on_object(result.best, truth)
     return score
 
 
@@ -120,6 +150,13 @@ def print_table(scores: list[ClipScore], out=None) -> None:
     if times:
         print(f"Time:  {np.median(times):.1f} ms median, {np.percentile(times, 95):.1f} ms "
               f"95th percentile per frame", file=out)
+    checked = sum(s.checked for s in own)
+    if checked:
+        on = sum(s.on_object for s in own)
+        print(f"CSRT on the object: {on} of {checked} frames where the check also found it "
+              f"({percent(on, checked)}); per clip: "
+              + ", ".join(f"{s.set_name}/{s.clip} {percent(s.on_object, s.checked)}"
+                          for s in own if s.checked), file=out)
 
 
 def write_csv(scores: list[ClipScore], path: Path) -> None:
@@ -127,12 +164,12 @@ def write_csv(scores: list[ClipScore], path: Path) -> None:
     with open(path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
         writer.writerow(["set", "clip", "own", "frames", "in_view", "found", "false",
-                         "median_ms", "p95_ms"])
+                         "median_ms", "p95_ms", "checked", "on_object"])
         for s in scores:
             times = s.times_ms or [float("nan")]
             writer.writerow([s.set_name, s.clip, int(s.own), s.frames, s.in_view, s.found,
                              s.false, f"{np.median(times):.2f}",
-                             f"{np.percentile(times, 95):.2f}"])
+                             f"{np.percentile(times, 95):.2f}", s.checked, s.on_object])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -149,9 +186,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--clips-of", metavar="OBJECT",
                         help="whose clips count as the object's own (default: --object); "
                              "e.g. --object phone_coco --clips-of phone")
+    parser.add_argument("--lock", action="store_true",
+                        help="the detector finds the object, then CSRT alone follows it; "
+                             "a second copy of the detector checks it stays on the object")
     args = parser.parse_args(argv)
 
     _, detector = make_detector(config["objects"][args.object])
+    check = None
+    if args.lock:
+        check = make_detector(config["objects"][args.object])[1]
+        detector = CsrtLock(detector, LockConfig.from_dict(config.get("lock")))
     scores = []
     for manifest in load_sets(args.set):
         for clip in manifest.clips:
@@ -165,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
             in_view = [own and clip.object_in_view(clip.source_frame(i))
                        for i in range(clip.n_frames)]
             score = ClipScore(manifest.set_name, clip.name, own)
-            scores.append(score_clip(detector, read_frames(path), in_view, score))
+            scores.append(score_clip(detector, read_frames(path), in_view, score, check))
             print(f"  {manifest.set_name}/{clip.name}: {score.frames} frames", file=sys.stderr)
     if not scores:
         print("no clips to measure", file=sys.stderr)

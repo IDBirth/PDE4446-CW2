@@ -22,7 +22,7 @@ How commands are sent (USAGE.md sections 1, 4 and 5):
 DryRunLink has the same interface but sends nothing. It records what would
 have been sent, for running the tracker on a webcam or video without the rig.
 """
-
+#Serial link to the pan-tilt rig
 from __future__ import annotations
 
 import csv

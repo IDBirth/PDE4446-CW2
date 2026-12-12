@@ -26,7 +26,7 @@ The gain can follow the object's size in the image (``SizeGain``).
 A step is made only for a fresh detection. With no detection the caller does
 not call ``step``, and the command stays exactly where it was.
 """
-
+#Controller
 from __future__ import annotations
 
 import math

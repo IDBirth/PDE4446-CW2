@@ -1,40 +1,19 @@
 # Pan-Tilt Object Tracker
 
-PDE4446 Sensing and Control coursework, 2026–27.
+**PDE4446 Sensing and Control coursework 2**
 
-A Python vision system that detects an object in the camera image and steers a
-pan-tilt rig to keep it centred while the object is moved by hand. All code runs
-on the computer. The Arduino runs the provided, unmodified
-[PanTiltSerial firmware](firmware/PanTiltSerial/), which accepts absolute pan and
-tilt positions over serial.
+**Bilal Baslar M01099599**
 
-## Demonstration video
+## Video to watch
 
-**[Watch on YouTube](https://youtu.be/VIDEO_ID)** <!-- TODO: replace VIDEO_ID with the YouTube link -->
-(5 minutes, with a voice-over): an overview of the solution, then the rig
-tracking Objects A, B and C.
+**[Demo Video](https://youtu.be/lm-4tfFD4d4)**
 
-The video shows two views:
 
-| View | What it shows |
-|---|---|
-| Third person | The rig and the hand moving the object: how the camera turns to follow it, and holds still when the object is lost |
-| Camera view | A screen recording of the tracker's window: the C270's image with the detection, the frame centre, the predicted aim point, the mode and the pan and tilt commands being sent |
+**[Explanation Video](https://youtu.be/HQTF5DoSdBo)**
 
-## Status
 
-| Part | State |
-|---|---|
-| Serial link to the rig, mock board, rig check | Built and run on the rig: every command got its `OK` (10,833 of 10,833 on 12 Dec, median 4 ms) |
-| Object A, orange ping-pong ball | Detection, lighting calibration and local leniency built; measured out of the lab; tracked on the rig |
-| Object B, football-pattern stress ball | Detection built; measured out of the lab and live; tracked on the rig, with false locks on the lab's robot arm |
-| Object C, phone | Detection built (a YOLO26n network trained on phones); measured on the recorded takes and live; tracked on the rig |
-| Test dataset and recording tool | Built; both sets committed: out of lab (15 Nov) and in the lab (17 Nov) |
-| Control loop, rig calibration, Kalman filter | Built and run on the rig with all three objects (9 and 12 Dec): P control, a Kalman prediction and a run recorder. The prediction cut the error by 20-30% at the same object speed ([Tracking on the rig](#tracking-on-the-rig)) |
-| Switching objects while running | The tracker switches A, B and C with the keys `1`, `2`, `3`, used on the rig; the console UI is still to do |
+---
 
-[TODO.md](TODO.md) lists the remaining work, including the in-lab and
-pan-tilt tests for each object.
 
 ## Objects tracked
 
@@ -44,19 +23,66 @@ pan-tilt tests for each object.
 | B | Ping-pong-sized football-pattern stress ball | Black patches ringed by white, grouped, on a round outline ([details](#object-b-football-pattern-stress-ball)) |
 | C | Mobile phone in a black folio case (non-spherical, own choice) | A YOLO26n network trained on phones, on the CPU ([details](#object-c-phone-in-a-black-folio-case)) |
 
-## Hardware
+### Approach
 
-- Pan-tilt rig: two hobby servos on an Arduino Uno running PanTiltSerial
-  (115200 baud, commands `"<pan> <tilt>\n"` in -1.0 to +1.0, replies `OK`).
-- Camera: Logitech C270 HD webcam, mounted on the rig, connected over USB. The
-  tools find it by name. OpenCV numbers cameras in the order of their unique
-  IDs, so the C270's number depends on what else is connected: on the
-  development MacBook it is 0 and the built-in camera is 1. On macOS, the app
-  you run the tools from (Terminal or VS Code) needs camera access: System
-  Settings > Privacy & Security > Camera.
-- No other sensors or hardware are used.
+```mermaid
+flowchart LR
+    CAM["C270 camera<br/>640×480, 30 fps"] --> SRC["Frame source<br/>camera.py<br/>newest frame only"]
+    SRC --> DET{"Detector for<br/>the chosen object"}
+    CFG["config/default.yaml<br/>+ tuned.yaml"] --> DET
+    CALT["calibrate tool"] --> CFG
+    DET -->|"A: colour"| COL["colour.py<br/>strict range + local leniency"]
+    DET -->|"B: pattern"| PAT["pattern.py<br/>patches + round outline"]
+    DET -->|"C: yolo"| YOL["yolo.py<br/>YOLO26n phone model"]
+    COL --> D["Detection<br/>centre, radius or box, confidence"]
+    PAT --> D
+    YOL --> D
+    subgraph ENG["engine.py: one step per frame, on one thread"]
+        GEO["geometry.py<br/>pixel error → angle"]
+        KF["prediction.py<br/>rig model + Kalman filter<br/>aim ~0.3 s ahead"]
+        CTL["control.py<br/>deadband, P step,<br/>rate limit, clamp"]
+    end
+    D --> GEO
+    GEO -->|"object angle"| KF
+    KF -->|"aim − command"| CTL
+    GEO -.->|"prediction off (k)"| CTL
+    CTL -.->|"commands sent"| KF
+    CTL -->|"target pan, tilt<br/>-1.0 .. +1.0"| LINK["RigLink<br/>serial_link.py"]
+    LINK -->|"'pan tilt' line, ≤ 50 Hz"| UNO["Arduino Uno<br/>PanTiltSerial firmware"]
+    UNO -->|"OK"| LINK
+    UNO --> SRV["Pan and tilt servos"]
+    SRV -.->|"move the camera"| CAM
+    D --> OVL["Overlay<br/>tools/track.py"]
+    CTL --> OVL
+    CTL --> LOG["Run log and bag<br/>runlog.py, bag.py"]
+    LINK --> LOG
+```
+1. **Capture.** The newest frame is taken from the C270. Older frames are
+   dropped, so the tracker never works on a backlog.
+2. **Detection.** The chosen object's detector finds it and returns its
+   centre, radius or box, and a confidence. Each object names its detector in
+   the configuration, and the keys `1`, `2`, `3` switch between them.
+3. **Geometry.** The pixel error from the image centre is converted to an
+   angle with a pinhole model of the C270.
+4. **Filtering and prediction.** A model of the rig, driven by the commands
+   already sent, gives the camera's angle. Adding it to the image error gives
+   the object's angle in the world. A constant-velocity Kalman filter on that
+   angle smooths it, ignores a detection that jumps away from the prediction,
+   bridges missed frames, and predicts where the object will be when a command
+   sent now takes effect, about 0.3 s later.
+5. **Control.** The controller moves the command a step towards that aim
+   point, through a deadband, a proportional step, a rate limit and a clamp
+   to the rig's soft limits. The engine decides the mode on every frame
+   (tracking, coasting, holding and so on) and steers only while armed. With
+   the prediction off (`k`), the controller steers by the raw angle error.
+6. **Serial.** RigLink sends the newest target to the Arduino as
+   `"<pan> <tilt>\n"`. The Arduino sets the servos and replies `OK`.
+7. **Feedback, display and logging.** The servos turn the camera, which
+   changes the next frame. The overlay shows the detection, the frame centre,
+   the predicted aim point and the commands, and every frame, command and
+   reply is logged on one clock.
 
-## Repository layout
+## Implementation
 
 | Path | Contents |
 |---|---|
@@ -70,8 +96,8 @@ pan-tilt tests for each object.
 | `data/recordings/` | The original recordings the clips are cut from, at full quality: the out-of-lab ones (about 150 MB). The in-lab ones are kept out of git, as one is over GitHub's 100 MB file limit |
 | `data/calibration/` | A log of every lighting calibration, created by the calibration tool |
 | `data/logs/` | One folder per tracking run: video, per-frame log and every serial message. Kept out of git (the videos show people) |
-| `docs/` | [estimators.md](docs/estimators.md): the predictive estimators compared, and why the Kalman filter was kept |
-| `scripts/setup_env.sh` | Creates the Python environment |
+| `docs/` | [test-dataset.md](docs/test-dataset.md): the test clips and how to record them; [estimators.md](docs/estimators.md): the predictive estimators compared, and why the Kalman filter was kept; [csrt-lock.md](docs/csrt-lock.md): the CSRT lock; `images/`: the README's figures |
+| `scripts/` | `setup_env.sh` creates the Python environment; `make_mask_figures.py` draws the mask figures from the test clips |
 | `TODO.md` | Remaining work |
 | `AI_PROMPT_LOG.md` | Record of every prompt given to the AI assistant and its full reply |
 
@@ -156,25 +182,6 @@ ceiling. The gain keys stop at 8: at 12 the commands swung three times a
 second. The phone gets no size-based gain: that gain was tuned for balls,
 and the phone, larger in the image, got the maximum on every frame.
 
-### A lab session, step by step
-
-1. Plug in the rig's Arduino and the C270, then `source .venv/bin/activate`.
-   Opening the port restarts the board, which moves the rig home.
-2. **Axis signs:** saved in `config/tuned.yaml` after the first step test.
-   If the tracker says they are not measured, run
-   `python -m pantilt.tools.rig_steptest --save`.
-3. **The ping-pong ball's colour,** for the lab's light:
-   `python -m pantilt.tools.calibrate --lighting in_lab`.
-4. **Optional check of each detector:** `python -m pantilt.tools.detect
-   --object stress_ball` (or `phone`). The tracker shows the same overlay.
-5. **Track:** `python -m pantilt.tools.track`, then `a` to arm. Show the
-   object, move it slowly, then at hand speed. Press `2` or `3` to switch
-   object; `space` stops at once.
-6. **Afterwards:** `python -m pantilt.tools.compare` gives the centring
-   error of the newest run, with and without the prediction.
-7. Keep the robot arm's yellow emergency stop out of the view: the
-   ping-pong ball's colour range takes it for the ball.
-
 ### Detection viewer
 
 Shows detection live, with the overlay, without moving the rig. [pantilt/tools/detect_lesson.md](pantilt/tools/detect_lesson.md) explains how its code works, step by step, with exercises:
@@ -196,7 +203,7 @@ time.
 **Fine-tuning a colour by hand** (the calibration tool below is quicker for
 the ping-pong ball):
 
-1. Run with `--tune` and pause on a frame with the ball in view.
+1. Run with `python -m pantilt.tools.detect --tune` and pause on a frame with the ball in view.
 2. Click on the ball, or drag a box over it. The HSV sliders are set from the
    colours under the mouse: the middle 90% of the sampled hues plus a small
    margin, and saturation and value from just below the sampled minimum up to
@@ -237,103 +244,44 @@ how well each calibration worked.
 [Calibration for the lighting](#calibration-for-the-lighting) explains why
 this is needed and how the range is fitted.
 
-### Lighting for a reliable run
+### Checking the mask
 
-The light matters more than any threshold. Under a strong, close light a
-near ball is over-exposed almost to plain white, which the detectors can only
-partly recover. In dim light the C270 lengthens its exposure, drops to 15 fps
-and blurs moving objects. For the most reliable run:
+The mask is the quickest way to see whether a colour range is right. It is
+white where a pixel's colour is inside the range, and the detector then
+takes the roundest, largest white blob as the ball. The calibration tool's
+review step shows it in the bottom-right corner, and so does the detection
+viewer (`python -m pantilt.tools.detect --tune`, then `m`).
 
-- **Light from a distance, not right behind the camera.** Brightness falls
-  with the square of the distance from the lamp. With a lamp just behind the
-  camera, a ball held near the camera is several times brighter than one at
-  arm's length, and it over-exposes. Place the light 1.5–2 m from where the
-  ball will move, or bounce it off a wall or the ceiling, so the ball looks
-  about as bright near and far.
-- **Lamp type:** use an LED with a fixed colour temperature (daylight,
-  5000–6500 K) and good colour rendering (CRI 90+). Diffuse it (a softbox,
-  or paper over the lamp) so the glossy ball shows a soft highlight rather
-  than a white spot.
-- **Steady light:** daylight from a window changes with clouds and the time
-  of day, so a light you control keeps the calibration valid. Keep the window
-  out of the background as well: a bright window makes the camera shorten its
-  exposure, which darkens the ball.
-- **Motion blur:** more even light lets the camera use a shorter exposure, so
-  a ball moving at normal hand speed blurs less.
+![The detection viewer in the lab: the ball found (green circle), with the mask in the bottom-right corner](docs/images/mask_viewer.jpg)
 
-The lamp is part of the room, not the rig. The brief says no sensors or
-hardware may be added to the rig, but check that a lamp is acceptable for the
-demonstration. The system still works without one, by calibrating under
-whatever light the lab has.
+*The detection viewer on the in-lab test clip, with the range used on the
+rig. The mask (bottom right) holds one small blob, the ball, and nothing
+else.*
 
-## Design and architecture
+A good mask has one white blob on the ball and no large blob anywhere
+else, with the hand in view and the ball both near and at arm's length.
+Below, the same frames are thresholded with the range used on the rig and
+with one setting wrong at a time. A green circle marks a detection on the
+ball and a red one a detection somewhere else. The counts at the bottom are
+over 291 frames of the in-lab ball clip and 556 frames of the in-lab clip
+with no ball.
 
-### Information flow
+![Masks of three in-lab frames: with the rig's range, with the saturation floor too low, the value floor too low, and the value floor too high](docs/images/mask_debugging.jpg)
 
-```mermaid
-flowchart LR
-    CAM["C270 camera<br/>640×480, 30 fps"] --> SRC["Frame source<br/>camera.py<br/>newest frame only"]
-    SRC --> DET{"Detector for<br/>the chosen object"}
-    CFG["config/default.yaml<br/>+ tuned.yaml"] --> DET
-    CALT["calibrate tool"] --> CFG
-    DET -->|"A: colour"| COL["colour.py<br/>strict range + local leniency"]
-    DET -->|"B: pattern"| PAT["pattern.py<br/>patches + round outline"]
-    DET -->|"C: yolo"| YOL["yolo.py<br/>YOLO26n phone model"]
-    COL --> D["Detection<br/>centre, radius or box, confidence"]
-    PAT --> D
-    YOL --> D
-    subgraph ENG["engine.py: one step per frame, on one thread"]
-        GEO["geometry.py<br/>pixel error → angle"]
-        KF["prediction.py<br/>rig model + Kalman filter<br/>aim ~0.3 s ahead"]
-        CTL["control.py<br/>deadband, P step,<br/>rate limit, clamp"]
-    end
-    D --> GEO
-    GEO -->|"object angle"| KF
-    KF -->|"aim − command"| CTL
-    GEO -.->|"prediction off (k)"| CTL
-    CTL -.->|"commands sent"| KF
-    CTL -->|"target pan, tilt<br/>-1.0 .. +1.0"| LINK["RigLink<br/>serial_link.py"]
-    LINK -->|"'pan tilt' line, ≤ 50 Hz"| UNO["Arduino Uno<br/>PanTiltSerial firmware"]
-    UNO -->|"OK"| LINK
-    UNO --> SRV["Pan and tilt servos"]
-    SRV -.->|"move the camera"| CAM
-    D --> OVL["Overlay<br/>tools/track.py"]
-    CTL --> OVL
-    CTL --> LOG["Run log and bag<br/>runlog.py, bag.py"]
-    LINK --> LOG
-```
+| What the mask shows | Cause | What to change |
+|---|---|---|
+| One blob on the ball, nothing else large | The range is right | Save (`s`) |
+| The hand or sleeve joins the ball in one big blob, and the centre moves off the ball | Saturation floor too low: pale skin and white cloth pass | Raise *S low* |
+| Blobs on the background (plant pots, boxes, the robot arm's yellow emergency stop) | Value floor too low, or the hue window too wide | Raise *V low*, or narrow the hue window |
+| The ball is only a small spot, and it is lost at arm's length or in shade | Value (or saturation) floor too high | Lower it, and check the ball near and far |
+| Nothing at all | The hue window misses the ball | Click on the ball to sample it again |
 
-Each camera frame flows left to right:
+With the value floor at 97, the range kept the ball but also passed the
+plant pots, and it found a "ball" in all 556 frames without one. The range
+used on the rig (`V ≥ 202`) found the ball in all 291 frames and nothing in
+the 556. `scripts/make_mask_figures.py` draws both figures from the test
+clips.
 
-1. **Capture.** The newest frame is taken from the C270. Older frames are
-   dropped, so the tracker never works on a backlog.
-2. **Detection.** The chosen object's detector finds it and returns its
-   centre, radius or box, and a confidence. Each object names its detector in
-   the configuration, and the keys `1`, `2`, `3` switch between them.
-3. **Geometry.** The pixel error from the image centre is converted to an
-   angle with a pinhole model of the C270.
-4. **Filtering and prediction.** A model of the rig, driven by the commands
-   already sent, gives the camera's angle. Adding it to the image error gives
-   the object's angle in the world. A constant-velocity Kalman filter on that
-   angle smooths it, ignores a detection that jumps away from the prediction,
-   bridges missed frames, and predicts where the object will be when a command
-   sent now takes effect, about 0.3 s later.
-5. **Control.** The controller moves the command a step towards that aim
-   point, through a deadband, a proportional step, a rate limit and a clamp
-   to the rig's soft limits. The engine decides the mode on every frame
-   (tracking, coasting, holding and so on) and steers only while armed. With
-   the prediction off (`k`), the controller steers by the raw angle error.
-6. **Serial.** RigLink sends the newest target to the Arduino as
-   `"<pan> <tilt>\n"`. The Arduino sets the servos and replies `OK`.
-7. **Feedback, display and logging.** The servos turn the camera, which
-   changes the next frame. The overlay shows the detection, the frame centre,
-   the predicted aim point and the commands, and every frame, command and
-   reply is logged on one clock.
-
-Detection takes most of each frame's time: about 1.5 ms for Object A, 9 ms
-for B and 33 ms for C. The rest of the loop takes well under 1 ms. The
-reasons for each choice are under
-[Tracking and control](#tracking-and-control).
 
 ### Modules
 
@@ -359,56 +307,9 @@ reasons for each choice are under
 | `config.py` | Loads `config/default.yaml` with `tuned.yaml` on top; rejects unknown settings |
 | `dataset.py` | The test dataset: manifests, clip cutting and per-frame labels |
 
-### Serial link to the rig
+------
 
-The firmware takes absolute positions, `"<pan> <tilt>\n"` in -1.0 to +1.0.
-`protocol.py` writes them with three decimals, never as `-0.000`, and within
-the firmware's 32-character line limit. The firmware replies `OK` with no
-newline.
-
-`RigLink` owns the serial port and talks to the board from a background
-thread, so the vision loop never waits on serial input or output. The vision
-loop only calls `set_target(pan, tilt)`, and the link decides when to send:
-
-- **Start-up:** the board resets when the port opens, so the link waits 2 s
-  and discards the start-up banner.
-- **Only the newest target is sent.** Targets set while a command is in
-  flight replace each other, so stale positions never queue up.
-- **Each command waits for its `OK`** (up to 100 ms) before the next is sent,
-  which paces the stream to what the board can take. Sending is also capped
-  at 50 commands a second. A missing or late `OK` is counted, and the link
-  carries on.
-- **Holding still:** an unchanged target is resent every 0.25 s.
-- **Errors:** values are clamped to -1..1, and NaN or infinity are refused.
-  On a serial error the link reconnects with back-off and resends the latest
-  target.
-- **Closing:** the rig is sent home.
-
-**A finding in the firmware:** `PanTiltSerial.ino` line 49 skips a command
-that repeats the current position without refreshing its 1 s idle timer. So
-while the target is unchanged, the servos detach 1 s after the last change,
-and the next resend re-attaches them. A loaded axis could sag briefly once a
-second. `RigLink` has an optional `hold_dither` setting that alternates the
-resent target by a tiny amount (0.002 is 1–2 µs of servo pulse) to avoid
-this. It is off by default and still to be tried on the rig.
-
-`DryRunLink` has the same interface but only records the commands to a CSV
-file, for running the tracker without the rig. The mock board follows the
-firmware's parsing rules exactly, and the tests run `RigLink` against it over
-a virtual serial port.
-
-### Camera and geometry
-
-`pantilt/geometry.py` converts the object's pixel position into its angle off
-the camera axis with a pinhole model, f = (width / 2) / tan(HFOV / 2). The
-C270's field of view is estimated from Logitech's 55° diagonal figure (about
-45.2° × 34.7° at 640×480) until it is measured on the rig.
-
-The camera is read on a background thread that keeps only the newest frame.
-If processing falls behind, frames are skipped rather than queued, so the
-image the tracker acts on is never more than one frame old.
-
-### Object A: orange ping-pong ball
+### **Object A: orange ping-pong ball**
 
 `pantilt/detection/colour.py` finds the ball by colour. As a sphere, the ball
 looks the same from every side, so neither its colour nor its outline changes
@@ -426,22 +327,18 @@ frame. For each frame:
 5. The remaining blob with the largest area × circularity is the target. Its
    centroid (from image moments) is the point to centre.
 
-**How the colour range was chosen.** The ball is held in a hand, and skin is
-close to it in colour, so the range was measured on recorded footage rather
-than guessed. In 45 frames of the recorded ping-pong ball clip (one every
-0.2 s, scaled to 640 px wide), pixels within 0.75 radii of the ball's centre
-were taken as ball, and warm-coloured pixels more than 1.3 radii away as skin.
-The 5th, 50th and 95th percentiles in OpenCV HSV (hue 0–179, saturation and
-value 0–255) were:
+**How the colour range was chosen.** The ball is held in a hand, and skin
+is close to it in colour. With `detect --tune`, the HSV sliders were set by
+hand until the ping-pong ball was the only white blob in the mask; then the
+ball was moved around and the background checked
+([Checking the mask](#checking-the-mask)). On the first recording, the
+ball's pixels (5th / 50th / 95th percentile, in OpenCV HSV: hue 0–179,
+saturation and value 0–255) were:
 
 | Pixels | H | S | V |
 |---|---|---|---|
 | Ball | 17 / 18 / 20 | 84 / 124 / 139 | 164 / 201 / 227 |
-| Skin | 6 / 11 / 18 | 26 / 62 / 99 | 66 / 124 / 165 |
 
-On the C270 the ball is a pale yellow-orange, so hue does most of the work:
-the hue floor of 15 removes about 82% of the skin pixels. The other two floors
-each remove a different group of what remains:
 
 - Yellowish highlights on the skin reach the ball's hue but are weakly
   saturated, so the saturation floor of 85 removes them.
@@ -480,7 +377,7 @@ The ball is small: 40 mm is about 31 px across at 1 m from the C270 and about
 
 Known limit: any round orange blob passes the colour and shape checks. While
 tracking, the Kalman filter ignores a detection that jumps more than 10 deg
-from where it predicts the ball ([Tracking and control](#tracking-and-control)),
+from where it predicts the ball ([Tracking and control](#whats-used-in-all-tracking-and-control)),
 which removes a distractor seen for one frame. It does not remove one that
 stays in view: on the rig the robot arm's yellow emergency stop was taken for
 the ball, so keep it out of the view.
@@ -555,8 +452,8 @@ out as `H 15–29, S ≥ 39, V ≥ 150`. It found the ball in 80% of those frame
 (81% with local leniency), and in every frame from 1.2 m to 2.0 m, with no
 false detections: none in the 83 frames with the ball out of view and none
 in 687 frames of other objects. Most of the remaining misses are a near ball
-over-exposed to plain white, which no colour range can find (see
-[Lighting for a reliable run](#lighting-for-a-reliable-run)). The in-view labels were corrected first: the Space
+over-exposed to plain white, which no colour range can find: the light was
+too close to the ball. The in-view labels were corrected first: the Space
 marks were about 1 s early, and colour thresholding showed where the ball
 really left and came back. The first version of the tool could not sample a
 far ball at all: its 17 px sampling disc was bigger than a ball 2 m away, so
@@ -616,7 +513,9 @@ with and without leniency:
 The fill-ratio rule (step 4) was added after the first version let fingers
 pull the centre by up to 7 px in the first video.
 
-### Object B: football-pattern stress ball
+----
+
+### ***Object B: football-pattern stress ball***
 
 `pantilt/detection/pattern.py` finds the stress ball with plain image
 processing, in about 4 ms a frame. A neural detector (YOLO) was considered
@@ -691,6 +590,47 @@ frames of black cables on a white desk.
   black cables lying on it gave 14 false detections in 125 frames.
 - More light helps: the live run at 30 fps found the far ball far more often
   than the recorded take at 15 fps.
+
+#### CSRT lock (tested in simulation, not in the final video)
+
+The stress-ball detector looks for the ball afresh in every frame, so it
+misses the ball in some frames and is sometimes fooled by the background.
+The CSRT lock works another way: find the ball once, then follow *that*
+object with a visual tracker. It was built and tested in simulation, but
+there was not time to add it to the rig runs or the final video.
+
+CSRT is OpenCV's *Discriminative Correlation Filter with Channel and
+Spatial Reliability* tracker (Lukežič et al., 2017). It learns how the
+object looks from one box, then in each frame searches near its last
+position for the best match and updates what it has learned.
+
+1. **Find:** the stress-ball detector runs as usual. When it has found the
+   ball in 3 frames in a row, in about the same place, the lock takes its
+   box.
+2. **Follow:** CSRT is started on that box and the detector stops. CSRT's
+   box centre goes to the Kalman filter and the controller exactly as a
+   detection would.
+3. **Lost:** when CSRT's best match is not clear enough (peak-to-sidelobe
+   ratio under 0.08), the frame counts as a miss, and the rig coasts or
+   holds as usual. OpenCV's CSRT never finds an object again after one
+   such frame, so the lock restarts it from the last frame where it was on
+   the ball.
+4. **End:** only the operator ends a lock: `l` turns it on and off, and the
+   object's key (`2`) makes the detector look again. Dragging a box round
+   anything with the mouse, or `4`, follows that instead (Object D).
+
+**Simulated testing.** The tracker was run on the recorded test clips
+without the rig (`python -m pantilt.tools.evaluate --object stress_ball
+--lock`, and a dry run of the tracker on the clips). With the lock, the
+stress ball was found in 91% of the frames with it in view, against 53%
+with the detector alone. Where the lock started on the ball, CSRT stayed on
+it in 98% and 96% of the checked frames. The weak point is the start: in
+the in-lab clip the detector fired on the background before the ball
+appeared, and the lock held on to that. So the lock should be started with
+the ball in view, or by dragging a box round the ball. The same lock found
+the phone in 96% of frames (88% without), at under half the time per
+frame. Full results: [docs/csrt-lock.md](docs/csrt-lock.md). CSRT is in the
+`opencv-contrib-python` build, which `requirements.txt` installs.
 
 ### Object C: phone in a black folio case
 
@@ -773,11 +713,11 @@ time; 320 lost the phone in the lab. The COCO model is kept as the
 - At 35 ms a frame, detection limits the tracker to about 28 fps with the
   phone, against the camera's 30.
 
-### Tracking and control
+----
 
-The same tracking and control serve all three objects. They see only the
-detection's centre (and its size), so a new object needs only a new
-detector.
+### What's used in all? Tracking and control
+
+The same tracking and control serve all three objects. They see only the detection's centre (and its size), so a new object needs only a new detector.
 
 Two facts about the rig shape the design:
 
@@ -789,8 +729,7 @@ Two facts about the rig shape the design:
   delay, then a lag of 0.1–0.25 s while the servo turns
   (`python -m pantilt.tools.bag delay` on the recorded runs). A controller
   that steers to where the object *is* always arrives late, and a higher gain
-  makes it swing. At a prediction gain of 12 the commands swung three times a
-  second.
+  makes it swing. At a prediction gain of 12 the commands swung three times a second.
 
 #### Controller: incremental P control (`control.py`)
 
@@ -1046,127 +985,8 @@ camera, so the dataset is split into two sets, each in its own folder:
 | In lab | [data/dataset/in_lab/](data/dataset/in_lab/) | The lab where the rig is demonstrated. |
 | Out of lab | [data/dataset/out_of_lab/](data/dataset/out_of_lab/) | Other indoor lighting. |
 
-Each set's folder holds:
-
-| Path | Contents |
-|---|---|
-| `manifest.yaml` | Describes every clip: the source recording and frames it was cut from, the frames where the object is in view, and events worth testing on their own, such as the object touching the frame edge. The labels are written from it. |
-| `clips/<clip>.mp4` | The clips: 640 px wide (the tracker's working width), H.264, no audio. |
-| `labels/<clip>.csv` | One row per frame: `frame`, `source_frame`, `t_s` (seconds since the clip's first frame) and `in_view` (1 when the object is at least partly in view). |
-| `sheets/<clip>.jpg` | A contact sheet: a thumbnail every 0.5 s, labelled with the clip time and source frame. The bar under each thumbnail is green when the object is in view, so the labels can be checked by eye. |
-| `timestamps/<source>.csv` | The capture time of every frame, for takes made with the recording tool. |
-
-A clip's name gives the object letter, the object and the take number, for
-example `A_ping_pong_ball_01`. `N` clips contain no object, so every detection
-in them is a false one. The manifest records each original recording's
-SHA-256. The out-of-lab recordings are committed in
-`data/recordings/out_of_lab/`; the in-lab ones are not (one is 198 MB, over
-GitHub's 100 MB limit for a file), but their clips are.
-
-### Out-of-lab set
-
-| Clip | Object | Length | Covers |
-|---|---|---|---|
-| `A_ping_pong_ball_01` | A | 9.4 s | Ball entering and leaving at the edges, rising to the top edge with the palm and fist in view, then 0.5 s of empty wall |
-| `B_stress_ball_01` | B | 17.1 s | Ball near and far, partly above the top edge, and a fast exit with motion blur. Before the ball appears, the top of a head shows at the edge |
-| `N_no_object_01` | none | 3.7 s | Empty wall with a head moving at the edge |
-| `C_phone_01` | C | 23.9 s | Front, back, landscape and edge-on views, often cut off by the edge. Auto-exposure swings while the phone fills the frame |
-| `A_ping_pong_ball_02` | A | 15.5 s | Ball on the desk among cables while the handheld camera moves. In this daylight it reads pale (hue 13), close to skin |
-| `B_stress_ball_02` | B | 19.8 s | The camera pans over the desk for 4 s before the ball appears in the hand, then the ball on the desk among cables. The ping-pong ball shows briefly in the background |
-| `C_phone_02` | C | 7.7 s | Phone placed on the desk, then lying still beside a laptop |
-| `N_no_object_02` | none | 4.8 s | Desk with cables and a laptop |
-| `A_ping_pong_ball_03` | A | 41.6 s | Near to far: over-exposed close to the camera, and 1.2–2 m away |
-| `B_stress_ball_03` | B | 24.1 s | Near the top edge, far (1.2–2 m), then close and over-exposed with the hand |
-| `C_phone_03` | C | 13.7 s | Phone held and turned; a head leaves at the edge before it appears |
-| `N_no_object_03` | none | 8.0 s | Wall with a head at the edge and an arm moving through |
-| `A_ping_pong_ball_04` | A | 31.5 s | Close and over-exposed, then at arm's length and beyond; leaves the view four times |
-
-The clips come from four sessions, all recorded on 2026-11-15 with the C270:
-
-| Clips | Recorded | Scene |
-|---|---|---|
-| `_01` | One 54 s video (1080×720, 30 fps), cut into clips | Grey wall, camera held still, objects close: the ping-pong ball is about 100 px across, roughly 0.3 m away |
-| `_02` | Recording tool, 30 fps | White desk with black cables in daylight, handheld camera |
-| `_03` | Recording tool, 15 fps (a dim room) | Grey wall beside a staircase, camera fixed, objects moved from near to about 2 m |
-| `A_ping_pong_ball_04` | Recording tool, 20 fps on average | The same wall and camera position as `_03` |
-
-In four takes the Space marks were missing or early, so the in-view labels
-were corrected after recording. Comments in the manifest record how each
-was found. The set's clips, labels and contact sheets total 32 MB.
-
-### In-lab set
-
-Recorded on 2026-11-17 with the recording tool, at 30 fps, under the lab
-lighting in front of the lab's shelves and monitors.
-
-| Clip | Object | Length | Covers |
-|---|---|---|---|
-| `A_ping_pong_ball_01` | A | 43.8 s | Ball held and moved in front of the shelves; in view for the first 1,005 frames, then closed in the hand |
-| `B_stress_ball_01` | B | 87.6 s | Ball in view only in frames 348–377 and 1942–2613 (702 frames). In between, a robot car with coloured jumper wires is worked on in front of the camera, and a person walks past in the background: a hard test of false detections |
-| `C_phone_01` | C | 18.0 s | Front, back, edge-on and landscape views in front of the shelves and monitors; in view in frames 42–54 and 103–525 |
-| `N_no_object_01` | none | 18.5 s | The lab background with hands in view |
-
-The Space marks were off in the A, B and C takes, so their in-view labels
-were corrected frame by frame; the manifest's comments say how. The set's
-clips, labels and contact sheets total 43 MB.
-
-### Recording new takes
-
-`pantilt.tools.record` records one take of each object with the C270 and adds
-it to a set, with its labels:
-
-```bash
-python -m pantilt.tools.record --set in_lab --notes "lab lights, 0.5-2 m"
-```
-
-1. A preview window opens. Press **Enter** to start. After a 3 s countdown,
-   take A (the ping-pong ball) records.
-2. Move the object: slowly, then at normal hand speed, near (0.5 m) and far
-   (2 m), held in the hand, out of the frame and back.
-3. Press **Space** when the object leaves the view and again when it comes
-   back. These marks become the take's `in_view` labels.
-4. Press **Enter** to end the take. The next object's countdown starts. The
-   order is A, B, C, then N: the background with your hands in view but no
-   object.
-5. **Esc** stops early. Finished takes are kept.
-
-The tool then adds each take to the set's manifest and builds its clip,
-labels and contact sheet. Check the contact sheets: in the first sessions
-some Space marks were missed or about 1 s early. If a mark is wrong, correct
-`object_frames` in the manifest and run
-`python -m pantilt.tools.dataset refresh --set in_lab`. Then commit
-`data/dataset/in_lab/`. The recordings in `data/recordings/in_lab/` stay out
-of git.
-
-Useful options (`--help` lists them all):
-
-| Option | Effect |
-|---|---|
-| `--objects A C` | Record only some objects, in this order |
-| `--duration 20` | End each take after 20 s instead of on Enter |
-| `--camera 0` | Use this OpenCV camera number instead of finding the C270 by name |
-| `--no-preview` | No window: press Enter in the terminal |
-
-The tool measures the camera's real frame rate before it starts and warns if
-it is low: in dim light the C270 lengthens its exposure, which lowers the
-frame rate. In daylight indoors it delivered 30.1 fps.
-
-### Checking and rebuilding
-
-```bash
-python -m pantilt.tools.dataset list -v      # each set: clips, in-view ranges, events
-python -m pantilt.tools.dataset check        # do the clips and labels match the manifests?
-python -m pantilt.tools.dataset refresh      # rewrite labels and sheets after editing a manifest
-python -m pantilt.tools.dataset build --set out_of_lab   # re-cut clips from data/recordings/
-```
-
-Each command works on both sets unless `--set` is given. `build` checks each
-recording's SHA-256 before cutting, so a clip can only be rebuilt from the
-file it was first cut from. It uses FFmpeg if installed, and otherwise
-OpenCV, which writes larger files. Both select frames by number, and the tests
-confirm the cut is frame-accurate. To add a recording made another way, copy
-it into `data/recordings/<set>/`, add it under `sources:` and its clips at the
-end of the manifest, and run `build`.
+The files in each set, every clip, and how to record new takes and rebuild
+the clips: [docs/test-dataset.md](docs/test-dataset.md).
 
 ## Development and testing tools
 
@@ -1217,15 +1037,13 @@ How the tools were used, before and between rig sessions:
   `track --ab 20` and measured with `compare`
   ([Tracking on the rig](#tracking-on-the-rig)).
 
-The run logs are kept out of git, because their videos show people in the
-lab.
 
 ## Third-party libraries
 
 | Library | Used for |
 |---|---|
 | NumPy | Array maths for images and filters |
-| OpenCV (`opencv-python`) | Camera capture, image processing, drawing the overlay |
+| OpenCV (`opencv-contrib-python`) | Camera capture, image processing, drawing the overlay, and the CSRT tracker (in the contrib build only) |
 | pySerial | Serial communication with the Arduino |
 | PyYAML | Reading the configuration file |
 | pytest | Unit tests |

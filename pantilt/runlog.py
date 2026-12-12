@@ -3,7 +3,7 @@
     data/logs/2026-11-25_141500_ping_pong_ball/
         meta.json       settings used
         frames.csv      one row per processed frame (FRAME_FIELDS)
-        events.csv      arming, object switches, link changes
+        events.csv      arming, object switches, CSRT locks, link changes
         summary.json    see summarise()
         messages.jsonl  the bag: every frame, command and reply on one clock
     video.avi       the raw camera frames, while recording is on
@@ -32,6 +32,7 @@ FRAME_FIELDS = [
     "flags",
     "detect_ms", "loop_ms", "link", "sent", "acked", "timeouts", "errors",
     "rtt_ms", "video_frame", "estimator",
+    "lock",          # the CSRT lock: seeking, waiting, locked or lost; empty without one
 ]
 
 
@@ -116,6 +117,7 @@ class RunLog:
             "timeouts": stats.timeouts, "errors": stats.errors,
             "rtt_ms": f"{stats.last_rtt_s * 1000:.2f}" if stats.last_rtt_s else "",
             "video_frame": video_frame, "estimator": result.estimator,
+            "lock": getattr(result, "lock", ""),
         }
         self.rows.append(row)
         self._writer.writerow(row)
@@ -133,6 +135,8 @@ class RunLog:
         found = result.error_px is not None
         data = {"frame": frame.index, "object": obj, "found": found,
                 "ms": round(result.detection.elapsed_ms, 3)}
+        if getattr(result, "lock", ""):
+            data["lock"] = result.lock
         if found:
             data.update(x=round(best.cx, 2), y=round(best.cy, 2),
                         r=round(best.radius, 2) if best.radius else None,

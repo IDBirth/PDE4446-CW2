@@ -123,6 +123,64 @@ Can you send the CW2 brief or marking criteria next? Then I can plan the tracker
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:451704d5-6027-4c14-8101-f86b0c4b0041 -->
@@ -233,6 +291,64 @@ When you've answered 1 and 4, I'll start on week 1.
 - **Bash**: Locate the servo hold-timer lines in firmware
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -480,6 +596,64 @@ The AI log is updated automatically after each reply. I'll commit those updates 
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:522fab42-2fb4-4a58-9f46-f02481544b6a -->
@@ -536,6 +710,64 @@ Request timed out
 - **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_colour_detector.py
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -641,6 +873,64 @@ With the videos I'll tune the orange ball's range and check how often it's found
 - **Bash**: Return to main and update project memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -902,6 +1192,64 @@ Next, once #2 and #3 are merged, I'd add a tool that scores a detector on these 
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:3b998a87-7860-4561-ac3d-35c4e8e34617 -->
@@ -1121,6 +1469,64 @@ Both PRs are updated: https://github.com/IDBirth/PDE4446-CW2/pull/2 and https://
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:340ab4b2-a916-4752-be7a-e95fb1b6d807 -->
@@ -1213,6 +1619,64 @@ It should print `Camera: Logi C270 HD WebCam (index 0)` before the window opens.
 - **Bash**: Correct the camera facts in project memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1361,6 +1825,64 @@ PR #4 is https://github.com/IDBirth/PDE4446-CW2/pull/4. It builds on PR #2, so m
 - **Bash**: Record calibration findings in project memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1544,6 +2066,64 @@ PR: https://github.com/IDBirth/PDE4446-CW2/pull/4. It still depends on PR #2, so
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:9b53d1fa-a0fa-4a23-8b55-4afbdb76e257 -->
@@ -1667,6 +2247,64 @@ Everything is in PR #4 and merged into your local `try/all-prs` branch, where al
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:03625d35-0623-4da6-be92-fdb7c49ade67 -->
@@ -1702,6 +2340,64 @@ Installed in the scratch folder: 1.2 GB, which confirms PyTorch shouldn't go int
 - **Bash**: Download YOLO11n/s and export them to ONNX
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1761,6 +2457,64 @@ Shall I make the same view with relative thresholds (step 1), so you can compare
 - **Bash**: Measure pentagon brightness on the over-exposed near ball
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -1845,6 +2599,64 @@ The comparison images are in `/private/tmp/claude-503/-Users-bilalbaslar-Documen
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:5d7e36a9-049f-4518-af84-c5dba2cc5876 -->
@@ -1917,6 +2729,64 @@ So far this is a prototype in my scratch folder; nothing is in the repo yet. The
 - **Bash**: Test tracking memory and the stricter rim check
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2080,6 +2950,64 @@ The YOLO models are still exported in the scratch folder if we need to compare l
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:5866c532-ae76-4ab8-9250-e415d6ddeba4 -->
@@ -2175,6 +3103,64 @@ When you run it again, the close-up misses should be fewer and the circles shoul
 - **Bash**: Update PR #5 with the live results; update memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2284,6 +3270,64 @@ I've rewritten the README and opened it as **PR #6**: https://github.com/IDBirth
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:65d0e3c4-f76e-472c-89c5-0c034de97c3d -->
@@ -2316,6 +3360,64 @@ To get the full README onto `main`, merge PRs #1–#5 and then #6. Each step mer
 - **Bash**: Find which README copy still says "to be completed"
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2388,6 +3490,64 @@ I've updated #6's description to say this.
 - **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2548,6 +3708,64 @@ Your local checkout is still on the old trial branch, `try/all-prs`, with uncomm
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:0f2e0a50-2ccc-4628-8756-54d8a66f21bd -->
@@ -2610,6 +3828,64 @@ That's accurate: none of those are built yet. They'll change as each one is done
 - **Bash**: Delete the trial branch, run tests and recheck PR #8
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2708,6 +3984,64 @@ The repo now holds about 180 MB of video, so every clone downloads it. When the 
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:4374dc59-e5d6-4376-a105-bdc7293b4a6a -->
@@ -2748,6 +4082,64 @@ The workflow is still running: readers first, then the draft, the three checks a
 - **Bash**: Create a branch for the lesson from the latest main
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2844,6 +4236,64 @@ The lesson on `detect.py` is still being written.
 - **Bash**: Read how each detector picks its final circle
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -2973,6 +4423,64 @@ The `detect.py` lesson is still being written in the background.
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:e0e2d6d1-0f90-4d8c-b743-484f3ff81d47 -->
@@ -3044,6 +4552,64 @@ Nothing in the repo changes until you pick an approach. The `detect.py` lesson i
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:6a578e47-7b3b-4a75-9d0c-cbb607d165de -->
@@ -3086,6 +4652,64 @@ The real test is still to come: the lab take with you in view throughout, which 
 - **Bash**: Summarise interim harness results written by the approach agents
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3176,6 +4800,64 @@ A far-away ball has patches only a few pixels across, too small to start a detec
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:9cf58482-a0cd-4d09-8f48-889c4ebd9e85 -->
@@ -3222,6 +4904,64 @@ When it's ready I'll tell you how to try it with the viewer. It'll be on a separ
 - **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/c45293a4-3fca-40f8-b61c-5712d3f6e1a0/scratchpad/stressball/strict/patt...
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3363,6 +5103,64 @@ API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND)
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:8e42a9a8-9760-4abb-823e-d195792d08b9 -->
@@ -3419,6 +5217,64 @@ I'll tell you when the combined detector is ready to test in the viewer.
 - **Workflow**
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3542,6 +5398,64 @@ The combine result was reused, and the build step is running with the updated in
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:727e1492-bab1-4bb8-bbc3-b80ab364e7ae -->
@@ -3582,6 +5496,64 @@ Nothing gets built until you approve.
 - **Workflow**
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3670,6 +5642,64 @@ The camera side is in good shape, but **nothing makes the rig follow the camera 
 - **Bash**: List what the serial and geometry modules provide
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3776,6 +5806,64 @@ API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND)
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:0f360689-a188-47ec-858f-93dc22c3b817 -->
@@ -3825,6 +5913,64 @@ If you say go, I'd build the control loop first, because you can't pass without 
 - **Bash**: Restore and update the TODO, commit, push and open the PR
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -3938,6 +6084,64 @@ Every `track` run is logged in `data/logs/`. **Paste me the output of steps 1 an
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:4fe61610-b353-466c-80d4-f019a5dcef24 -->
@@ -3996,6 +6200,64 @@ I also fixed the message you saw, which left out `--save`.
 - **Bash**: Clarify the arm refusal message, test and commit
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4101,6 +6363,64 @@ Send me how `track` moved and the output of that last command.
 - **Bash**: Run all tests and commit
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4307,6 +6627,64 @@ The second keeps the servos powered. Stop it if they buzz or get hot.
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:c8c9fb06-c59b-4a3f-9270-344b8796f53e -->
@@ -4388,6 +6766,64 @@ I suggest delay compensation plus Kalman prediction, tested on these recordings 
 - **Bash**: Finish tests, exercise the live loop on a recording, commit
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4495,6 +6931,64 @@ To repeat this comparison on new runs: `.venv/bin/python -m pantilt.tools.predic
 - **Bash**: Run all tests, commit, update project notes
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4702,6 +7196,20 @@ Nothing is in the repo yet. The test tools, results and contact sheets are in `/
 - **Bash**: Save phone exploration findings to memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -4956,6 +7464,20 @@ Your own checkout on `feature/control-loop` is untouched. Its uncommitted in-lab
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:ec24f6a7-e0f6-415f-988f-12d0815cd81b -->
@@ -5105,6 +7627,64 @@ Both options you suggested are in:
 - **Bash**: Add a note about the new commit to PR #10's description
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -5418,6 +7998,18 @@ python examples/run_pantilt_tracker.py -- --a tennis_ball   # your tracker, in a
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:00abb20a-1ef7-4ddb-8542-d1226e185676 -->
@@ -5495,6 +8087,20 @@ For a measured answer instead of an estimate, I can record a take with `python -
 - **Bash**: Read the live viewer's summary
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -5688,6 +8294,20 @@ The V 120 fix is pushed to PR #11, so you can review and merge it independently 
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:b1fd3720-6354-4a4c-a251-c3c357fa5807 -->
@@ -5835,6 +8455,64 @@ All 475 tests pass, and I checked them by breaking the new code on purpose: ever
 - **Bash**: Commit, push the branch and open its PR
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6062,6 +8740,18 @@ When the other simulator is closed, I can rerun `07_stress_ball` and `03_hand_sp
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:d7602c1c-7e5c-4c3f-a9dd-adacd49fd2f1 -->
@@ -6118,6 +8808,20 @@ The scratch environment with `ultralytics` is rebuilt (8.4.220, PyTorch 2.15), s
 - **Bash**: Check whether an Ultralytics API key exists
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6264,6 +8968,18 @@ Nothing is committed; `Test_Environment` still isn't a git repo.
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:f9cc31b8-3594-4dbb-be82-a8782fa94742 -->
@@ -6301,6 +9017,20 @@ When it's done, I'll replay the detector's lock-on/keep rule and dark-box check 
 - **Bash**: Dump phone boxes on the whole dataset for three models
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6510,6 +9240,20 @@ It's a two-line config change. I've left it in TODO to decide once you've tried 
 - **Bash**: Record the model switch in memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6744,6 +9488,18 @@ The walkthrough is built: 14 narrated videos, 1 h 34 min in total, in [Demo_Vide
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:1d8f7f22-aabd-41e6-b4dd-746ead956049 -->
@@ -6758,6 +9514,64 @@ _2026-12-01 21:00_
 **Answer**
 
 Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6823,6 +9637,64 @@ What do you want me to do with the CW1 repo? It's the 2WD robot project. Is it a
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:cdf4beb6-0fa5-43ef-9ba2-fa70c78951f6 -->
@@ -6868,6 +9740,20 @@ If it was mostly missed, the next step is the side-by-side diagnostic from befor
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:0059a54a-ee8d-4c69-a12e-85374f43dcbd -->
@@ -6894,6 +9780,20 @@ What's left for the phone:
 - **Bash**: Record the C270 live result in memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -6951,6 +9851,20 @@ Once you merge #13, pull `main` into `feature/control-loop` again to get the new
 - **Bash**: Record the PR situation in memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -7071,6 +9985,64 @@ I saved these results to memory so the next session can compare against them.
 - **Bash**: Add the memory index line
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -7222,6 +10194,20 @@ One known risk from before: the phone model sometimes takes a hand holding a bal
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:e2c2f448-0c19-4808-80c8-b7b44372d642 -->
@@ -7337,6 +10323,20 @@ Shall I fix 1 and 3 and cap the gain on a new branch now, so they're ready for t
 ---
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:441552a7-9b02-4326-a845-845177b6f656 -->
@@ -7370,6 +10370,20 @@ The coursework is due today, so the code changes are optional. If you want them 
 - **Bash**: Record the decision to drop the tennis ball
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -7432,6 +10446,64 @@ If time is short today, I'd do these in order, about 10 minutes:
 - **Bash**: Score the 9 Dec rig run by object, condition and gain
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -7550,6 +10622,52 @@ I'd start with items 2 to 4, in one docs PR with today's numbers and one small P
 - **Bash**: Update the memory index line for rig tests
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 <!-- /entry -->
@@ -7676,6 +10794,20 @@ PR #14 will show as merged once its commits are on `main`.
 - **Bash**: Record the fix branch in memory
 
 </details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 
 ---
 
@@ -7812,6 +10944,52 @@ All internal links resolve, and the tests that touch README-related code pass (1
 </details>
 
 ---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
 <!-- /entry -->
 
 <!-- entry:b99c89e4-b13f-4a1c-bc18-62af13fdd482 -->
@@ -7840,6 +11018,1692 @@ None of this is a problem with the README itself. Staging only README.md, whethe
 <details><summary>Actions taken (1)</summary>
 
 - **Bash**: Check sizes and contents of the other uncommitted files
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:a83c827c-d5d3-45b7-99e6-7e95bd390064 -->
+## Prompt 71
+
+_2026-12-12 09:42_
+
+**Prompt**
+
+> 1. I'll add to the recordings to gitignore
+> 2. Ignore the bystanders, that are ok
+> 3. Fix the labes
+> 4. clean it up
+
+**Answer**
+
+You've cleared the two things that held the in-lab data back, and most of this work already exists. The local branch `data/in-lab-takes` (never pushed) holds the in-lab set with corrected labels, and I think it already ignores the large recordings. Before changing anything I'll check that branch against your working copy.
+
+The branch already ignores the in-lab recordings and has the corrected labels, so items 1 and 3 are done there. I'm checking whether your untracked in-lab files match the branch's first commit, since they can be removed once it merges if they do.
+
+All 17 untracked in-lab files match the branch's first commit, so nothing is lost. I'm rebasing that branch onto main in a separate worktree, then backing up and removing the duplicates before merging, and nothing gets pushed.
+
+The rebase was clean. Next I'll check the corrected labels with the repo's own dataset check and the dataset tests, run inside the worktree.
+
+The labels were corrected frame by frame and the dataset check passes on all four clips. I'm checking which column in the calibration log is empty next.
+
+The lighting column is blank because `--lighting` was never passed. I'll fill in `in_lab` for the 17 Nov rows and leave the older ones alone, then commit that and the screen recording to the data branch.
+
+My commit message claimed the recording is a "live detection run", which I haven't verified. I'll amend the message (the commit is local and unpushed) to describe only what I know.
+
+The data branch is ready with 3 commits. Next is your checkout. First I'll commit the README design work on its own, with only `README.md` staged.
+
+`pantilt/tools/track.py` changed in your checkout without my doing, so I'm leaving it out and doing a quick read-only check of what changed.
+
+A one-line docstring edit in `parse_conditions` at 09:34 is not mine, so I'm leaving it alone and will note it at the end. I'm backing up the duplicate in-lab copies, removing them from your checkout, and then merging the data branch.
+
+`git merge` can't read its message from stdin, so nothing was merged yet. I'll write the message to a file and retry.
+
+The merge went through, and the status now shows only the AI log and the track.py edit. The cmp check failed only because git escaped the filename, so I'm rerunning it and the full test suite on the merged branch.
+
+All 530 tests pass on the merged branch. Next I'll update the README and TODO.md lines that still say the in-lab set isn't committed.
+
+Several files still call the in-lab set uncommitted, and TODO.md's "In progress" block is stale. I'll correct those and add an in-lab clip table, matching the out-of-lab one, after checking its format.
+
+Now the edits to both files:
+
+TODO.md shows more changed lines than I expected, so I'll check that its diff contains only my edits before committing.
+
+The diff is all mine. I'll commit the README and TODO update, then the AI log on its own, leaving `track.py` unstaged.
+
+Last checks: no file in the unpushed commits is over GitHub's 100 MB limit, and the temporary worktree gets removed.
+
+Saving the decisions to memory: bystanders are OK, and the in-lab set is now merged.
+
+All four points are done. They're committed on your branch and nothing is pushed.
+
+1. **Recordings in .gitignore:** the local branch `data/in-lab-takes` already ignored `data/recordings/in_lab/`, so you don't need to add it yourself. Your original `.avi` files are still on disk, now ignored.
+2. **Bystanders:** with that cleared, the in-lab clips are committed.
+3. **Labels:** the corrected ones from that branch went in:
+   - A: frames 0–1004
+   - B: frames 348–377 and 1942–2613
+   - C: frames 42–54 and 103–525
+
+   The repo's dataset check passes on all four clips. I also filled the empty lighting column of the 17 Nov calibration-log line with `in_lab`, since the in-lab takes were recorded ten minutes after it.
+4. **Clean-up:** each change is now its own commit on `fix/rig-run-findings`:
+   - `950f4ef` README: the tracking design, the tools, and a place for the video
+   - `3dc218b` merge of `data/in-lab-takes`, after rebasing it onto main. It has 3 commits: the takes, the corrected labels, and the calibration line plus the 17 Nov screen recording.
+   - `c02acfe` README and TODO updated to say the in-lab set is committed, plus a table of the four in-lab clips. TODO's "In progress" list was also out of date.
+   - `43d8dce` AI prompt log
+
+All 530 tests pass. The largest file to push is 30 MB, so GitHub won't reject anything. Before deleting your untracked copies, I checked they were identical to the committed ones and backed them up to `/private/tmp/claude-503/s/914486193990/scratchpad/backup-inlab-094528`.
+
+**Left for you:**
+- Push `fix/rig-run-findings` and open a PR to `main`. It's 14 commits ahead and includes everything in PR #14, so merging it closes that work too.
+- `pantilt/tools/track.py` has an uncommitted edit from 09:34 that I didn't make: `parse_conditions`'s docstring was turned into a `#` comment. If that was an accident, `git restore pantilt/tools/track.py` undoes it. Otherwise commit it, though it removes one of the function descriptions the brief asks for.
+
+<details><summary>Actions taken (24)</summary>
+
+- **Bash**: Inspect the in-lab data branch commits and ignore rules
+- **Bash**: Check screen recording sizes and AI log commit history
+- **Bash**: Compare working in-lab files with the branch's first commit
+- **Bash**: Rebase the in-lab data branch onto main in a worktree
+- **Bash**: Run dataset check and tests on the rebased branch
+- **Bash**: Read the corrected in-lab manifest
+- **Bash**: Read the calibration log header and new line
+- **Bash**: Commit the calibration line and screen recording to the data branch
+- **Bash**: Amend the commit message to remove an unverified claim
+- **Bash**: Commit only the README design changes
+- **Bash**: Inspect the unexpected change to the tracker
+- **Bash**: Back up and remove duplicate in-lab files from the checkout
+- **Bash**: Merge the data branch and verify the result
+- **Bash**: Merge the data branch with a message file
+- **Bash**: Verify the recording, ignore rule, dataset and tests
+- **Bash**: Find in-lab status mentions in README and TODO
+- **Bash**: Read the in-lab passages to be updated
+- **Bash**: Read the out-of-lab set table in the README
+- **Bash**: Measure in-lab clip lengths and in-view frames
+- **Bash**: Update in-lab status in README and TODO
+- **Bash**: Show the TODO diff lines
+- **Bash**: Commit the docs update and the AI log separately
+- **Bash**: Check largest files to push and remove the worktree
+- **Bash**: Update project memory with today's decisions
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:2a75b5c5-2cec-4853-87b6-e238b3fc3984 -->
+## Prompt 72
+
+_2026-12-12 09:55_
+
+**Prompt**
+
+> prepare a video demo script we can follow
+
+**Answer**
+
+Reading the coursework brief and current README so the script matches what's marked and what's actually built.
+
+Got the brief, README numbers and tracker overlay. Checking one last thing (what the run replay shows, for a fallback if the rig isn't free), then writing the script.
+
+Writing the script now. First a quick check of the test count so the voice-over quotes a real number.
+
+Writing the script file now.
+
+Checking the voice-over length per segment against its time slot.
+
+744 words is about 5:00 at a normal reading pace, which is too tight. Trimming it to about 690.
+
+Script is done. Saving a short pointer in memory so a later session can revise it.
+
+Written for: you and whoever helps you film, to follow while recording. The spoken lines are written for the markers.
+
+The script is in [Demo_Video/CW2_video_script.md](../Demo_Video/CW2_video_script.md). It has four parts:
+
+1. **Checklist before filming:** calibration, which way to point the rig, the screen recording, and pushing to GitHub.
+2. **Shot list:** 19 shots. The first 13 are one continuous rig session in order: A slow and at hand speed, losing the ball, prediction off and on with `k`, then `2` and `3`, the keys, `space` and `q`. The other 6 are screen shots at the laptop: the README diagram, the results table, `bag play`, `evaluate`, `pytest`, and the GitHub pull requests.
+3. **Timed voice-over:** nine parts from 0:00 to 4:55, each saying which footage to show under it. It covers what the brief marks: an overview, A, B and C on the rig, the hold when the object is lost, safety, the Kalman filter's effect with numbers, why you chose the phone and YOLO, the keyboard UI, the tools you used without the rig, and git.
+4. **Where each number comes from:** a table pointing every number in the voice-over to its README section, so the video and README agree.
+
+The voice-over is about 700 words, roughly 4:40 at a normal pace. Sentences in [square brackets] can be cut if your rehearsal runs over 5:00.
+
+Things to sort out before you film:
+- **Your phone is Object C, so it can't film the rig.** You'll need a second phone for the third-person view.
+- **GitHub doesn't have the results yet.** The "Tracking on the rig" section is only on your local `fix/rig-run-findings`, so push before you film the README on GitHub.
+- **Keep the robot arm out of view.** On the rig the ping-pong ball's colour range mistook its yellow e-stop for the ball, and the stress-ball detector locked onto the arm.
+- **The Kalman line depends on the footage.** It says "watch the camera fall further behind". If the footage doesn't clearly show that, say "the error grows" instead (noted in the script).
+
+The "Against the brief" table in `TODO.md` is out of date: it still says "On a branch" and "Not started" for things that are now done. Markers may read it, so it's worth fixing or deleting before you submit.
+
+I can also make this into a private page you can open on a tablet while filming, if that would help.
+
+<details><summary>Actions taken (27)</summary>
+
+- **Bash**: Read relevant project memory notes
+- **Bash**: List project files
+- **Bash**: Read full memory notes output
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/pde4446-cw2-pan-tilt-serial.md
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/rig-test-2026-12-01.md
+- **Bash**: Check repo state, recent commits, and folder layout
+- **Bash**: Extract coursework brief text
+- **Bash**: Extract coursework brief text
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446_Sensing_Coursework_2026-27.pdf
+- **Bash**: Show README size and headings
+- **Bash**: Read README intro, status, running sections
+- **Bash**: Read README architecture, tracking and performance sections
+- **Bash**: Read dev tools section, TODO, branches, commit count
+- **Bash**: Check track.py diff, overlay text, today's run logs
+- **Bash**: Read the tracker's overlay drawing code
+- **Bash**: Read README Object C section
+- **Bash**: Check what the run video records and bag play shows
+- **Bash**: Read the bag play function
+- **Bash**: Count tests, commits on main, and list PRs
+- **Bash**: Check GitHub README has the diagram; read evaluate/compare help
+- **Bash**: See which README parts are on GitHub main; list Demo_Video
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/Demo_Video/CW2_video_script.md
+- **Bash**: Count voice-over words per segment and in total
+- **Bash**: Tighten voice-over text and recount words
+- **Bash**: Fix the word count in the header and review the script section
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:bfdf9c90-43b9-4a61-8b97-c4e894f8706c -->
+## Prompt 73
+
+_2026-12-12 10:45_
+
+**Prompt**
+
+> <pasted_content id="34da">
+> (.venv) (base) BilalMack:PDE4446 CW2 bilalbaslar$ git merge fix/rig-run-findings     # also brings in PR #14's two commits
+> Already up to date.
+> (.venv) (base) BilalMack:PDE4446 CW2 bilalbaslar$ git push origin main
+> To https://github.com/IDBirth/PDE4446-CW2.git
+>  ! [rejected]        main -> main (non-fast-forward)
+> error: failed to push some refs to 'https://github.com/IDBirth/PDE4446-CW2.git'
+> hint: Updates were rejected because a pushed branch tip is behind its remote
+> hint: counterpart. If you want to integrate the remote changes, use 'git pull'
+> hint: before pushing again.
+> hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+> </pasted_content id="34da">
+
+**Answer**
+
+Your checkout stayed on `fix/rig-run-findings` because `git switch main` was refused over your modified files, so the merge and push ran on the wrong branch and uploaded your stale local `main`. GitHub is untouched, and I'm checking what the push would upload before going further.
+
+The largest file is 30 MB, under GitHub's 100 MB limit, so the push should succeed. I'm merging in a separate worktree to leave your checkout untouched, and will test the merged result before pushing.
+
+The merge was clean. Next I'm adding the attribution line to the merge commit and running the full test suite on the merged `main`.
+
+All 530 tests pass on the merged `main`, so I'm pushing it.
+
+The push was blocked. I'm removing the temporary worktree so `main` isn't held there and you can push it yourself.
+
+Your local `main` now has everything merged in, but it isn't on GitHub yet: auto mode blocked my push.
+
+**What went wrong:** `git switch main` refused because of your modified files, so the `&&` chain stopped and you stayed on `fix/rig-run-findings`. The merge then ran on that branch against itself ("Already up to date"), and the push sent your stale local `main`, which was 8 commits behind GitHub. Nothing on GitHub changed.
+
+**What I did:** I merged GitHub's `main` and `fix/rig-run-findings` into your local `main` in a separate worktree, so your checkout wasn't touched. The merge was clean and all 530 tests pass on the result. Local `main` is now 13 commits ahead of GitHub: your seven commits (including the in-lab takes), my five, and the merge commit. The worktree is removed, and you're still on `fix/rig-run-findings`.
+
+**To push:** you don't need to switch branches. This pushes the local `main` from where you are:
+
+```bash
+git push origin main
+```
+
+It uploads the in-lab clips and the screen recording. The biggest file is 30 MB, under GitHub's 100 MB limit.
+
+**Check before you commit anything else:** `pantilt/tools/track.py` has an uncommitted change I didn't include. It turns the docstring of `parse_conditions` (line 245) into a comment with a stray backtick. It looks accidental and doesn't change how the code runs. If you didn't mean it, `git restore pantilt/tools/track.py` undoes it. `AI_PROMPT_LOG.md` is also modified, as it always is, because the hook logs every prompt.
+
+<details><summary>Actions taken (7)</summary>
+
+- **Bash**: Check branch state and compare local main with GitHub
+- **Bash**: Show branch commits, the uncommitted track.py change and recent checkouts
+- **Bash**: Check whether in-lab commits are on GitHub and how big the upload is
+- **Bash**: Merge the branch into main in a separate worktree
+- **Bash**: Add attribution to the merge commit and run the test suite
+- **Bash**: Push main to GitHub and remove the temporary worktree
+- **Bash**: Remove the temporary worktree and show branch state
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:287b65bd-b317-4658-be17-b3c8b501f802 -->
+## Prompt 74
+
+_2026-12-12 10:43_
+
+**Prompt**
+
+> Make a code walk through to explain it's workings
+
+**Answer**
+
+The old walkthrough in `Demo_Video/` is from 29 Nov, before the phone detector and three-object switching, so I'll write a fresh one from the current code. First, sizing up the code on your current branch.
+
+About 3,800 lines on the live path. I'll read it myself in the order a frame goes through, starting with the tracker's entry point.
+
+Engine, controller and predictor read. Now the serial side and the camera.
+
+Now the three detectors.
+
+Detectors read. Now config loading, the overlay and the run recorder.
+
+Last reads: the config file's object profiles and the bag format.
+
+I've finished reading the live path and am running the code on a made-up detection so the walkthrough's worked example uses computed numbers. It's a dry run with no camera or rig, and the script goes in the scratchpad.
+
+The worked example ran with two frames to start moving, then about 0.57° per step with prediction off and shrinking steps with it on. I'm checking the YAML values next, since they may override the code defaults.
+
+I have what I need. Writing the walkthrough into the repo's `docs/` folder, next to `estimators.md`. It will stay uncommitted so you decide whether it goes in.
+
+I'm moving the walkthrough into `Demo_Video/` and keeping it out of the repo and the video script, then fixing its links so they still point at the code.
+
+The repo is back to how it was: only your two existing changes. Now checking every link in the walkthrough: the file exists, the line exists, and the line holds the name the link text gives.
+
+All 192 links check out; the 12 flagged lines are false positives from my checker, and I'm saving the walkthrough's location to memory next.
+
+Written for: you, or anyone who knows Python and has read the brief, opening this code for the first time.
+
+The code walkthrough is in [Demo_Video/code_walkthrough.md](code_walkthrough.md). As you asked, it's outside the repo: the copy I'd started in `docs/` is gone, and the repo has only your two existing changes. The video script is unchanged.
+
+It follows one camera frame through the current code (your `fix/rig-run-findings` branch), with links that open the exact lines in VS Code. I checked that all 192 links point at the right lines. It covers:
+
+- **Map and threads:** what runs when you type `track`, and the four threads (vision loop, camera, serial, log writer), with why each one is separate.
+- **Start-up, main loop and capture:** taking only the newest frame, and finding the C270 by name.
+- **The three detectors:** colour plus local leniency for A, patches and a RANSAC circle for B, YOLO with a high and a low threshold for C. All three return the same result type, so nothing after detection needs to know which object it is.
+- **The engine:** how each frame's mode is chosen (TRACKING, COASTING, HOLDING and so on).
+- **Prediction:** the rig model, the "world angle" idea, the Kalman filter's two steps, the outlier gate, the follow rule and the aim point.
+- **Control:** deadband, P step, soft zone, rate limit and clamp, and where the pan sign of -1 comes in.
+- **Serial:** newest target only, the 50 Hz cap, waiting for each `OK`, and reconnecting.
+- **Overlay, logging, keys and shutdown.**
+- **A worked example.** I ran the real engine on a made-up ball at pixel (400, 200), so the numbers are computed, not worked out by hand. The ball is 5.94° right and 2.98° up. The first frame only acquires it, and the second sends `-0.006 0.005`. With prediction on, the steps get smaller while the image stays the same, which shows why the prediction removes overshoot.
+- **A table of safety checks,** each linked to its code.
+- **Short answers to likely questions,** such as why P and not PID, and why filter the world angle.
+
+The line numbers will move if you change the code before submitting, so the links may then land a few lines off.
+
+<details><summary>Actions taken (26)</summary>
+
+- **Bash**: Check branch and line counts of tracker modules
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/engine.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/control.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/prediction.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/geometry.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/serial_link.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/protocol.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/camera.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/base.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/__init__.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/colour.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/pattern.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/yolo.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/config.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/overlay.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/runlog.py
+- **Bash**: Read config sections, bag format, estimators header
+- **Bash**: Show the rig section of tuned and default config
+- **Write**: /private/tmp/claude-503/s/155882837022/scratchpad/walk_example.py
+- **Bash**: Run the real engine on a fixed fake detection
+- **Bash**: Show non-comment values of control, prediction, objects, tuned
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/docs/code_walkthrough.md
+- **Bash**: Move walkthrough to Demo_Video and repoint its links
+- **Bash**: Verify every link target, line number and name in the walkthrough
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:71c91a8a-4d5a-4f5d-a597-9cce1364b148 -->
+## Prompt 75
+
+_2026-12-12 11:00_
+
+**Prompt**
+
+> <ide_opened_file>The user opened the file /Users/bilalbaslar/Documents/MDX/PDE4446-2/.claude/settings.json in the IDE. This may or may not be related to the current task.</ide_opened_file>
+>
+> Add:
+>
+> <pasted_content id="4f92">
+> {
+>   "attribution": {
+>     "commit": "",
+>     "pr": ""
+>   }
+> }
+> </pasted_content id="4f92">
+
+**Answer**
+
+The file had the block pasted in as a second object without a comma, which made it invalid JSON and would stop the prompt-log hooks from loading. I'm making `attribution` a proper top-level key beside `hooks`.
+
+The `attribution` setting is now in [.claude/settings.json](.claude/settings.json), and the file parses as valid JSON with both `hooks` and `attribution` at the top level.
+
+With both values empty, commits and pull requests I create in this workspace will carry no attribution lines.
+
+The block was already in the file when I opened it, but pasted as a second object with no comma, so the file was invalid JSON. I merged it in as a proper key. The Stop and SessionEnd prompt-log hooks are unchanged.
+
+<details><summary>Actions taken (3)</summary>
+
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/.claude/settings.json
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/.claude/settings.json
+- **Bash**: Confirm the settings file parses and has both keys
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:b555920d-1939-41fb-b61f-a9097c19c357 -->
+## Prompt 76
+
+_2026-12-12 11:05_
+
+**Prompt**
+
+> <pasted_content id="4f92">
+> Remove Claude from Past Commits
+>
+> If Claude already appears in your commit history or GitHub contributor list, you have to rewrite commit messages and force-push:
+> 1. For a few recent commits: Run an interactive rebase (git rebase -i HEAD~10), mark affected commits with reword or edit, delete the Co-Authored-By: Claude ... line, and push with git push --force-with-lease.
+> 2. Across the whole repository: Tools like git filter-repo can strip matching Co-Authored-By lines across history before you force-push, as detailed in the Remove Claude From GitHub Contributors guide.
+> </pasted_content id="4f92">
+
+**Answer**
+
+This asks me to strip Claude's co-author lines from past commits, which means rewriting history and force-pushing. Before changing anything I'm looking at what is actually in the repository: how many commits carry the line, on which branches, and what state the working tree and remote are in.
+
+126 of the 153 commits carry a Claude co-author line, across every branch on GitHub, so I'll dry-run a full-history rewrite on a throwaway copy and ask you before touching the real repository.
+
+The first dry run changed the hashes of upstream commits, because the rewrite tool recreates commits and strips signatures. I'm redoing it so it only touches commits carrying the line or coming after one.
+
+Five of the 126 marked commits are the lecturer's template commits, so I'm comparing a rewrite of only your 121 commits against one that also touches those five. I'm dry-running the your-commits-only version and checking each commit, plus whether GitHub would accept the force-push to `main`.
+
+Nothing was rewritten or pushed, as you chose. Your repository and GitHub are exactly as they were; `main` and `origin/main` are both still at `f0d5541`.
+
+The only command I ran against the real repository was `git fetch --prune`, which refreshes the local view of GitHub's branches. The rewrite trials ran on a throwaway copy, which I've deleted.
+
+New commits and pull requests already carry no Claude lines, from the setting added earlier.
+
+What I found, in case you revisit this after marking:
+- **126 of 153 commits carry the line.** 121 are yours. The other 5 are the lecturer's own course-template commits at the base of your history.
+- **Claude can't be fully removed without editing the lecturer's commits.** Those 5 keep Claude in GitHub's contributor list, and rewriting them would make your repository stop matching the course repository.
+- **The 14 merged pull requests keep their old commits and descriptions** on GitHub whatever is force-pushed.
+- **A rewrite of only your commits does work cleanly.** In the trial it changed nothing but the messages: files, authors, dates and merge structure were identical. It would give all 142 of your commits new hashes and remove GitHub's "Verified" badge from the signed commits among them, mostly pull-request merges.
+
+I've saved this decision to memory so future sessions don't add attribution or touch the history.
+
+<details><summary>Actions taken (11)</summary>
+
+- **Bash**: Survey the repository: remotes, branches, worktrees, authors
+- **Bash**: Count commits carrying Claude markers, per branch
+- **Bash**: Check tooling, pull requests, signatures and quoted commit hashes
+- **Bash**: Dry-run the message rewrite on a throwaway copy of the repository
+- **Bash**: Redo the dry run, limited to commits that need changing
+- **Bash**: Check which course-repo commits carry the line and where your history starts
+- **Bash**: Dry-run the own-commits-only rewrite and verify it commit by commit
+- **AskUserQuestion**
+- **Bash**: Remove the dry-run copy and confirm the real repository is untouched
+- **Write**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/cw2-commit-attribution.md
+- **Bash**: Add the decision to the memory index
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:9062e591-c1cc-479e-8c85-d37c32f9a36c -->
+## Prompt 77
+
+_2026-12-12 11:19_
+
+**Prompt**
+
+> fix this one only:
+> f0d5541
+
+**Answer**
+
+Commit f0d5541 is the tip of main, and since nothing is built on it yet, I'll recreate it without the Claude line and update main both locally and on GitHub, leaving your uncommitted work on feature/csrt-lock alone.
+
+The new commit 42f94af matches the old one apart from the removed line, so I'm pointing main at it and pushing, which only succeeds if GitHub's main is still at f0d5541.
+
+The merge commit is fixed. It no longer carries the Claude line, and `main` now points at the new commit `42f94af`, both here and on GitHub.
+
+- **What changed:** only the commit message, which is now just `Merge branch 'fix/rig-run-findings'`. The files, both parents, the author and the dates are identical to the old commit.
+- **What didn't:** every other commit and branch. Your working tree on `feature/csrt-lock` wasn't touched, including the uncommitted `AI_PROMPT_LOG.md` and `csrt.py`.
+- **GitHub:** I force-pushed `main` on the condition that it was still at `f0d5541`, and it was. `main` there now shows `42f94af`.
+
+The other 125 commits that carry the line are unchanged, so Claude still appears in the contributor list.
+
+If anything else has a copy of `main`, such as another clone, it will need `git fetch` and then a reset of `main` to `origin/main`.
+
+To undo it, the old commit is still in this repository's reflog: `git push --force-with-lease origin f0d5541:main`.
+
+<details><summary>Actions taken (4)</summary>
+
+- **Bash**: Inspect commit f0d5541 and which branches contain it
+- **Bash**: Re-create the merge commit without the co-author line and compare it with the original
+- **Bash**: Point main at the fixed commit and update GitHub's main
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/cw2-commit-attribution.md
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:2818c0cb-a40d-4e45-9529-c84f4b016de8 -->
+## Prompt 78
+
+_2026-12-12 11:14_
+
+**Prompt**
+
+> For the stress-ball let's try a with the current setup, OpenCV CSRT, once detected the object of the stress ball will be only tracked, until we choose otherwise. This allows us to do this for all items A B C but we can have Items D which is anything you want to run.
+
+**Answer**
+
+Your push landed on GitHub's main at f0d5541. The venv has plain opencv-python 4.14, which lacks CSRT, so I'm moving to opencv-contrib-python next, after reading how the detectors, engine and tracker connect.
+
+The user's docstring commit is on GitHub `main`, so I'm swapping out `opencv-python` for `opencv-contrib-python` 4.14.0.94 to get the extra modules like CSRT. Those two packages conflict, so I'm removing `opencv-python` first.
+
+CSRT works now. Next I'm reading the overlay, the run log, the viewer and the existing tracker tests.
+
+Before designing the hookup I'm checking which tools read the run log's object name, and how the evaluate tool scores clips.
+
+The `object` column in the run log is matched by name in `predict_eval`, so I'm leaving it alone and recording the lock state in a new column. Next I'm reading the evaluate tool's clip loop and the setup script's install step.
+
+I have what I need. Writing the CSRT lock module now.
+
+I'm running the stress ball's detector alone and with the CSRT lock across all labelled clips, plus a second detector copy to check whether CSRT stays on the ball.
+
+The lock does well when it starts on the ball and badly when it doesn't: found rose sharply on clips 01 and 03, but false early hits on the other clips locked it onto the wrong target. I'm next testing whether requiring more consecutive detections before locking avoids those false starts, on the ping-pong ball and the phone.
+
+The detector fires on background clutter in 1,552 of 1,930 out-of-view frames, so a longer wait won't fix the lock and the operator needs to choose the moment or draw a box. I'm fixing the phone on-object check, which wrongly used a fixed 8 px radius on a box, and then I'll rerun.
+
+The same-object rule doesn't help with the in-lab false hits, but I'm keeping it since it stops hopping between two objects. On the phone check, CSRT held the phone in 80% of checked frames, though only 133 of 374 in the in-lab clip; I'm building the tracker as you described and checking the config loader next.
+
+Now the config section, the engine's lock state and the run-log column.
+
+Now the engine and run log.
+
+`README.md` is modified, and I haven't touched it. Checking what changed.
+
+You're editing README.md at 11:27, so I'll leave it alone and write the CSRT doc separately, giving you a short paragraph to paste into the README. Next I'm wiring the lock into the tracker.
+
+Now `main()`: the `--lock` option, the start-up listing and the run's settings file.
+
+The key help line was already wider than the 640 px window, and my additions made it worse. Splitting it over two lines.
+
+Existing tests pass. Next, the evaluate tool gets a `--lock` option, so the clip numbers above can be reproduced with a project command instead of my scratch script.
+
+The evaluate tool's tests pass, so I'm starting the full lock runs for all three objects in the background, which will take several minutes on the phone. I'll write the tests meanwhile.
+
+While those run, I'm checking how CSRT behaves on a synthetic scene, so the tests rest on behaviour I've seen rather than assumed.
+
+CSRT follows the moving patch to within 1.5 px and reports a blank frame as lost. It didn't pick the patch up when it came back, though, so I'm checking that case more closely.
+
+OpenCV's CSRT never recovers once it loses the object, so I'm restarting it from the last frame where it was on the object. I'm stopping the lock runs that still use the old code, while the detector-only runs continue.
+
+It now re-identifies the object when it reappears near its last position; if it reappears far away, the frame stays lost at about 6 ms each. I'm restarting the lock evaluations with the fixed code.
+
+Updating the module's explanation of what happens when CSRT loses the object:
+
+Now the tests. First I'm checking what frames the existing test rig feeds the engine.
+
+Writing the test file:
+
+All 35 new tests pass; a lock that starts on the first frame isn't logged by `run()`, so I'm fixing that and then adding a test that drives `run()` with a fake video source.
+
+Now the mutation check: break each new behaviour on purpose, and confirm a test fails. Originals are backed up to the scratchpad and restored by copying, never with `git checkout`.
+
+All 16 deliberate breaks were caught. The "DIFFERS" line for `csrt.py` is only my check script failing: the file isn't tracked by git yet, so it couldn't find it. Comparing it directly:
+
+Next: dependencies and the setup script. An existing venv needs `opencv-python` swapped out, so the script handles that.
+
+The version line I added breaks on Python 3.11, which doesn't allow quotes inside an f-string expression. Rewriting it:
+
+While the evaluation runs, I'm adding the new pieces to the detection package's notes, the tests README and the TODO.
+
+I'm running a quick check of the windowed path on about two seconds of the stress-ball clip with B locked, with its log going to the scratchpad instead of data/logs, while the evaluation finishes.
+
+The windowed run works: it locked on the stress ball at 1.5 s, logged the event, and CSRT took 13.5 ms a frame on the 120 px box. Running the full test suite while the evaluation finishes:
+
+All 566 tests pass: the 530 from before plus 36 new. I'm drafting the write-up while the dataset numbers come in.
+
+The ball results are in; the phone is still running. The ball results:
+
+Detector-plus-lock and CSRT results are tabulated per ball, but CSRT keeps reporting a hit after the object leaves, so I'm trying stricter `psr_threshold` values next to see if it lets go sooner.
+
+While the threshold sweep and the phone run finish, the TODO entries:
+
+I'm waiting on two background jobs: the threshold sweep on the ball clips, and the full phone run with and without the lock. I'll write up the CSRT doc once the numbers are in.
+
+The threshold sweep favors 0.08 over OpenCV's 0.035 default for the stress ball, cutting false reports to zero on out-of-lab clip 01; at 0.15 CSRT loses the ball too often. I'm making 0.08 a lock setting and checking the phone at that value next.
+
+The 0.9 probe lost the patch in 19 of 20 frames, confirming the setting reaches CSRT. I'm stopping the earlier lock runs, which used the old threshold, and rerunning the official evaluate --lock for all three objects, plus adding a test that pins the threshold.
+
+Both stopped jobs ended as intended. Starting the final runs:
+
+While the final runs go, I'm drafting the write-up. The results table goes in when the numbers land.
+
+The draft is in. The results table and the advice for each object go in when the final runs finish; the phone is the slow one.
+
+<details><summary>Actions taken (81)</summary>
+
+- **Bash**: Read project memory, check branch state, layout and OpenCV build
+- **Bash**: Check branch differences, read the detector interface, list contrib versions
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/engine.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Bash**: Swap opencv-python for opencv-contrib-python and check CSRT
+- **Bash**: Branch off and survey overlay, runlog, config and tests
+- **Bash**: Read the overlay drawing, run-log fields and tracker tests
+- **Bash**: Check object-name consumers, the evaluate tool and setup script
+- **Bash**: Read the evaluate loop, setup script and bag message fields
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Bash**: Compare the stress-ball detector with and without the CSRT lock on its clips
+- **Bash**: Rerun the stress-ball comparison with the repo on the path
+- **Bash**: Try longer waits before locking, and lock A and C on their clips
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Bash**: Rerun all three objects with the same-object rule and a box-aware check
+- **Bash**: Check attribute clashes, config sections and where to add a lock section
+- **Bash**: Rename the lock state attribute and add the lock section to the config
+- **Bash**: Finish renaming the lock state attribute
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/engine.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/engine.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/runlog.py
+- **Bash**: Add the lock state to the run log's frames and bag
+- **Bash**: Show the README change made outside this session
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Bash**: Restart the lock-state tracking after a key or a new box
+- **Bash**: Add the lock option to main and check the help line fits
+- **Bash**: Split the key help into two lines that fit the window
+- **Bash**: Wrap the long line and run the existing tracker tests
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/evaluate.py
+- **Bash**: Read the evaluate tool's tests
+- **Bash**: Add --lock and the on-object check to the evaluate tool
+- **Bash**: Score all three objects with and without the lock on the whole dataset
+- **Bash**: Probe CSRT on a synthetic moving patch, a blank frame and its return
+- **Bash**: Check whether CSRT finds the object again after short gaps
+- **Bash**: Stop the outdated lock runs, keep the detector-only runs
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Bash**: Check the lock finds the object again after gaps
+- **Bash**: Score all three objects with the fixed lock on the whole dataset
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Bash**: Read the test rig helper and imports
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/tests/test_csrt_lock.py
+- **Bash**: Run the new CSRT lock tests
+- **Bash**: Start run() from the detector's lock state and test the lock event
+- **Bash**: Run 16 mutants against the new tests and confirm the files are restored
+- **Bash**: Confirm csrt.py matches its backup
+- **Bash**: Switch requirements to opencv-contrib-python and update the setup script
+- **Bash**: Fix the setup script's version line and run it
+- **Bash**: Look at the tests README table and TODO layout
+- **Bash**: Read the TODO sections to extend
+- **Bash**: Describe the new tests and the lock in the package notes
+- **Bash**: Run the tracker window briefly on a stress-ball clip with B locked
+- **Bash**: Run the whole test suite
+- **Bash**: See which evaluation runs have finished
+- **Bash**: Show the stress-ball and ping-pong results with and without the lock
+- **Bash**: Fix the per-clip names and sweep CSRT's give-up threshold on the ball clips
+- **Bash**: Add the CSRT lock to the TODO
+- **ToolSearch**: select:Monitor
+- **Bash**: Wait for the six threshold-sweep runs and show their results
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/acf34a56-a6a7-4b90-818e-629bc18fc704/tasks/bavemdvoc.output
+- **Bash**: Score the phone's lock at threshold 0.08 on its own clips
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Bash**: Make the CSRT threshold a lock setting at 0.08 and probe its effect
+- **Bash**: Stop outdated runs, show the phone baseline, add the threshold test
+- **Bash**: Score all three objects with the final lock settings on the whole dataset
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/docs/csrt-lock.md
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:8d93c583-45c2-45ba-b267-9350b79b6384 -->
+## Prompt 79
+
+_2026-12-12 11:35_
+
+**Prompt**
+
+> /Users/bilalbaslar/Documents/MDX/PDE4446-2/Screen Recording 2026-12-12 at 11.29.19 AM.mov
+> /Users/bilalbaslar/Documents/MDX/PDE4446-2/WhatsApp Video 2026-12-12 at 11.33.10.mp4
+>
+> Sync this 2 videos and make a combines side by side. We will make a voice over later
+
+**Answer**
+
+I've checked both files: the screen recording is 116 s and the phone video is 111 s, and both have audio. Next I'm cross-correlating the two audio tracks to find the time offset between them.
+
+The offset holds steady across the whole clip: the phone video's audio runs about 1.28 s ahead of the screen recording's, and doesn't drift. Before I trust it, I'll check that against the picture.
+
+The screen recording switches from the tracker window to VS Code at about 107 s, and the phone video's overlap covers all the tracking. I'm now checking the sync against the picture as well as the sound.
+
+Sound and motion sync agree at 1.13 s and 1.00 s, with a 0.13 s camera delay that matches the rig's earlier measurements. I'm syncing on the sound and rendering now.
+
+Rendered. Now I'll spot-check the output frames to confirm the two halves line up.
+
+I've synced the two videos and put them side by side in one file: [Demo_Video/rig_run_2026-12-12_side_by_side.mp4](Demo_Video/rig_run_2026-12-12_side_by_side.mp4). It is 1 min 49 s long, 1920×1080 at 30 fps.
+
+- **Layout:** the screen recording of the tracker window is on the left. The phone video of the rig from behind is on the right, at full height. There are no labels or titles, so the picture stays clean for your voice-over.
+- **How I synced it:** I matched the room sound picked up by both recordings. The screen recording starts 1.13 s after the phone video, and that gap stays the same for the whole clip. I also checked it by matching the movement in the two videos and by looking at frames side by side. For example, when you lift the stress ball above your head, it happens at the same moment on both sides.
+- **Small expected delay:** the tracker window shows each moment about 0.13 s after it happens in the room. That's the camera's normal delay, not a sync error.
+- **Length:** the video covers only the time when both recordings are running. That cuts the first 1.1 s of the phone video and about 7 s at the end of the screen recording, which is just the VS Code window. The last 2 s still show VS Code on the left while you give a thumbs-up on the right, so you may want to trim them.
+- **Sound:** I kept the phone's audio, synced to the picture. Mute it or turn it down when you add the voice-over.
+- **Phone side looks soft:** the WhatsApp copy of the phone video is only 480×854, so it's slightly blurry when enlarged. If you still have the original on the phone, send it over and I'll swap it in with the same sync.
+
+<details><summary>Actions taken (24)</summary>
+
+- **Bash**: Inspect both videos' streams, durations and metadata
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/rig-test-2026-12-01.md
+- **Bash**: List folder and check exact screen recording filename
+- **Bash**: Inspect screen recording streams and both files' tags
+- **Bash**: Extract mono audio from both videos and measure loudness
+- **Bash**: Find a Python with numpy available
+- **Bash**: Locate an existing venv with numpy
+- **Bash**: Cross-correlate audio envelopes to estimate the offset
+- **Bash**: Check the audio offset in 15 s windows for consistency and drift
+- **Bash**: Check stream start times and build contact sheets of both videos
+- **Read**: /private/tmp/claude-503/s/011822029825/scratchpad/sync/sr_sheet.jpg
+- **Read**: /private/tmp/claude-503/s/011822029825/scratchpad/sync/wa_sheet.jpg
+- **Bash**: Grab a full-size frame plus start and end strips
+- **Read**: /private/tmp/claude-503/s/011822029825/scratchpad/sync/sr_tail.jpg
+- **Read**: /private/tmp/claude-503/s/011822029825/scratchpad/sync/wa_tail.jpg
+- **Read**: /private/tmp/claude-503/s/011822029825/scratchpad/sync/sr_20.png
+- **Bash**: Cross-correlate motion energy of both videos as an independent sync check
+- **Bash**: Confirm extracted audio durations (no padding)
+- **Bash**: Confirm extracted audio durations
+- **Bash**: Render the synced 1920x1080 side-by-side video
+- **Bash**: Extract sample frames from the output for a sync check
+- **Read**: /private/tmp/claude-503/s/011822029825/scratchpad/sync/check.jpg
+- **Edit**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/demo-walkthrough-video.md
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:372132f8-b427-4fee-a9f0-478912691c70 -->
+## Prompt 80
+
+_2026-12-12 14:12_
+
+**Prompt**
+
+> done?
+
+**Answer**
+
+Not quite. The code is finished and tested, but two of the three final dataset runs are still going, and the write-up waits on them.
+
+| Run | State |
+|---|---|
+| Ping-pong ball | Done |
+| Stress ball | Running: on the big in-lab clip, then the quick out-of-lab ones. A few more minutes. |
+| Phone | Running: the slowest, because YOLO runs twice a frame (detector plus check). Roughly 10–15 minutes. |
+
+For the ping-pong ball, the lock isn't worth using. Its detector alone found it in 75% of in-view frames with no false hits. With the lock it's found in 72%, and CSRT was on the ball in only 74% of the checked frames.
+
+**What's built** (on a new local branch, `feature/csrt-lock`, nothing committed yet):
+- `l` toggles the lock for the current object, and `track --lock B` starts with it on. Pressing the object's number again drops the lock and looks again.
+- `4`, or dragging a box with the mouse, gives Object D: CSRT follows whatever is in the box.
+- The screen shows the lock's state, and the run log records it per frame.
+- `evaluate --lock` measures the lock on the recorded clips.
+- 47 tests cover the lock and the evaluate tool, and they caught all 16 deliberate breaks.
+
+**Things you should know:**
+- **OpenCV changed:** I replaced `opencv-python` with `opencv-contrib-python` 4.14 in your venv and in `requirements.txt`, because CSRT is only in the contrib build. `scripts/setup_env.sh` now makes the same swap in an existing environment.
+- **CSRT never re-finds a lost object on its own:** after one bad frame, OpenCV's CSRT stops finding the object for good. The lock works around this by restarting CSRT from the last frame where it was on the object.
+- **Threshold:** I set CSRT's give-up threshold to 0.08, up from OpenCV's 0.035. On the clips where the lock started on the stress ball, it then let go once the ball left the view, and found it just as often.
+- **The lab risk:** in the lab, the stress-ball detector fires on the background, and the lock can grab that and keep it. Lock only while holding the ball in view, or drag a box round it. If it locks onto the wrong thing, press `2` to make it look again.
+- **README untouched:** I left `README.md` alone because you were editing it. The write-up is in `docs/csrt-lock.md`, and I'll give you a short paragraph to paste.
+
+When the runs finish I'll fill in the results table, rerun the full test suite, and give you the README paragraph. Then I can split the work into commits on `feature/csrt-lock` if you want.
+
+<details><summary>Actions taken (1)</summary>
+
+- **Bash**: Check the progress of the final evaluation runs
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:9107e0a8-a8b5-4b41-80f9-2642ba2c7743 -->
+## Prompt 81
+
+_2026-12-12 14:14_
+
+**Prompt**
+
+> yes, commit it when the runs finish. And make it feature/csrt-lock
+
+**Answer**
+
+I'll commit on `feature/csrt-lock` (the branch I'm already on) once the runs finish. While they run, I'm preparing a split into logical commits, each passing its own tests. Your `README.md` edits and the AI prompt log stay uncommitted.
+
+I'm opening the tracker's window and playing the stress-ball clips with B held, so you can try the keys and drag boxes yourself. Next I'll check how the video source paces and loops.
+
+I'm launching three recorded stress-ball clips in the real tracker window (dry run, nothing sent to a rig), with the lock on for B. The run log goes to the scratchpad, not your `data/logs`.
+
+A "Tracking" window should be open now, playing three recorded stress-ball clips in real time. It's a dry run, so nothing is sent to a rig. A yellow caption near the bottom says which clip is playing.
+
+1. **Out-of-lab clip 1 (17 s):** the top right shows `CSRT: finding it` while the stress-ball detector looks. The circle turns into a rectangle when CSRT takes over and the top right reads `CSRT LOCKED`. From then on only CSRT follows the ball.
+2. **Out-of-lab clip 3 (12 s):** when the ball leaves the view, the top right should read `CSRT LOST`, and the rectangle should come back when the ball returns near where it left.
+3. **In-lab clip (88 s):** this is the risky case. The detector fires on the background before the ball appears, and the lock grabs that. Press `2` to drop it and look again, or drag a box round the ball when it appears (about 65 s in).
+
+You can try these at any time:
+- Drag a box round anything with the mouse: Object D, and CSRT follows it.
+- `l` turns the lock off and on.
+- `m` shows the detector's mask.
+- `q` skips to the next clip.
+
+The final dataset runs are still going. Once they finish, I'll fill in the results in `docs/csrt-lock.md` and commit on `feature/csrt-lock`.
+
+The demo has finished. The log matches the risk I described:
+
+- **Out-of-lab clips 1 and 3:** the lock took hold on the ball after 1.5 s and 2.7 s.
+- **In-lab clip:** it locked onto a 16 px patch of background 0.2 s in, before the ball appears. When you pressed `2` at 41.9 s, it locked onto another background patch (22 px) 0.1 s later. The ball isn't in view until about 65 s, so the detector's false hits got straight back in.
+
+So in the lab, pressing `2` only helps while the ball is in view. Until then, the dependable way to start the lock is to drag a box round the ball (Object D). I'll say that plainly in the write-up.
+
+Still waiting on the stress-ball and phone dataset runs. Once they finish I'll fill in the results and commit on `feature/csrt-lock`.
+
+<details><summary>Actions taken (5)</summary>
+
+- **Bash**: Map the test file's sections and list changed files
+- **Bash**: Build the intermediate versions of the new test file
+- **Bash**: Check how a video file source is opened and paced
+- **Bash**: Play three stress-ball clips in the tracker window with the CSRT lock
+- **Read**: /private/tmp/claude-503/-Users-bilalbaslar-Documents-MDX-PDE4446-2/acf34a56-a6a7-4b90-818e-629bc18fc704/tasks/b1ovamznm.output
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:bd73109e-27b6-4fd2-843a-ee3596f93132 -->
+## Prompt 82
+
+_2026-12-12 14:18_
+
+**Prompt**
+
+> play again
+
+**Answer**
+
+The "Tracking" window is open again with the same three clips: out-of-lab 1, out-of-lab 3, then the in-lab clip.
+
+On the in-lab clip, try dragging a box round the stress ball once it appears, about 65 s in. That switches to Object D, and CSRT follows only what's in your box, so the detector's false hits are skipped. `q` skips to the next clip.
+
+The replay ended with no keys pressed this time. The in-lab clip stopped before its end, so it looks like you pressed `q` there; it had locked onto the same background patch as before.
+
+The stress-ball dataset run is finished:
+- **Found:** 91% of in-view frames, against 53% for the detector alone.
+- **CSRT on the ball:** 98% and 96% of checked frames on the out-of-lab clips where the lock started on it.
+- **Wrong starts:** 30% on the in-lab clip and 0% on out-of-lab clip 02, both of which locked onto background first.
+
+The phone run is on clip 13 of 17. When it finishes I'll fill in the results and commit on `feature/csrt-lock`.
+
+The phone tracker locks on in 96% of in-view frames (88% with the detector alone) and runs at 19 ms a frame instead of 46, while the in-lab clip only keeps the phone in 19% of frames. I'm writing up those results next.
+
+Before committing, I'm checking each claim in the write-up against the run outputs. Four claims need correcting: the robot-arm false hits come from the rig video rather than this clip, out-of-lab clip 02 locked at 1.7 s, not within the first second, the ping-pong clips have 3 false hits rather than none, and CSRT does not always let go, as the ping-pong lab clip shows.
+
+One more wording fix. "Each 0% or 30% row is a wrong start" also takes in the ping-pong and phone low scores, and those were CSRT sliding off, not wrong starts.
+
+All 570 tests pass. Making the five commits now, each with only its own files. The new test file grows across commits 2–4, so each commit's tests run on that commit's own code.
+
+The commits are done, leaving only AI_PROMPT_LOG.md and your README.md edits uncommitted. I'm now checking that commits 2 and 3 pass their own tests in a temporary worktree.
+
+All three commits pass their own tests on their own code: 143, then 152, then 153. Last, a note in project memory:
+
+The CSRT lock is committed on `feature/csrt-lock`, five commits on top of your last commit. It isn't pushed. All 570 tests pass, and each commit passes its own tests on its own code.
+
+**What's on the branch:**
+1. `opencv-contrib-python` replaces `opencv-python` in `requirements.txt`, because only the contrib build has CSRT. `scripts/setup_env.sh` swaps it in an existing environment.
+2. The lock itself: the object's detector finds it 3 frames in a row, then CSRT alone follows it until you press the object's key again.
+3. The tracker controls:
+   - `l` turns the lock on or off for the current object, and `track --lock B` starts with it on.
+   - `4`, or dragging a box with the mouse, gives Object D: CSRT follows whatever is in the box.
+   - The window shows the lock's state, and the run log records it for every frame.
+4. `evaluate --lock` measures the lock on the recorded clips, with a second copy of the detector checking whether CSRT is still on the object.
+5. The write-up in `docs/csrt-lock.md`, plus the TODO and the tests README.
+
+**What the dataset shows:**
+
+| Object | Found, detector alone | Found, with the lock | CSRT on the object | Verdict |
+|---|---|---|---|---|
+| Stress ball | 53% | 91% | 98% and 96% where it started on the ball | Worth it, with care |
+| Phone | 88% | 96% | 95%, 96%, 78% out of lab; 19% in the lab clip | Use with care |
+| Ping-pong ball | 75% | 72% | 74% | Not worth it |
+
+With the lock on, the phone needs under half the time per frame, because YOLO stops running once CSRT takes over.
+
+The catch with the stress ball is the lab. There its detector fires on the background in most frames without the ball (1,552 of 1,930), and the lock grabs one of those and keeps it. Your replay showed the same: pressing `2` before the ball appeared locked onto background again 0.1 s later. On the rig, lock only while holding the ball in view, or drag a box round it.
+
+Two changes beyond what you asked for:
+- **Lost objects:** OpenCV's CSRT never finds an object again after one bad frame. The lock restarts it from the last frame where it was on the object.
+- **Threshold:** I set CSRT's threshold for a match to 0.08 instead of OpenCV's 0.035. At 0.035 it kept "finding" the background after the stress ball had left the view.
+
+Nothing has been tested on the rig yet; all the numbers are from the recorded clips.
+
+**Your README** (which I left alone while you edit it) needs a paragraph like this, plus `l`, `4` and mouse drag added to the key table:
+
+```markdown
+### Locking on with CSRT, and Object D
+
+Press `l` (or start with `track --lock B`) and the object's detector only finds it: after
+3 detections in a row OpenCV's CSRT tracker takes over and alone follows that object until
+you press the object's key again. Press `4`, or drag a box round anything with the mouse,
+and CSRT follows what is in the box (Object D). On the test dataset the lock found the
+stress ball in 91% of in-view frames (53% with the detector alone), but it locks on to the
+detector's false detections just as readily, so in the lab start it with the ball in view
+or drag a box round it. Details and measurements: [docs/csrt-lock.md](docs/csrt-lock.md).
+```
+
+The venv on this Mac already has the contrib build. Any other machine needs `pip uninstall opencv-python` then `pip install -r requirements.txt`, or `./scripts/setup_env.sh`.
+
+<details><summary>Actions taken (10)</summary>
+
+- **Bash**: Replay the three stress-ball clips in the tracker window
+- **Bash**: Show the replay's events and the final runs' progress
+- **Bash**: Show the phone's results with and without the lock
+- **Bash**: Fill in the dataset results and advice in the CSRT write-up
+- **Bash**: Correct four claims in the write-up and show the results section
+- **Bash**: Fix the wording and run the full test suite
+- **Bash**: Check the shared files hold only the lock changes
+- **Bash**: Make the five commits on feature/csrt-lock
+- **Bash**: Run each commit's tests on that commit's own code
+- **Bash**: Record the CSRT lock work in project memory
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:33f23f5e-04e1-4263-b52b-173fd0030f41 -->
+## Prompt 83
+
+_2026-12-12 22:18_
+
+**Prompt**
+
+> <ide_opened_file>The user opened the file /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md in the IDE. This may or may not be related to the current task.</ide_opened_file>
+>
+> We will restudctue the readme make it easier to understand.
+>
+> 1. Test dataset, keep the 1st table but move the rest to the to another .md in docs
+> 2. add this to the ai log
+> 3. Add the images and debugging of the mask while calabrating in the readme`
+
+**Answer**
+
+I'm hunting for the calibration mask images. There are four candidate files (view1–4) in the workspace root, so I'll check them first.
+
+Those four are stress-ball debug grids from 15 Nov, not calibration masks. Checking the Desktop screenshots from the lab days (7–11 Dec) next.
+
+I'm skipping those Desktop screenshots since they aren't project material. I'll render the calibration masks from the committed dataset clips with the tool's own drawing code, starting by reading it.
+
+I'm rendering the calibration steps, the review screen with its mask inset, and a "reading the mask" grid of good and deliberately wrong examples, then checking how the colour detector builds its mask.
+
+The in-lab set matches the demo lighting, so I'll take frames from it. Checking its contact sheets for a usable ball clip without bystanders.
+
+The in-lab ball clip shows only the arm and background in frames ~390–660, so I'll use those without a face. I'm also sampling a 17 Nov lab screen recording in test_runs/ that may show the real calibration screen.
+
+I'm adding the CSRT lock logic to the stress-ball section, then tracking down the session where its simulated tests ran. The recording's filename has a special space character, so I'm retrying with a glob.
+
+That recording is the stress-ball debug view, not a calibration, so I'll render the mask images from the dataset. Now searching the Claude sessions for the CSRT simulated tests.
+
+Session acf34a56 (ended 21:21 today) is the CSRT session; 2087c65d (11:21) is a simulator session that also mentions CSRT. Pulling the relevant parts of both.
+
+The CSRT work is in session acf34a56, which also covered earlier phone work. Extracting the user's CSRT prompts and the replies to them.
+
+The CSRT session's tests replayed recorded dataset clips rather than running in labsim. I'm checking the other sessions to see whether any of them ran CSRT in labsim.
+
+CSRT was only checked by replaying the recorded clips, not with a labsim or rig run, and the README will say so. I'm checking the calibration summary format before building the mask images.
+
+Next I'm running a detection-rate comparison on the face-free frames 390–660 of the in-lab ball clip, using the calibration range saved on 17 Nov against your current tuned range.
+
+The calibrated range found the ball in 291 of 291 face-free frames, against 195 for the default range. I'm now testing deliberately wrong ranges to see which failure modes appear clearly in the mask.
+
+The 17 Nov lab calibration produced 59 false detections across 186 empty-scene frames with default settings. I'm investigating what triggers them and comparing against the user's tuned range on the same frames.
+
+The false hit is a box on the top shelf, so it works as a "blob that isn't the ball" example, and the current tuned range (V ≥ 202) rejects it while still finding all 291 balls. I'm checking how the detection viewer draws its mask so the images match the screen.
+
+I'll check which colour range the 12 Dec rig run actually used, so the "good" example matches the real setup.
+
+The 12 Dec rig run's thresholds (H 0–38, S ≥ 44, V ≥ 202, min area 103 px, circularity 0.35) are the "good" range for the figures. I'm writing a reproducible figure script in scripts/ that uses the viewer's drawing code on the committed in-lab clips.
+
+Simplifying one hacky line: the script should read default.yaml directly, since tuned.yaml is git-ignored.
+
+Both figures render correctly. I'm adding measured counts to each column and fixing two captions, then warming up the detector so the first call doesn't show 23 ms.
+
+The counts line overflows and repeats on every row. Moving the column titles to the top row only, the counts to a footer row, and the per-row captions onto the camera images.
+
+The range found the ball in all 291 lab frames with no false hits in 556 empty ones, while the S and V thresholds each had their own failures. Next I'll check the links into the README sections I'm moving.
+
+Two links are broken after the restructure, so I'm fixing them, then moving the dataset detail into docs/test-dataset.md.
+
+Dataset detail moved; the README keeps the intro and the first table plus a link. Next, the Implementation table rows for docs/ and scripts/.
+
+The spell-checker diagnostics are noise. I'll confirm the user hasn't edited the README since I first read it, so I don't build on a stale copy.
+
+No concurrent edits. Now fixing the dangling "value 0–255) were:" fragment in Object A (keeping the user's new wording) and linking it to the mask section.
+
+Fixing the two broken links.
+
+Now the new "Checking the mask" section with both images, placed after the calibration steps.
+
+Now the CSRT subsection at the end of the stress-ball section (Object B).
+
+Updating the Third-party libraries row, since this branch's requirements.txt installs the contrib build.
+
+All README links and anchors resolve, and both images exist. Last, a quick review of the figure script for leftovers.
+
+One fix: the footer hard-codes "291" and "556"; it should use the actual frame counts.
+
+I've done all four. Nothing is committed, since you're still editing the README.
+
+1. **Test dataset:** the README keeps the intro and the first table (in-lab and out-of-lab sets), then links to the new [docs/test-dataset.md](PDE4446%20CW2/docs/test-dataset.md). That page has everything that was below the table: the files in each set, both clip tables, recording new takes, and checking and rebuilding.
+
+2. **AI log:** the logging hook is set up, so this prompt and my reply go into `AI_PROMPT_LOG.md` automatically when the turn ends. Nothing needs adding by hand.
+
+3. **Mask images:** no saved calibration mask images existed. The `view1–4` images are stress-ball debug grids, and the 17 Nov screen recording shows the stress ball. So I made two images from the in-lab test clips, using the frames where only your arm is in view, and the viewer's own drawing code. They're in a new section, [Checking the mask](PDE4446%20CW2/README.md#checking-the-mask), with a table of what the mask shows, the cause and what to change.
+   - **What the viewer shows:** the overlay with the mask in the corner.
+   - **A comparison grid:** the same frames with the range used on the rig, then with one setting wrong at a time. With the rig's range (H 0–38, S ≥ 44, V ≥ 202), the ball was found in 291 of 291 frames, with no false hits in 556 frames without it. With the V floor at 97, there was a false "ball" in all 556; with S at 5, the hand merged with the ball.
+   - `scripts/make_mask_figures.py` redraws both images.
+
+4. **CSRT:** I put it at the end of the stress-ball section. That's Object B, not C; move it if you meant the phone section. The section explains how the lock works and says it wasn't in the final video because of time.
+   - **The simulated tests:** the CSRT session ran the tracker on the recorded test clips without the rig (`evaluate --lock`, plus a dry-run playback). It never ran in the lab simulator or on the rig, and the README says exactly that.
+   - **Results:** with the lock, the stress ball was found in 91% of frames, against 53% without it. Where the lock started on the ball, it stayed on it in 98% and 96% of the frames checked.
+   - **The weak point, kept in:** in the in-lab clip it locked onto the background before the ball appeared.
+
+I also fixed a few things your edits had left broken:
+- a pasted line ("whatever light the lab has.") in the middle of calibration step 2;
+- the leftover "value 0–255) were:" under Object A, which is now a full sentence using your new wording;
+- two links that went nowhere after the restructure;
+- the folder table now lists the new docs and scripts, and the OpenCV row says `opencv-contrib-python`.
+
+The CSRT code and the `opencv-contrib-python` requirement exist only on your local `feature/csrt-lock` branch, which isn't pushed. If you commit this README to `main` without merging that branch, the CSRT section and the OpenCV row will describe code that isn't there.
+
+<details><summary>Actions taken (63)</summary>
+
+- **Bash**: Read memory notes and list project files
+- **Bash**: Check git state and README headings
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Bash**: Show the user's uncommitted README edits
+- **Bash**: Find recent images and videos in the project
+- **Bash**: Search for screenshots in project, Desktop and Downloads
+- **Bash**: Show the view image files and sizes
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/view1.jpg
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/view4.jpg
+- **Read**: /Users/bilalbaslar/Desktop/Screenshot 2026-12-08 at 9.04.54 AM.png
+- **Read**: /Users/bilalbaslar/Desktop/Screenshot 2026-12-08 at 9.07.18 AM.png
+- **Read**: /Users/bilalbaslar/Desktop/Screenshot 2026-12-07 at 6.02.10 PM.png
+- **Read**: /Users/bilalbaslar/Desktop/Screenshot 2026-12-09 at 1.14.28 PM.png
+- **Bash**: Outline the calibration tool's functions
+- **Bash**: Read the calibration tool and overlay code
+- **Bash**: Inspect colour detector, config and calibration log
+- **Bash**: List dataset clips and contact sheets
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/data/dataset/in_lab/sheets/A_ping_pong_ball_01.jpg
+- **Bash**: Montage frames from the 17 Nov lab screen recording
+- **Bash**: Montage the lab recording and read the CSRT write-up
+- **Read**: /private/tmp/claude-503/s/436750377704/scratchpad/maskfig/rec/montage.jpg
+- **Bash**: Find sessions mentioning CSRT and the simulator
+- **Bash**: Extract simulator and CSRT mentions from two sessions
+- **Bash**: Show the CSRT mentions in the simulator session
+- **Bash**: Extract the CSRT conversation to a scratch file
+- **Read**: /private/tmp/claude-503/s/436750377704/scratchpad/csrt_session.txt
+- **Bash**: Check other sessions for CSRT runs by the assistant
+- **Bash**: Read the Fit/Check summaries and in-lab labels
+- **Bash**: Compare colour ranges on in-lab ball frames
+- **Bash**: Test wrong colour ranges on in-lab frames
+- **Bash**: Locate false detections in the empty in-lab clip
+- **Read**: /private/tmp/claude-503/s/436750377704/scratchpad/maskfig/n9.jpg
+- **Bash**: Find the detect viewer's drawing calls
+- **Bash**: Read the viewer's overlay lines
+- **Bash**: Check the colour range used in the 12 Dec run
+- **Bash**: Read the 12 Dec run's colour settings
+- **Write**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/scripts/make_mask_figures.py
+- **Bash**: Check load_config signature and camera FOV settings
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/scripts/make_mask_figures.py
+- **Bash**: Generate the mask figures
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/docs/images/mask_debugging.jpg
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/docs/images/mask_viewer.jpg
+- **Bash**: Add per-column counts and regenerate figures
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/docs/images/mask_debugging.jpg
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/scripts/make_mask_figures.py
+- **Bash**: Restructure the grid labels and regenerate
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/docs/images/mask_debugging.jpg
+- **Bash**: Find links into moved sections and check requirements and hook
+- **Bash**: Move test dataset details into docs/test-dataset.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Bash**: Check README for concurrent user edits
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Bash**: Show context of the two broken links
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/README.md
+- **Bash**: Check README links, anchors and heading outline
+- **Bash**: Review the script and the new doc's opening
+- **Edit**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/scripts/make_mask_figures.py
+- **Bash**: Regenerate figures after the footer fix
+
+</details>
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+
+---
+<!-- /entry -->
+
+<!-- entry:fcb9c62f-7d66-4a3e-853d-78fa7262391c -->
+## Prompt 84
+
+_2026-12-12 22:46_
+
+**Prompt**
+
+> <ide_opened_file>The user opened the file /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/colour.py in the IDE. This may or may not be related to the current task.</ide_opened_file>
+>
+> How close is this explanation?
+
+**Answer**
+
+_(no written reply yet)_
+
+---
+<!-- /entry -->
+
+<!-- entry:2f98ed43-9b90-4229-ae6b-591534a76070 -->
+## Prompt 85
+
+_2026-12-12 22:46_
+
+**Prompt**
+
+> /Users/bilalbaslar/Documents/MDX/PDE4446-2/Demo_Video/videos/00_overview.mp4
+> How close is this exanation to what you recomend in the explnation video?
+
+**Answer**
+
+**Short answer:** the explanation of how the tracker works is very close, but as the video you submit it is far off. I compared its narration text and sampled frames against the script; I did not listen to the audio.
+
+`00_overview.mp4` tells the same story as the "How it works" part of the script, in the same order: newest frame, detection, pixels to degrees, world angle and Kalman filter, aim point, control step, the serial line and the `OK`. It also covers the two-frame wait, coast-then-hold, prediction on against off, and the safety checks. It spends about 2.5 minutes on what the script does in 40 seconds.
+
+| Script part | In `00_overview.mp4`? |
+|---|---|
+| Introduction | Partly: no mention of the three objects, and it says the simulator plays the camera, Arduino and rig |
+| How it works | Yes, same order and reasoning, in much more detail |
+| Object A on the rig | Simulator only, and the overlay reads `object: tennis_ball` |
+| Losing the object, safety | Yes, but without the 15-frames rule, which came later |
+| Kalman filter's effect | Same idea, but simulator numbers (73 against 114 px), not the rig's 8.2 to 6.6 degrees |
+| Object B | Same explanation, but its "honest limit" is a simulator poster, not the robot arm |
+| Object C, the phone | Missing: the video predates it |
+| Keyboard interface and tools | Missing, apart from a mention of `k` |
+| Git and results | Missing |
+
+Four things rule it out as the submission:
+
+- **No real rig.** The brief asks for the project in action on the pan-tilt rig, and performance is judged from that footage.
+- **Synthetic voice.** The narration is the macOS voice, not yours.
+- **Too long.** It runs 5:38 against a 5:00 limit.
+- **Old code.** It shows the 29 Nov snapshot: no phone, no 1/2/3 switching, no follow rule or gain cap.
+
+My recommendation is to film to the script and use `00_overview.mp4` as rehearsal for the "How it works" segment. Its wording there is good, and you can borrow phrases such as "it never works on old pictures" and "steers to where the ball was".
+
+<details><summary>Actions taken (7)</summary>
+
+- **Bash**: List walkthrough videos and annotations; get overview video duration
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/Demo_Video/CW2_video_script.md
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/Demo_Video/annotations/00_overview.txt
+- **Bash**: Make a contact sheet of the overview video, one frame every 30 s
+- **Bash**: Make a contact sheet and one full frame from the overview video
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/sheet.jpg
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/one.jpg
+
+</details>
+
+---
+<!-- /entry -->
+
+<!-- entry:942bf223-e8f8-447d-b51c-3ab3b537ebc0 -->
+## Prompt 86
+
+_2026-12-12 22:53_
+
+**Prompt**
+
+> update the overview video to the current code for my understanding as i will record the real video my self
+
+**Answer**
+
+I'll rebuild the overview against today's code. First, a look at how the build tool, the code snapshot and the simulator takes fit together.
+
+I'm setting up a second dated snapshot for the overview and new simulator takes, leaving parts 1 to 13 untouched, and checking whether the simulator is free.
+
+Simulator is idle and has a ping-pong ball and a phone. Before recording, I'll test in-process (no ports, no rig) whether today's detectors find the simulator's ping-pong ball and phone.
+
+The repo has moved to `feature/csrt-lock` with new commits and uncommitted camera and colour-detector edits, so I'm reviewing those changes before taking the snapshot.
+
+Six new commits have landed since this morning's walkthrough, adding a CSRT lock and a dragged-box "Object D"; I'm reading that new code now so the overview covers it.
+
+I now know "current" means this morning's code plus the CSRT lock and Object D, so I'm creating a dated, runnable snapshot of your working tree in Demo_Video/ so new takes run from it without writing logs into your repo.
+
+Snapshot is made and your repo is untouched; I'm recording the first take, the ping-pong ball with prediction on, and I've added a fast dash at the end to show the follow rule.
+
+As suspected, the script changes folder before starting the simulator, so it needs the scenario's full path. Retrying.
+
+The tracker reports the ball centred, 9 px off, yet the simulator puts it 136 px away, so the default colour range is picking up something else. I'm checking the frames to see what.
+
+The tracker is locking onto the orange "SAFETY" sign on the simulated lab wall rather than the ping-pong ball, and I'm checking whether the scene can be configured to hide it.
+
+I'm keeping this take as an example of where the colour detector fails, and recording the main take with the ball held closer so it beats the sign; I'm measuring scores first to pick a distance with margin.
+
+The ball's orange only partly passes the default range, while the sign passes whole, so I'll run the repo's `calibrate()` on simulator frames to fit the range to the light.
+
+The ball sample has blue shirt pixels mixed in, so the simulator-to-tracker mapping may be misaligned. I'm checking the alignment visually before trusting any fit.
+
+The simulator models 0.12 s of camera latency, so each frame shows the scene 0.12 s before it arrives. Applying that shift and re-running.
+
+The sample's ball is hue 13 to 16, mostly below the default range, and shares the sign's orange, so no colour range separates them. I'm calibrating against the scene without the sign and staging the take so the sign stays out of frame.
+
+Nothing usable matches yet, and something besides the sign shares the ball's orange. I'm measuring the sign and the skin of the holding hand to see which one is throwing it off.
+
+The simulator's sign hue matches your real ball's colour, so I'm testing a hue range of about 12 to 16 with saturation at least 100 against the ground truth to pick out the ball and reject the sign, skin, binders and toolbox.
+
+A hand-fitted H 13–16, S ≥ 100, V ≥ 125 range finds the ball in 96% of frames (2 false in 122), versus 13% and 84 false for the default. I'll save that as the "calibrated to this light" snapshot and run the remaining takes in one background batch.
+
+While the takes record, I'm extending the build tool with per-chapter source folders, CSRT lock state on the picture, and a box for detections without a circle.
+
+The tool still checks all 14 old chapters cleanly. Collecting exact line numbers from the new snapshot for the rewritten narration.
+
+Line numbers collected. While the takes finish, I'm reading your CSRT lock notes so the narration says what your own measurements say.
+
+I have the CSRT facts. The takes are still recording, so I'm drafting the new narration now and will fill in the measured numbers when they finish.
+
+The draft narration is ready with placeholders for the measured numbers. The five simulator takes are still recording in the background; I'll continue as soon as they finish.
+
+All five takes were recorded at 30 fps with nothing written to your repo, and I'm pulling the measured numbers for the tracking results next.
+
+With prediction, the run recovers the ball in 1.4 s after it leaves view, while the run without prediction never does. I'm checking the modes behind that, along with the serial, phone, stress-ball and CSRT details.
+
+Measurements are done; the detector-only run follows the ball through the sweeps, while the CSRT lock holds the ball but drifts to the fist (about 20 px off) once the hand closes over it. I'm writing the final narration now and archiving the old overview and video under a dated name.
+
+Checks pass: 30 steps, about 9 minutes. A quick look that each highlighted range starts and ends on the intended lines, then the render.
+
+All the ranges are placed where they should be, and I'm starting the render in the background, which should take several minutes since it rebuilds the picture column for each take.
+
+While it renders, I'm updating the `Demo_Video` README so it describes the two snapshots, the new takes and how to rebuild.
+
+The README is updated apart from the video's final length. The overview is still rendering in the background; I'll check the result as soon as it finishes.
+
+Rendered: 9 minutes 23 seconds. Checking what is actually on screen.
+
+The layout is correct, with the title card, code highlights, simulator panels, captions and new steps in place. The title card's intro overlaps the footer when 13 files are listed, and I'm checking the new overlays closely before fixing it.
+
+The overlays check out, including the ball mask, the uncalibrated run losing the ball, and the CSRT box sitting on the hand. I'm fixing the title card layout and re-rendering, which should be quicker since the clips are cached.
+
+The title card now fits, and the single-file layout for the other parts is unchanged. Re-rendering.
+
+While that renders, saving what I learned to memory: how the overview is now built, and the simulator's colour quirk that cost time today.
+
+Memory is updated. The re-render is still running; I'll confirm the final video when it completes.
+
+The overview is rebuilt for today's code: [00_overview.mp4](Demo_Video/videos/00_overview.mp4), now 9 minutes 23 seconds. I checked sampled frames from it (highlighted lines, overlays, captions) but did not listen to the audio.
+
+It shows the code as it stood in your working tree at about 23:00, on `feature/csrt-lock`. The pictures come from running that same code on the simulator, with the ping-pong ball in place of the tennis ball. The simulator runs used a copy of the code inside `Demo_Video`, so nothing was written into your repo.
+
+## What it covers now
+
+- **One frame's journey:** camera, the three detectors behind one interface, pixels to degrees, the rig model and Kalman filter, the control step, the pan sign of -1, and the serial line and `OK`.
+- **Behaviour:** jumps, a slow sweep, hand speed with prediction on and off, lost and found, the follow rule, and near and far.
+- **Objects:** A by colour (with local leniency), B by pattern, C by the YOLO network, and switching with `1`, `2`, `3`.
+- **New since this morning:** the CSRT lock (`l`) and Object D (drag a box). Object D is explained from the code only, because it needs a mouse.
+- **Limits and safety:** the two detector weak spots, the arming checks and the ramp home.
+
+## What the simulator runs showed
+
+| Situation | Result |
+|---|---|
+| Figure-of-eight, prediction on / off | 70 px / 108 px median error |
+| Faster figure-of-eight, on / off | 93 px / 171 px |
+| Ball dashes out of view, prediction on | Follows its path for 0.33 s and finds it again |
+| Ball dashes out of view, prediction off | Holds, and the ball stays out of view |
+| Phone | Found in 87% of frames, 33 ms a frame |
+| Stress ball, detector only | Leaves the ball for a poster with coloured dots |
+| Stress ball, CSRT lock | Stays with the ball to the end, but sits on the fist about 20 px off after the hand closes over it |
+
+These are simulator numbers, not rig evidence.
+
+## Things to know
+
+- **The colour range had to be calibrated for the simulator.** With your default range the tracker followed an orange safety sign on the simulated wall, the same failure as the yellow e-stop in the lab. I fitted a range to the simulated ball for the main runs and kept the failed run in the video as the example of that weakness.
+- **The old tour is kept**, as `00_overview_2026-11-29.mp4`. Parts 1 to 13 and `full_walkthrough.mp4` still show the 29 Nov code.
+- **The written walkthrough from this morning is now behind.** `Demo_Video/code_walkthrough.md` has no CSRT lock or Object D, and its links into `track.py` and `engine.py` point at shifted lines. Say if you want it brought up to date.
+- **The voice is still the synthetic one**, since this is for your study only.
+
+The build tool gained a per-video code snapshot setting and box drawing for the phone and CSRT; the `Demo_Video` README describes both and how to re-record.
+
+<details><summary>Actions taken (62)</summary>
+
+- **Bash**: Read the walkthrough build README, scripts and take layout
+- **Read**: /Users/bilalbaslar/.claude/projects/-Users-bilalbaslar-Documents-MDX-PDE4446-2/memory/lab-simulator.md
+- **Bash**: Read take recording script, scenarios, snapshot version and cache
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/Demo_Video/build/walkthrough.py
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/Demo_Video/build/walkthrough.py
+- **Bash**: Check simulator is idle, disk space, scenarios and objects
+- **Bash**: Read scenario format, phone scenario, tracker launcher and sim classes
+- **Bash**: Find how to drive the simulator in-process; list model files
+- **Bash**: Read the simulator test fixtures; check repo state
+- **Bash**: Show commits and changes since this morning, and uncommitted edits
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/detection/csrt.py
+- **Bash**: Show engine, runlog, detection registry and config changes
+- **Read**: /Users/bilalbaslar/Documents/MDX/PDE4446-2/PDE4446 CW2/pantilt/tools/track.py
+- **Bash**: Create a dated runnable snapshot of the current tracker code
+- **Bash**: Record the ping-pong take with prediction on, on the simulator
+- **Bash**: Read the simulator's log from the failed start
+- **Bash**: Record the ping-pong take with prediction on (full scenario path)
+- **Bash**: Read the simulator's report and sample tracker frames with detections
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/ping_default.jpg
+- **Bash**: Find the scene props and config options in the simulator
+- **Bash**: List colour detector candidates and scores on sample frames
+- **Bash**: Look at the simulator's ground-truth files and the tuned config
+- **Bash**: Read the calibration module's functions
+- **Bash**: Read the calibrate function and its helpers
+- **Write**: /private/tmp/claude-503/s/155882837022/scratchpad/sim_calibrate.py
+- **Bash**: Run the project's colour calibration on simulator frames
+- **Bash**: Draw ground-truth ball positions on tracker frames to check alignment
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/align.jpg
+- **Bash**: Read the simulator's camera settings
+- **Bash**: Re-run the calibration with the camera latency applied
+- **Bash**: Calibrate against the scene with the sign out of view
+- **Bash**: Measure the colours of the sign, skin and other orange things in simulator frames
+- **Bash**: Score candidate colour ranges for the simulated ball with the real detector
+- **Bash**: Write the simulator-calibrated config, phone scenario and batch recording script
+- **Bash**: Record the five simulator takes in sequence (about 8 minutes)
+- **Bash**: Extend the build tool and re-check all existing chapters
+- **Bash**: Find current line numbers of the functions the overview explains
+- **Bash**: Read the CSRT lock documentation
+- **Bash**: Read the CSRT lock's measured results
+- **Write**: /private/tmp/claude-503/s/155882837022/scratchpad/00_overview.draft.txt
+- **Bash**: Read the results of the five recorded takes
+- **Bash**: Print the simulator's ground-truth reports for the ball takes
+- **Bash**: Analyse modes, serial traffic and per-take details
+- **Bash**: Sample frames from the stress, lock and phone takes; per-segment found rates
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/takes.jpg
+- **Bash**: Install the new overview narration and validate it against the snapshot
+- **Bash**: Print the first and last source line of every step's range
+- **Bash**: Render the updated overview video
+- **Bash**: Update the Demo_Video README for the new overview
+- **Bash**: Check the render result and make a contact sheet
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/new_sheet.jpg
+- **Bash**: Extract close-ups of the simulator panels at four new steps
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/closeups.jpg
+- **Bash**: Fix the title card layout and preview two title cards
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/card.jpg
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/card2.jpg
+- **Bash**: Re-render the overview with the fixed title card
+- **Bash**: Record the overview rebuild and simulator findings in memory
+- **Bash**: Update the memory index lines
+- **Bash**: Confirm the final render, fill in its length, and grab two frames
+- **Bash**: Compare the repo's current files with the snapshot
+- **Read**: /private/tmp/claude-503/s/155882837022/scratchpad/ov/final_dash.jpg
 
 </details>
 

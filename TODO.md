@@ -159,6 +159,14 @@ All on `feature/control-loop` unless marked.
   (README, Tracking on the rig). Fixes from the 9 Dec run: follow a lost
   object only after 15 detections in a row, gain keys stop at 8, no size
   gain for the phone, and `compare` finds the newest run.
+- [x] **CSRT lock and Object D** (`feature/csrt-lock`, 12 Dec): `l` (or
+  `track --lock B`) lets an object's detector find it, then OpenCV's CSRT
+  tracker alone follows it until the object's key is pressed again; `4`, or
+  a box dragged with the mouse, follows anything. Measured on the dataset
+  with `evaluate --lock` (docs/csrt-lock.md). Needs opencv-contrib-python.
+- [ ] **Rig test of the CSRT lock** with the stress ball: lock only with the
+  ball in view, or drag a box round it, because in the lab the stress-ball
+  detector's false hits on the background get locked on and kept.
 - [ ] **Rig test of the prediction.** Book about 50 minutes. Each run is
   recorded in `data/logs/`; say when it is done.
   1. Step test, twice: `python -m pantilt.tools.rig_steptest`, then with
