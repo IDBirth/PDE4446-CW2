@@ -69,8 +69,7 @@ def suggest_hsv_range(
     pixels = np.asarray(hsv_pixels).reshape(-1, 3).astype(float)
     hue, sat, val = pixels[:, 0], pixels[:, 1], pixels[:, 2]
 
-    # Measure the hue spread both as-is and rotated by half the circle; the
-    # smaller spread is the true one (rotation removes a wrap at 0/179).
+    # Measure the hue spread both as-is and rotated by half the circle; the smaller spread is the true one (rotation removes a wrap at 0/179).
     def spread(h):
         return np.percentile(h, 95) - np.percentile(h, 5)
 
@@ -268,7 +267,7 @@ class ColourBlobDetector:
             return None
         return self._candidate(max(contours, key=cv2.contourArea), max_area)
 
-    def detect(self, frame_bgr: np.ndarray) -> DetectionResult:
+    def detect(self, frame_bgr: np.ndarray) -> DetectionResult: # Detect the object in one BGR frame.
         """Detect the object in one BGR frame."""
         start = time.perf_counter()
         p = self.profile

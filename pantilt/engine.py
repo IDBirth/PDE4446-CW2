@@ -7,7 +7,7 @@ live tool and the tests drive exactly the same code.
 Modes:
 
     SEARCHING   no object, and none seen since control started or was reset
-    ACQUIRING   seen, but not yet on enough consecutive frames to move
+    ACQUIRING   seen, but not yet on enough consecutive frames to move - 2-3 frames is enough for a ball, but a phone may need 5-10
     TRACKING    following the object
     COASTING    no detection for a moment: following the prediction
     FOLLOWING   lost for longer, and set to go on along the predicted path
@@ -77,7 +77,7 @@ class Engine:
         self._events: list[str] = []
         self._was_up = False
 
-    # ------------------------------------------------------ operator actions
+    # ------------------------------------------------------ operator actions 
     def set_detector(self, detector) -> None:
         """Switch object: forget the old target, and leave the rig where it is.
 

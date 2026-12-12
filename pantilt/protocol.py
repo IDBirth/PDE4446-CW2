@@ -16,7 +16,7 @@ mirrors what it accepts:
 (pantilt.mock_board) accepts and rejects exactly the same lines as the real
 one.
 """
-
+#Bridge between Python and Arduino
 from __future__ import annotations
 
 import math

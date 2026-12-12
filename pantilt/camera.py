@@ -104,7 +104,7 @@ class WebcamSource(FrameSource):
         self._running = True
         self._thread = threading.Thread(target=self._grab_loop, name="Webcam", daemon=True)
         self._thread.start()
-
+#Camera Loop
     def _grab_loop(self) -> None:
         while self._running:
             ok, image = self._cap.read()

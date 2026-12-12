@@ -420,7 +420,7 @@ class AbSwitch:
             log.event(text)
         return text
 
-
+#RUN LOOP
 def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
         max_frames: int | None = None, ab: AbSwitch | None = None) -> None:
     """The main loop: one engine step per frame, then draw and handle keys."""
@@ -457,7 +457,7 @@ def run(source, engine: Engine, slots: Slots, log: RunLog, show: bool = True,
             print(reply)
             message, message_until = reply, now + 2.5
             lock = engine.detector.lock_state
-        result = engine.step(frame)
+        result = engine.step(frame) #Returns a DetectionResult with the frame, detection, command, link state, etc.
         stats = engine.link.stats
         log.write(result, slots.name, stats, (time.perf_counter() - start) * 1000,
                   time.monotonic() if source.live else None)

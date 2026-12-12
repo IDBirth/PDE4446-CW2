@@ -14,7 +14,7 @@ Each object in config/default.yaml names its detector:
 Any of them can be wrapped in a CsrtLock (pantilt/detection/csrt.py): the
 detector finds the object, then OpenCV's CSRT tracker alone follows it. A
 CsrtLock without a detector follows a box drawn with the mouse (Object D).
-"""
+""" #
 
 from pantilt.config import ColourProfile, PatternProfile, YoloProfile
 from pantilt.detection.base import Detection, DetectionResult

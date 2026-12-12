@@ -239,7 +239,7 @@ class Aim:
     rejected: bool = False              # a detection was ignored as an outlier
     following: bool = False             # lost: going on along the predicted path
 
-
+#KAlMEN Filter
 class Predictor:
     """The rig model and the filter for both axes."""
 
