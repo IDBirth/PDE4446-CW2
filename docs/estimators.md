@@ -77,6 +77,8 @@ Three behaviours were compared by hiding the ball on purpose in the recorded pat
 
 Following everywhere helps a little when the object keeps moving, but overshoots when it has stopped. Holding is the safe choice in the middle of the view, which the brief also asks for ("hold steady when the object is not detected"). At the edge, holding loses an object that leaves fast. So the tracker follows only when the object was leaving, and holds otherwise. Nothing catches an exit at 200 deg/s, because the rig is limited to 60 deg/s.
 
+The rig showed one more rule was needed (9 Dec run). A ball tossed in the air was seen for a few frames near the edge, moving fast, and following it flung the camera up to the ceiling, where it held. All 13 follows that lost the object came after 11 or fewer detections in a row; the two that found it again came after 56 and 275. So the tracker now follows only an object seen in 15 frames in a row before it went (`follow_min_frames`, half a second).
+
 The recorded runs had seven losses in the middle of the view (median 0.3 s, missed detections) and two fast exits at the edge (about 95 deg/s).
 
 ## Showing the effect on the rig

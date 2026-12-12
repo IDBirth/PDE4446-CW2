@@ -67,6 +67,7 @@ class Engine:
         self.predictor = predictor
         self.predicting = predictor is not None and predictor.cfg.enabled
         self.detector = None
+        self._size_cue = True
         self.armed = False
         self.homing = False
         self._seen = 0                  # consecutive frames with a detection
@@ -84,6 +85,9 @@ class Engine:
         another object it is stale.
         """
         self.detector = detector
+        # Whether the object's size in the image tells its distance (a ball's
+        # does; a phone's box also changes as it turns), for the size gain.
+        self._size_cue = getattr(detector, "size_cue", True)
         reset = getattr(detector, "reset", None)
         if callable(reset):
             reset()
@@ -180,7 +184,7 @@ class Engine:
             command = self.controller.pan.command_deg, self.controller.tilt.command_deg
             error_deg = tuple(a - c for a, c in zip(aim.target, command))
             gain = self.predictor.cfg.kp_per_s / self.controller.cfg.kp_per_s
-        control = self.controller.step(*error_deg, dt, size, gain)
+        control = self.controller.step(*error_deg, dt, size if self._size_cue else None, gain)
         return control, self._send(frame, started)
 
     def _send(self, frame: Frame, started: float) -> float:

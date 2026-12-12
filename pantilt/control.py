@@ -159,8 +159,8 @@ class SizeGain:
         self._started = False
 
     def reset(self) -> None:
-        """New object: start from its own size, not the old one's."""
-        self._started = False
+        """New object: start from its own size, not the old one's (neutral until then)."""
+        self.scale, self._started = 1.0, False
 
     def update(self, size: float | None, dt: float) -> float:
         cfg = self.cfg

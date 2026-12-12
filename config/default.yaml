@@ -85,6 +85,12 @@ prediction:
   follow_s: 0.6
   follow_decay_s: 0.3
   edge_deg: [15.8, 12.1]   # 70% of the half field of view
+  # Follow only an object seen in this many frames in a row before it went.
+  # On the rig (9 Dec run) all 13 follows that lost the object came after 11
+  # or fewer (a ball tossed in the air flung the rig 36 deg to the ceiling,
+  # where it held); the two long follows that found it again came after 56
+  # and 275. 15 frames is half a second.
+  follow_min_frames: 15
   # The estimator that predicts: cv (the Kalman filter above), singer, ca,
   # alpha_beta, holt, line or imm (pantilt/estimators.py). Switch while
   # running with the e key, or compare them on the rig with
