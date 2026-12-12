@@ -13,7 +13,7 @@ from pantilt.detection.base import Detection, DetectionResult
 from pantilt.detection.csrt import (LOCKED, LOST, SEEKING, WAITING, CsrtLock, LockConfig, close,
                                     detection_box, fit_box)
 from pantilt.runlog import RunLog
-from pantilt.tools import track
+from pantilt.tools import evaluate, track
 from tests.test_tracking_control import Rig
 
 H, W, SIDE = 240, 320, 40
@@ -320,3 +320,15 @@ class TestBoxDrag:
         drag.on_mouse(cv2.EVENT_LBUTTONDOWN, 50, 60)
         drag.on_mouse(cv2.EVENT_LBUTTONUP, 53, 90)
         assert drag.take() is None
+
+
+class TestEvaluate:
+    def test_the_check_counts_whether_csrt_stays_on_the_object(self):
+        # CSRT locks on in frame 0; the check finds the object where it is
+        # for frames 0-9, then 100 px away (as if CSRT had slid off it).
+        frames = [scene(path(i)) for i in range(20)]
+        lock = CsrtLock(Seed(path), LockConfig(after_frames=1))
+        check = Seed(lambda i: path(i) if i < 10 else (path(i)[0] - 100, path(i)[1]))
+        score = evaluate.score_clip(lock, frames, [True] * 20,
+                                    evaluate.ClipScore("s", "B_1", True), check)
+        assert score.found == 20 and score.checked == 19 and score.on_object == 9

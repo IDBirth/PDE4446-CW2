@@ -71,7 +71,8 @@ def test_csv_has_one_row_per_clip(tmp_path):
                          times_ms=[1.0, 3.0])], path)
     rows = list(csv.DictReader(open(path, encoding="utf-8")))
     assert rows == [{"set": "s", "clip": "C_1", "own": "1", "frames": "2", "in_view": "1",
-                     "found": "1", "false": "0", "median_ms": "2.00", "p95_ms": "2.90"}]
+                     "found": "1", "false": "0", "median_ms": "2.00", "p95_ms": "2.90",
+                     "checked": "0", "on_object": "0"}]
 
 
 def test_command_reads_the_dataset_clips_and_labels(monkeypatch, capsys):
