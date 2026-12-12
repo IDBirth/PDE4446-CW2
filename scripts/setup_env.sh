@@ -35,8 +35,17 @@ if [ ! -d .venv ]; then
 fi
 
 .venv/bin/python -m pip install --quiet --upgrade pip
+# opencv-contrib-python (for the CSRT tracker) replaces opencv-python, which
+# environments made before 12 Dec 2026 have. Both write the same cv2 folder,
+# so remove the old one and reinstall the new one whole.
+if .venv/bin/python -m pip show opencv-python >/dev/null 2>&1; then
+  echo "Replacing opencv-python with opencv-contrib-python (for the CSRT tracker)"
+  .venv/bin/python -m pip uninstall --quiet -y opencv-python
+  .venv/bin/python -m pip install --quiet --force-reinstall --no-deps \
+    "$(grep '^opencv-contrib-python' requirements.txt)"
+fi
 .venv/bin/python -m pip install --quiet -r requirements.txt
-.venv/bin/python -c 'import cv2, numpy, serial, yaml, sys; print(f"Python {sys.version.split()[0]}, OpenCV {cv2.__version__}, NumPy {numpy.__version__}, pySerial {serial.__version__}")'
+.venv/bin/python -c 'import cv2, numpy, serial, yaml, sys; csrt = "yes" if hasattr(cv2, "TrackerCSRT_create") else "MISSING"; print(f"Python {sys.version.split()[0]}, OpenCV {cv2.__version__} (CSRT {csrt}), NumPy {numpy.__version__}, pySerial {serial.__version__}")'
 if command -v ffmpeg >/dev/null 2>&1; then
   echo "FFmpeg found (used to cut test clips as H.264)"
 else

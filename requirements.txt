@@ -1,6 +1,9 @@
 # Runtime
 numpy~=2.4
-opencv-python~=4.14
+# The contrib build: plain opencv-python plus the extra modules, which
+# include the CSRT tracker (pantilt/detection/csrt.py). Install one or the
+# other, never both: they share the cv2 folder.
+opencv-contrib-python~=4.14
 pyserial~=3.5
 PyYAML~=6.0
 
