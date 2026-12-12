@@ -2,7 +2,6 @@
 
     python -m pantilt.tools.track --dry-run               # no rig: nothing is sent
     python -m pantilt.tools.track                         # the rig, starts disarmed
-    python -m pantilt.tools.track --a tennis_ball         # Object A = tennis ball
     python -m pantilt.tools.track --c phone_coco          # Object C = another profile
     python -m pantilt.tools.track --dry-run --source clip.mp4
     python -m pantilt.tools.track --ab 20      # prediction on and off every 20 s
@@ -59,7 +58,10 @@ from pantilt.runlog import RunLog
 from pantilt.serial_link import DryRunLink, RigLink, RigLinkError
 
 WINDOW = "Tracking"
-KP_MIN, KP_MAX = 0.5, 12.0
+# The gain keys stop at 8. On the rig (9 Dec run) the prediction gain was
+# raised to 12 for two minutes: the commands then swung about 3.6 deg three
+# times a second, at the speed limit on 9 frames in 10. At 6 they did not.
+KP_MIN, KP_MAX = 0.5, 8.0
 CAMERA_TIMEOUT_S = 3.0
 AMBER, RED, GREEN = (0, 180, 255), (0, 0, 255), (0, 220, 0)
 MAGENTA = (255, 0, 255)

@@ -530,6 +530,11 @@ class TestKeys:
         assert "on" in track.handle_key(ord("z"), rig.engine, slots, log) and cfg.size_gain
         log.close()
 
+    def test_the_gain_keys_stop_at_8(self):
+        # At 12 the commands swung about 3.6 deg three times a second on the
+        # rig (9 Dec run); at 6 they did not.
+        assert track.KP_MAX == 8.0
+
     def test_gain_keys_change_the_response_and_stay_in_range(self, tmp_path):
         rig, slots, log = self.make(tmp_path)
         cfg = rig.engine.controller.cfg
