@@ -12,17 +12,15 @@ performance (how well each object is kept centred, and the user interface,
 judged from the demonstration and the reported measurements) and
 documentation.
 
-Merged: #1 to #9. In progress:
+Merged: #1 to #13. In progress:
 
+- #14 (`feature/three-objects`): tracking A, B and C in one run.
+  `fix/rig-run-findings` builds on it with the fixes from the 9 Dec rig run,
+  the rig results in the README, the tracking design, and the in-lab takes
+  (merged from `data/in-lab-takes`).
 - The strict stress-ball detector and a Kalman tracker, on
   `feature/stress-ball-strict-kalman`. The independent checks did not finish,
   so its numbers still need confirming before its PR.
-- The control loop, on `feature/control-loop` (not pushed yet): P control,
-  a run recorder, a Kalman prediction with a rig model, and tools to measure
-  them. P control tracked the ping-pong ball on the rig on 2026-11-25; the
-  prediction has only been tested on those recordings so far.
-- `data/in-lab-takes` (the in-lab takes, with corrected labels) is local
-  and not pushed: a bystander walks past in the stress-ball take.
 
 ## Against the brief
 
@@ -68,8 +66,7 @@ unchanged, nothing added to the rig, and all sensing from the rig's camera.
 5. **Measurements on the rig,** for each object: centring error, frame
    rate and latency, and the Kalman filter on and off. Report them in the
    README.
-6. **Housekeeping:** commit the in-lab takes, and rebuild the scoring
-   tool inside the repository.
+6. **Housekeeping:** rebuild the scoring tool inside the repository.
 7. **Documentation and the video** (below).
 
 ## Object A: orange ping-pong ball
@@ -82,8 +79,8 @@ phone; no tennis ball.
 
 - [ ] **In-lab test** of the ping-pong ball, under the lab lighting. The
   in-lab set (A, B, C and N) was recorded on 2026-11-17.
-  1. Check the contact sheets and correct any late or early Space marks,
-     then commit the set (see Housekeeping).
+  1. Done: the late and early Space marks are corrected and the set is
+     committed.
   2. Measure the detection rate, false detections and distance range on the
      in-lab takes. Compare them with the out-of-lab results.
 - [ ] **Recalibrate for each lighting,** and before each rig session. On
@@ -225,10 +222,10 @@ All on `feature/control-loop` unless marked.
 - [x] Commit the original recordings (`data/recordings/`) and the screen
   recordings of live runs (`test_runs/`). Keep `config/tuned.yaml` out of
   git.
-- [ ] Commit the in-lab set of 2026-11-17 (`data/dataset/in_lab/` and
-  `data/recordings/in_lab/`), its calibration-log line and that day's screen
-  recording in `test_runs/`. `B_stress_ball.avi` (198 MiB) is over GitHub's
-  100 MiB limit for a file, so it needs Git LFS, a smaller encoding, or to
-  stay out of git. The calibration line's lighting column is empty.
+- [x] Commit the in-lab set of 2026-11-17 (`data/dataset/in_lab/`, with
+  corrected labels), its calibration-log line (lighting filled in as
+  `in_lab`) and that day's screen recording in `test_runs/`. The original
+  recordings stay out of git: `B_stress_ball.avi` (198 MiB) is over
+  GitHub's 100 MiB limit for a file.
 - [ ] Make the recorder use `pantilt.camera`'s camera lookup instead of its
   own copy (#2 and #3 are now merged).

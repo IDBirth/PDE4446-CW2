@@ -29,7 +29,7 @@ The video shows two views:
 | Object A, orange ping-pong ball | Detection, lighting calibration and local leniency built; measured out of the lab; tracked on the rig |
 | Object B, football-pattern stress ball | Detection built; measured out of the lab and live; tracked on the rig, with false locks on the lab's robot arm |
 | Object C, phone | Detection built (a YOLO26n network trained on phones); measured on the recorded takes and live; tracked on the rig |
-| Test dataset and recording tool | Built; out-of-lab set committed; in-lab set recorded (17 Nov), not committed yet |
+| Test dataset and recording tool | Built; both sets committed: out of lab (15 Nov) and in the lab (17 Nov) |
 | Control loop, rig calibration, Kalman filter | Built and run on the rig with all three objects (9 and 12 Dec): P control, a Kalman prediction and a run recorder. The prediction cut the error by 20-30% at the same object speed ([Tracking on the rig](#tracking-on-the-rig)) |
 | Switching objects while running | The tracker switches A, B and C with the keys `1`, `2`, `3`, used on the rig; the console UI is still to do |
 
@@ -67,7 +67,7 @@ pan-tilt tests for each object.
 | `tests/` | Unit tests (`pytest`); [tests/README.md](tests/README.md) explains each file |
 | `firmware/PanTiltSerial/` | The provided firmware and its protocol guide, kept for reference only |
 | `data/dataset/` | Labelled test clips of each object, in two sets by lighting: `in_lab/` and `out_of_lab/` ([details](#test-dataset)) |
-| `data/recordings/` | The original recordings the clips are cut from, at full quality (about 150 MB so far) |
+| `data/recordings/` | The original recordings the clips are cut from, at full quality: the out-of-lab ones (about 150 MB). The in-lab ones are kept out of git, as one is over GitHub's 100 MB file limit |
 | `data/calibration/` | A log of every lighting calibration, created by the calibration tool |
 | `data/logs/` | One folder per tracking run: video, per-frame log and every serial message. Kept out of git (the videos show people) |
 | `docs/` | [estimators.md](docs/estimators.md): the predictive estimators compared, and why the Kalman filter was kept |
@@ -1043,7 +1043,7 @@ camera, so the dataset is split into two sets, each in its own folder:
 
 | Set | Folder | Lighting |
 |---|---|---|
-| In lab | [data/dataset/in_lab/](data/dataset/in_lab/) | The lab where the rig is demonstrated. Recorded on 2026-11-17 (A, B, C and N takes); not committed yet. |
+| In lab | [data/dataset/in_lab/](data/dataset/in_lab/) | The lab where the rig is demonstrated. |
 | Out of lab | [data/dataset/out_of_lab/](data/dataset/out_of_lab/) | Other indoor lighting. |
 
 Each set's folder holds:
@@ -1058,8 +1058,10 @@ Each set's folder holds:
 
 A clip's name gives the object letter, the object and the take number, for
 example `A_ping_pong_ball_01`. `N` clips contain no object, so every detection
-in them is a false one. The original recordings are committed too, in
-`data/recordings/<set>/`, and the manifest records each one's SHA-256.
+in them is a false one. The manifest records each original recording's
+SHA-256. The out-of-lab recordings are committed in
+`data/recordings/out_of_lab/`; the in-lab ones are not (one is 198 MB, over
+GitHub's 100 MB limit for a file), but their clips are.
 
 ### Out-of-lab set
 
@@ -1092,6 +1094,22 @@ In four takes the Space marks were missing or early, so the in-view labels
 were corrected after recording. Comments in the manifest record how each
 was found. The set's clips, labels and contact sheets total 32 MB.
 
+### In-lab set
+
+Recorded on 2026-11-17 with the recording tool, at 30 fps, under the lab
+lighting in front of the lab's shelves and monitors.
+
+| Clip | Object | Length | Covers |
+|---|---|---|---|
+| `A_ping_pong_ball_01` | A | 43.8 s | Ball held and moved in front of the shelves; in view for the first 1,005 frames, then closed in the hand |
+| `B_stress_ball_01` | B | 87.6 s | Ball in view only in frames 348–377 and 1942–2613 (702 frames). In between, a robot car with coloured jumper wires is worked on in front of the camera, and a person walks past in the background: a hard test of false detections |
+| `C_phone_01` | C | 18.0 s | Front, back, edge-on and landscape views in front of the shelves and monitors; in view in frames 42–54 and 103–525 |
+| `N_no_object_01` | none | 18.5 s | The lab background with hands in view |
+
+The Space marks were off in the A, B and C takes, so their in-view labels
+were corrected frame by frame; the manifest's comments say how. The set's
+clips, labels and contact sheets total 43 MB.
+
 ### Recording new takes
 
 `pantilt.tools.record` records one take of each object with the C270 and adds
@@ -1117,7 +1135,8 @@ labels and contact sheet. Check the contact sheets: in the first sessions
 some Space marks were missed or about 1 s early. If a mark is wrong, correct
 `object_frames` in the manifest and run
 `python -m pantilt.tools.dataset refresh --set in_lab`. Then commit
-`data/dataset/in_lab/` and `data/recordings/in_lab/`.
+`data/dataset/in_lab/`. The recordings in `data/recordings/in_lab/` stay out
+of git.
 
 Useful options (`--help` lists them all):
 
