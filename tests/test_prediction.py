@@ -1,6 +1,7 @@
 """Tests for the Kalman prediction, the rig model and how the engine uses them."""
 
 import math
+import os
 
 import numpy as np
 import pytest
@@ -468,3 +469,16 @@ class TestAbAndCompare:
         from pantilt.tools import compare
         assert compare.main([str(tmp_path)]) == 1
 
+    def test_compare_finds_the_newest_run_and_rejoins_a_split_path(self, tmp_path):
+        from pantilt.tools import compare
+        older, newer = tmp_path / "a run", tmp_path / "b run"
+        for folder in (older, newer):
+            folder.mkdir()
+            (folder / "frames.csv").write_text("frame\n")
+        os.utime(older / "frames.csv", (1, 1))
+        assert compare.run_folders([], base=tmp_path) == [newer]
+        # Unquoted, ".../b run" arrives as ".../b" and "run".
+        assert compare.run_folders([str(tmp_path / "b"), "run"]) == [newer]
+        assert compare.run_folders([str(newer)]) == [newer]
+        with pytest.raises(FileNotFoundError):
+            compare.run_folders([], base=tmp_path / "empty")

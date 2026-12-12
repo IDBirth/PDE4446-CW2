@@ -1,5 +1,6 @@
 """Compare tracking with and without prediction, and between estimators, from run logs.
 
+    python -m pantilt.tools.compare                          # the newest run
     python -m pantilt.tools.compare data/logs/<run> [data/logs/<run> ...]
 
 Frames are split by the condition that was steering: "without" (plain P
@@ -36,6 +37,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+
+from pantilt.runlog import LOG_DIR
 
 OFF = "without"
 ORDER = (OFF, "cv", "singer", "ca", "alpha_beta", "holt", "line", "imm")
@@ -194,12 +197,38 @@ def chart(runs: list[tuple[Path, list[dict]]], results: dict, path: Path) -> Non
     cv2.imwrite(str(path), img)
 
 
+def run_folders(given: list[str], base: Path = LOG_DIR) -> list[Path]:
+    """The run folders to read: those given, or the newest run.
+
+    An unquoted path with a space ("PDE4446 CW2") reaches here as two
+    arguments; if neither is a run but the two joined are, that is used.
+    """
+    if not given:
+        runs = sorted((p.parent for p in base.glob("*/frames.csv")),
+                      key=lambda p: (p / "frames.csv").stat().st_mtime)
+        if not runs:
+            raise FileNotFoundError(f"no runs in {base}")
+        return [runs[-1]]
+    folders = [Path(g) for g in given]
+    joined = Path(" ".join(given))
+    if (len(given) > 1 and not any((f / "frames.csv").exists() for f in folders)
+            and (joined / "frames.csv").exists()):
+        print(f"Read as one path with a space in it: {joined}")
+        return [joined]
+    return folders
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("runs", nargs="+", help="run folders under data/logs")
+    parser.add_argument("runs", nargs="*", help="run folders under data/logs (default: the newest)")
     args = parser.parse_args(argv)
+    try:
+        folders = run_folders(args.runs)
+    except FileNotFoundError as exc:
+        print(exc)
+        return 1
     runs = []
-    for folder in map(Path, args.runs):
+    for folder in folders:
         if not (folder / "frames.csv").exists():
             print(f"{folder}: no frames.csv")
             return 1
