@@ -3,6 +3,7 @@
     python -m pantilt.tools.track --dry-run               # no rig: nothing is sent
     python -m pantilt.tools.track                         # the rig, starts disarmed
     python -m pantilt.tools.track --a tennis_ball         # Object A = tennis ball
+    python -m pantilt.tools.track --c phone_coco          # Object C = another profile
     python -m pantilt.tools.track --dry-run --source clip.mp4
     python -m pantilt.tools.track --ab 20      # prediction on and off every 20 s
     python -m pantilt.tools.track --estimator singer
@@ -17,7 +18,7 @@ Keys:
     a         arm the motors / disarm them (the rig holds)
     space     STOP: disarm at once and hold
     h         ramp home, then disarm
-    1  2      switch between Object A and Object B (3 = C, not built yet)
+    1  2  3   switch to Object A, B or C (ping-pong ball, stress ball, phone)
     -  =      lower / raise the gain
     k         prediction on or off
     e         next estimator (cv, singer, ca, alpha_beta, holt, line, imm)
@@ -64,20 +65,49 @@ AMBER, RED, GREEN = (0, 180, 255), (0, 0, 255), (0, 220, 0)
 MAGENTA = (255, 0, 255)
 
 
-class Slots:
-    """Objects A and B, with one detector each, built when first used."""
+SLOT_KEYS = {ord("1"): "A", ord("2"): "B", ord("3"): "C"}
 
-    def __init__(self, config: dict, a: str, b: str) -> None:
+
+class Slots:
+    """Objects A, B and C, with one detector each.
+
+    A detector is built when its object is first used; ``main`` builds all
+    three at start, so a missing model file or a bad setting shows before
+    the run rather than at a switch, and switching is instant (the phone's
+    network takes a moment to load). An object whose detector cannot be
+    built is reported and refused; the others still work.
+    """
+
+    def __init__(self, config: dict, a: str, b: str, c: str = "phone") -> None:
         self.config = config
-        self.names = {"A": a, "B": b}
+        self.names = {"A": a, "B": b, "C": c}
         self._made: dict = {}
+        self._errors: dict[str, str] = {}
         self.active = "A"
 
+    def problem(self, slot: str) -> str | None:
+        """Build the slot's detector if needed. Returns why it cannot be used, if so."""
+        if slot not in self._made and slot not in self._errors:
+            try:
+                self._made[slot] = make_detector(self.config["objects"][self.names[slot]])
+            except (OSError, ValueError, KeyError, cv2.error) as exc:
+                self._errors[slot] = str(exc) or type(exc).__name__
+        return self._errors.get(slot)
+
     def select(self, slot: str):
-        if slot not in self._made:
-            self._made[slot] = make_detector(self.config["objects"][self.names[slot]])
+        problem = self.problem(slot)
+        if problem:
+            raise ValueError(f"object {slot} ({self.names[slot]}): {problem}")
         self.active = slot
         return self._made[slot][1]
+
+    def describe(self, slot: str) -> str:
+        """The slot's key, object and detector, for the start-up listing."""
+        problem = self.problem(slot)
+        key = "ABC".index(slot) + 1
+        if problem:
+            return f"  {key}  {slot}: {self.names[slot]}  UNAVAILABLE: {problem}"
+        return f"  {key}  {self._made[slot][0].label}  [{self.names[slot]}]"
 
     @property
     def name(self) -> str:
@@ -102,13 +132,14 @@ def handle_key(key: int, engine: Engine, slots: Slots, log: RunLog) -> str | Non
     if key == ord("h"):
         engine.home()
         return "going home"
-    if key in (ord("1"), ord("2")):
-        slot = "A" if key == ord("1") else "B"
+    if key in SLOT_KEYS:
+        slot = SLOT_KEYS[key]
+        problem = slots.problem(slot)
+        if problem:
+            return f"object {slot} ({slots.names[slot]}) is unavailable: {problem}"
         engine.set_detector(slots.select(slot))
         log.event(f"object {slot}: {slots.name}")
         return f"object {slot}: {slots.name}"
-    if key == ord("3"):
-        return "Object C is not built yet"
     if key in (ord("-"), ord("=")):
         step = 0.5 if key == ord("=") else -0.5
         if engine.predicting:
@@ -198,7 +229,7 @@ def draw(result, camera, slots: Slots, engine: Engine, stats, fps: float, log: R
         put_text(view, "REC", (w - 190, 48), RED, 0.6)
     if message:
         put_text(view, message, (10, h - 34), AMBER)
-    put_text(view, "a arm  space STOP  h home  1/2 object  -/= gain  k predict  e estimator  "
+    put_text(view, "a arm  space STOP  h home  1/2/3 object  -/= gain  k predict  e estimator  "
              "z size  w rec  q quit", (10, h - 12), scale=0.42)
     if show_mask and result.detection.mask is not None:
         view = mask_inset(view, result.detection.mask)
@@ -334,6 +365,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source", help="camera index, 'auto' or a video file")
     parser.add_argument("--a", default="ping_pong_ball", choices=objects, help="Object A")
     parser.add_argument("--b", default="stress_ball", choices=objects, help="Object B")
+    parser.add_argument("--c", default="phone", choices=objects, help="Object C")
     parser.add_argument("--kp", type=float, help="starting gain without prediction (default: from config)")
     parser.add_argument("--predict-kp", type=float, help="starting gain while predicting")
     parser.add_argument("--no-predict", action="store_true",
@@ -420,7 +452,15 @@ def main(argv: list[str] | None = None) -> int:
     predictor = Predictor(prediction, (rig.pan_delay_s, rig.tilt_delay_s),
                           (rig.pan_lag_s, rig.tilt_lag_s))
     engine = Engine(camera, Controller(control, rig), link, predictor)
-    slots = Slots(config, args.a, args.b)
+    slots = Slots(config, args.a, args.b, args.c)
+    print("Objects (switch with the number keys):")
+    for slot in slots.names:
+        print(slots.describe(slot))
+    if slots.problem("A"):
+        print("Object A must work to start.")
+        link.close()
+        source.close()
+        return 1
     try:
         engine.set_detector(slots.select("A"))
         log = RunLog(slots.name, {

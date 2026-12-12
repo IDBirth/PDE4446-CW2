@@ -77,8 +77,16 @@ class Engine:
 
     # ------------------------------------------------------ operator actions
     def set_detector(self, detector) -> None:
-        """Switch object: forget the old target, and leave the rig where it is."""
+        """Switch object: forget the old target, and leave the rig where it is.
+
+        The detector's own memory (where it last saw its object, which lets
+        it keep a weak detection nearby) is cleared too: after time on
+        another object it is stale.
+        """
         self.detector = detector
+        reset = getattr(detector, "reset", None)
+        if callable(reset):
+            reset()
         self.controller.size_gain.reset()
         self._forget()
 
