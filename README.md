@@ -9,7 +9,10 @@
 **[Demo Video](https://youtu.be/lm-4tfFD4d4)**
 
 
-**[Explanation Video](https://youtu.be/HQTF5DoSdBo)**
+**[Submited Explanation Video](https://youtu.be/HQTF5DoSdBo)**
+
+
+**[AI Generated Explanation Video](https://youtu.be/z88Nnt-uyzw)**
 
 
 ---
